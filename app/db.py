@@ -13,6 +13,20 @@ def _migra(engine) -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE righe ADD COLUMN tipologia_attivita "
                                   "VARCHAR(100) NOT NULL DEFAULT ''"))
+    if "impostazioni" in insp.get_table_names():
+        colonne = {c["name"] for c in insp.get_columns("impostazioni")}
+        nuove = {
+            "smtp_host": "VARCHAR(255)",
+            "smtp_port": "INTEGER",
+            "smtp_security": "VARCHAR(20) NOT NULL DEFAULT 'ssl'",
+            "smtp_username": "VARCHAR(254)",
+            "smtp_from": "VARCHAR(254)",
+            "smtp_password_encrypted": "VARCHAR(1000)",
+        }
+        with engine.begin() as conn:
+            for nome, tipo in nuove.items():
+                if nome not in colonne:
+                    conn.execute(text(f"ALTER TABLE impostazioni ADD COLUMN {nome} {tipo}"))
     if "utenti" in insp.get_table_names():
         colonne = {c["name"] for c in insp.get_columns("utenti")}
         if "email" not in colonne:
