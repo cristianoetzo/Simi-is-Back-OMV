@@ -14,6 +14,7 @@
     </label>
     <button class="primario">Visualizza</button>
   </form>
+  <a class="bottone primario" href="/report?anno={{ anno }}">Report ed esportazioni</a>
 </div>
 
 <section class="dashboard-kpi">
@@ -94,5 +95,21 @@
     </table>
   </div>
   {% else %}<p>Nessun importo disponibile per l'anno selezionato.</p>{% endif %}
+</section>
+
+<section class="scheda">
+  <div class="testata">
+    <h2>Centro notifiche e anomalie</h2>
+    <strong>{{ n_anomalie }} segnalazioni</strong>
+  </div>
+  {% if anomalie %}
+  <div class="scorri"><table>
+    <thead><tr><th>Tipo</th><th>Periodo</th><th>Dipendente</th><th>Dettaglio</th><th></th></tr></thead>
+    <tbody>{% for a in anomalie %}
+      <tr><td><strong>{{ a.tipo }}</strong></td><td>{{ a.periodo }}</td><td>{{ a.dipendente or "—" }}</td><td>{{ a.dettaglio }}</td><td><a href="{{ a.url }}">Apri</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Nessuna anomalia rilevata per l'anno selezionato.</p>{% endif %}
+  {% if n_anomalie > anomalie|length %}<p class="nota">Sono mostrate le prime 100 segnalazioni. Consulta i Report per l'elenco completo.</p>{% endif %}
 </section>
 {% endblock %}
