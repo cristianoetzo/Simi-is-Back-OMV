@@ -23,7 +23,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import backup_service, calcolo, config, costi as costi_mod, zone as zone_mod
 from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
-                     Mese, Riga, SceltaTrasferta, TokenRecupero, Utente)
+                     Mese, Riga, SceltaTrasferta, TokenRecupero, Utente, AuditEvento)
 from .email_reset import invia_recupero_password
 from .security import (LimiteTentativi, controlla_password_nuova, csrf_valido,
                        hash_password, nuovo_token_csrf, verifica_finta,
@@ -320,6 +320,23 @@ def create_app(db_url: str | None = None, secret: str | None = None,
     @app.middleware("http")
     async def intestazioni_sicurezza(request: Request, call_next):
         risposta = await call_next(request)
+        # Registra le operazioni concluse degli utenti autenticati, senza salvare
+        # password, token, contenuti dei moduli o indirizzi IP.
+        uid = request.session.get("uid") if hasattr(request, "session") else None
+        if (request.method == "POST" and risposta.status_code < 400 and uid
+                and request.url.path not in ("/login", "/logout", "/recupera-password")):
+            try:
+                with request.app.state.Session() as session_audit:
+                    attore = session_audit.get(Utente, uid)
+                    if attore is not None:
+                        session_audit.add(AuditEvento(
+                            utente=attore.username,
+                            azione="POST",
+                            dettagli=request.url.path[:300],
+                        ))
+                        session_audit.commit()
+            except Exception:
+                logging.getLogger(__name__).exception("Registrazione storico attività non riuscita")
         risposta.headers["X-Content-Type-Options"] = "nosniff"
         risposta.headers["X-Frame-Options"] = "DENY"
         risposta.headers["Referrer-Policy"] = "same-origin"
@@ -342,6 +359,15 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 utente = db.get(Utente, uid)
         return render(request, "errore.html", utente, exc.status_code,
                       codice=exc.status_code, dettaglio=exc.detail)
+
+    # ---------------------------------------------------- storico attività
+    @app.get("/storico-attivita")
+    def storico_attivita(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        eventi = db.scalars(
+            select(AuditEvento).order_by(AuditEvento.creato_il.desc(), AuditEvento.id.desc())
+            .limit(300)
+        ).all()
+        return render(request, "storico_attivita.html", u, eventi=eventi)
 
     # ------------------------------------------------------ recupero password
     @app.get("/recupera-password")
