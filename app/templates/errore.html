@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titolo %}Errore {{ codice }}{% endblock %}
+{% block corpo %}
+<section class="scheda stretta">
+  <h1>Errore {{ codice }}</h1>
+  <p>{{ dettaglio }}</p>
+  <p><a href="/mesi">Torna all'elenco dei mesi</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block titolo %}Anno {{ anno }}{% endblock %}
+{% block corpo %}
+<p><a href="/mesi">← Storico mesi</a></p>
+<div class="testata">
+  <div>
+    <h1>Riepilogo annuale {{ anno }}</h1>
+    <p class="nota">{{ righe_mesi|length }} mesi caricati. Ore e giorni sono la somma dei mesi; gli importi
+    sommano quelli di ogni mese, ciascuno con le tariffe e le scelte di quel mese.</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/anni/{{ anno }}/esporta.xlsx">Esporta Excel</a>
+  </div>
+</div>
+
+<section class="scheda" id="mesi-anno">
+  <h2>Totali per mese</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in righe_mesi %}
+      <tr>
+        <td><a href="/mesi/{{ r.id }}">{{ r.nome }}</a></td>
+        <td class="n">{{ r.collaboratori }}</td>
+        <td class="n">{{ r.ore|euro }}</td>
+        <td class="n">{{ r.giorni_lavorati }}</td>
+        <td class="n">{{ r.giorni }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ r.sede|euro }}</td><td class="n">{{ r.trasferta|euro }}</td>
+        <td class="n"><strong>{{ r.totale|euro }}</strong></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <td>Anno {{ anno }}</td>
+      <td class="n">{{ tot.collaboratori }}</td>
+      <td class="n">{{ tot.ore|euro }}</td>
+      <td class="n">{{ tot.giorni_lavorati }}</td>
+      <td class="n">{{ tot.giorni }}</td>
+      {% if utente.is_admin %}
+      <td class="n">{{ tot.sede|euro }}</td><td class="n">{{ tot.trasferta|euro }}</td>
+      <td class="n">{{ tot.totale|euro }}</td>
+      {% endif %}
+    </tr></tfoot>
+  </table>
+  </div>
+</section>
+
+{% if utente.is_admin and confronto %}
+<section class="scheda" id="confronto-costi-anno">
+  <h2>Confronto annuale costi e importi · {{ anno }}</h2>
+  {% if confronto.righe %}
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo PDF (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <tbody>{% for r in confronto.righe %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
+      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td>Totale anno</td><td class="n">{{ confronto.tot_costo|euro }}</td>
+      <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>
+  </table>
+  </div>
+  <p class="nota">L'importo calcolato comprende {{ mesi_importi }} mesi; i costi PDF comprendono {{ mesi_costi }} mesi effettivamente caricati.
+    Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
+    meno costo PDF. Solo importo: dipendente assente dai PDF. Solo costo: dipendente assente dai riepiloghi attività.</p>
+  {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="scheda" id="ore-mese">
+  <h2>Ore lavorate per collaboratore e mese</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th>
+      {% for m in mesi_abb %}<th class="n">{{ m }}</th>{% endfor %}
+      <th class="n">Totale</th>
+    </tr></thead>
+    <tbody>
+    {% for r in matrice %}
+      <tr>
+        <td>{{ r['Collaboratore'] }}</td>
+        {% for m in mesi_abb %}
+          {% set v = r[m] %}
+          <td class="n">{% if v == v %}{{ v|euro }}{% else %}–{% endif %}</td>
+        {% endfor %}
+        <td class="n"><strong>{{ r['Totale']|euro }}</strong></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">Le ore rispettano l'opzione sulle ore di viaggio di ciascun mese. «–» = nessuna attività nel mese.</p>
+</section>
+
+<section class="scheda" id="collaboratori-anno">
+  <h2>Per collaboratore</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in riep %}
+      <tr>
+        <td>{{ r['Collaboratore'] }}</td>
+        <td class="n">{{ r['Ore lavorate']|euro }}</td>
+        <td class="n">{{ r['Ore lavorate']|hhmm }}</td>
+        <td class="n">{{ r['Ore in sede']|euro }}</td>
+        <td class="n">{{ r['Ore trasferta']|euro }}</td>
+        <td class="n">{{ r['Giorni lavorati'] }}</td>
+        <td class="n">{{ r['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ r['Importo sede']|euro }}</td>
+        <td class="n">{{ r['Importo trasferta']|euro }}</td>
+        <td class="n"><strong>{{ r['Importo totale']|euro }}</strong></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="scheda" id="gruppi-anno">
+  <div class="testata">
+    <h2>Per gruppo</h2>
+    {% if utente.is_admin %}<a class="bottone" href="/gruppi">Gestisci gruppi</a>{% endif %}
+  </div>
+  {% if gruppi %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Gruppo</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for g in gruppi %}
+      <tr>
+        <td>{{ g['Gruppo'] }}</td>
+        <td class="n">{{ g['Collaboratori'] }}</td>
+        <td class="n">{{ g['Ore lavorate']|euro }}</td>
+        <td class="n">{{ g['Ore lavorate']|hhmm }}</td>
+        <td class="n">{{ g['Ore in sede']|euro }}</td>
+        <td class="n">{{ g['Ore trasferta']|euro }}</td>
+        <td class="n">{{ g['Giorni lavorati'] }}</td>
+        <td class="n">{{ g['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ g['Importo sede']|euro }}</td>
+        <td class="n">{{ g['Importo trasferta']|euro }}</td>
+        <td class="n"><strong>{{ g['Importo totale']|euro }}</strong></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I gruppi sono quelli definiti oggi, applicati a tutti i mesi. «Collaboratori» = membri attivi
+  nell'anno. Un lavoratore in più gruppi compare in ciascuno, quindi i gruppi non si sommano tra loro.</p>
+  {% else %}
+  <p>Nessun gruppo definito.{% if utente.is_admin %} <a href="/gruppi">Creane uno</a>.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

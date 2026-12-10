@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block titolo %}{{ m.mese|nome_mese }} {{ m.anno }}{% endblock %}
+{% block corpo %}
+<p><a href="/mesi">← Storico mesi</a></p>
+<div class="testata">
+  <div>
+    <h1>{{ m.mese|nome_mese }} {{ m.anno }}</h1>
+    <p class="nota">File «{{ m.nome_file }}» caricato il {{ m.caricato_il|data_ora }} da {{ m.caricato_da }}</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/mesi/{{ m.id }}/esporta.xlsx">Esporta Excel</a>
+    <a class="bottone" href="/mesi/{{ m.id }}/esporta.csv">Esporta CSV</a>
+    {% if utente.is_admin %}
+    <form method="post" action="/mesi/{{ m.id }}/elimina" class="inline"
+          data-conferma="Eliminare definitivamente questo mese e le sue scelte?">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pericolo">Elimina mese</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<section class="scheda">
+  <h2>Parametri di calcolo</h2>
+  {% if utente.is_admin %}
+  <form method="post" action="/mesi/{{ m.id }}/parametri" class="griglia">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Sede <input name="sede" value="{{ m.sede }}" required></label>
+    <label>Tariffa giornaliera (€) <input name="tariffa_giornaliera" inputmode="decimal" value="{{ m.tariffa_giornaliera|euro }}" required></label>
+    <label>Trasferta CA-OR (€/giornata) <input name="tariffa_ca_or" inputmode="decimal" value="{{ m.tariffa_ca_or|euro }}" required></label>
+    <label>Trasferta SS-NU (€/giornata) <input name="tariffa_ss_nu" inputmode="decimal" value="{{ m.tariffa_ss_nu|euro }}" required></label>
+    <label>Tariffa trasferta predefinita
+      <select name="tariffa_predefinita">
+        {% for t in tariffe %}<option value="{{ t }}" {{ 'selected' if t == m.tariffa_predefinita }}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="spunta"><input type="checkbox" name="includi_viaggio" {{ 'checked' if m.includi_viaggio }}> Includi ore di viaggio nel totale</label>
+    <button class="primario">Salva e ricalcola</button>
+  </form>
+  <p class="nota">Giornata = 8 ore. Trasferta = giorno in una città diversa dalla sede. La tariffa di
+  trasferta segue la zona del comune (<a href="/zone">pagina Zone</a>); la «predefinita» vale solo per le città
+  senza zona.</p>
+  {% else %}
+  <p>Sede: <strong>{{ m.sede }}</strong> · Ore di viaggio:
+     <strong>{{ 'incluse' if m.includi_viaggio else 'escluse' }}</strong> nel totale delle ore lavorate.</p>
+  <p class="nota">Trasferta = giorno in una città diversa dalla sede. I parametri li modifica un amministratore.</p>
+  {% endif %}
+</section>
+
+{% if utente.is_admin and confronto %}
+<section class="scheda" id="confronto-costi">
+  <h2>Confronto costi e importi · {{ m.mese|nome_mese }} {{ m.anno }}</h2>
+  {% if confronto.righe %}
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo PDF (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <tbody>{% for r in confronto.righe %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
+      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td>Totale</td><td class="n">{{ confronto.tot_costo|euro }}</td>
+      <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>
+  </table>
+  </div>
+  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
+    Solo importo: dipendente assente dal PDF. Solo costo: dipendente assente dal riepilogo attività.</p>
+  {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="scheda" id="riepilogo">
+  <h2>Riepilogo</h2>
+  {% if riep %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th>
+      <th class="n">Importo trasferta (€)</th><th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in riep %}
+      <tr>
+        <td>{{ r['Collaboratore'] }}</td>
+        <td class="n">{{ r['Ore lavorate']|euro }}</td>
+        <td class="n">{{ r['Ore lavorate']|hhmm }}</td>
+        <td class="n">{{ r['Ore in sede']|euro }}</td>
+        <td class="n">{{ r['Ore trasferta']|euro }}</td>
+        <td class="n">{{ r['Giorni lavorati'] }}</td>
+        <td class="n">{{ r['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ r['Importo sede']|euro }}</td>
+        <td class="n">{{ r['Importo trasferta']|euro }}</td>
+        <td class="n"><strong>{{ r['Importo totale']|euro }}</strong></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <td>Totale ({{ tot.collaboratori }})</td>
+      <td class="n">{{ tot.ore|euro }}</td><td class="n">{{ tot.ore|hhmm }}</td><td></td><td></td>
+      <td class="n">{{ tot.giorni_lavorati }}</td><td class="n">{{ tot.giorni }}</td>
+      {% if utente.is_admin %}
+      <td class="n">{{ tot.sede|euro }}</td><td class="n">{{ tot.trasferta|euro }}</td>
+      <td class="n">{{ tot.totale|euro }}</td>
+      {% endif %}
+    </tr></tfoot>
+  </table>
+  </div>
+  {% else %}<p>Nessun dato in questo mese.</p>{% endif %}
+  {% if formazione[0] %}
+  <p class="nota">Non contate: {{ formazione[0] }} righe di «Formazione ricevuta» ({{ formazione[1]|euro }} ore).
+  Non sono ore lavorate, giorni lavorati né di trasferta e non hanno importo.</p>
+  {% endif %}
+</section>
+
+<section class="scheda" id="gruppi">
+  <div class="testata">
+    <h2>Per gruppo</h2>
+    {% if utente.is_admin %}<a class="bottone" href="/gruppi">Gestisci gruppi</a>{% endif %}
+  </div>
+  {% if gruppi %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Gruppo</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for g in gruppi %}
+      <tr>
+        <td>{{ g['Gruppo'] }}</td>
+        <td class="n">{{ g['Collaboratori'] }}</td>
+        <td class="n">{{ g['Ore lavorate']|euro }}</td>
+        <td class="n">{{ g['Ore lavorate']|hhmm }}</td>
+        <td class="n">{{ g['Ore in sede']|euro }}</td>
+        <td class="n">{{ g['Ore trasferta']|euro }}</td>
+        <td class="n">{{ g['Giorni lavorati'] }}</td>
+        <td class="n">{{ g['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ g['Importo sede']|euro }}</td>
+        <td class="n">{{ g['Importo trasferta']|euro }}</td>
+        <td class="n"><strong>{{ g['Importo totale']|euro }}</strong></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I giorni lavorati sono la somma dei giorni di ciascun lavoratore. Un lavoratore in più
+  gruppi compare in ciascuno, quindi i gruppi non si sommano tra loro.</p>
+  {% else %}
+  <p>Nessun gruppo definito.{% if utente.is_admin %} <a href="/gruppi">Creane uno</a>.{% endif %}</p>
+  {% endif %}
+</section>
+
+<section class="scheda" id="trasferte">
+  <div class="testata">
+    <h2>Dettaglio trasferte</h2>
+    {% if utente.is_admin and manuali %}
+    <form method="post" action="/mesi/{{ m.id }}/azzera-scelte" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="bottone">Azzera scelte manuali ({{ manuali|length }})</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if det %}
+  {% if utente.is_admin %}
+  {% if senza_zona %}
+  <div class="msg errore">{{ senza_zona }} trasferte sono in città senza zona e usano la tariffa predefinita
+  ({{ m.tariffa_predefinita }}): <a href="/zone">assegna la zona</a>.</div>
+  {% endif %}
+  <p class="nota">La tariffa è assegnata in automatico dalla zona del comune; puoi cambiarla per una singola
+  trasferta dal menu e il riepilogo si aggiorna subito. Le righe evidenziate hanno una scelta manuale.
+  Accanto al menu: <em>zona</em> = automatica, <em>manuale</em> = scelta a mano, <em>predefinita</em> = città senza zona.</p>
+  {% endif %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th>Data</th><th>Città</th><th class="n">Ore attività</th>
+      <th class="n">Ore viaggio</th>
+      {% if utente.is_admin %}<th>Tariffa</th><th class="n">Importo (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for d in det %}
+      <tr class="{{ 'manuale' if utente.is_admin and (d['Collaboratore'], d['Data'], d['Città']) in manuali }}">
+        <td>{{ d['Collaboratore'] }}</td>
+        <td>{{ d['Data']|data_it }}</td>
+        <td>{{ d['Città'] }}</td>
+        <td class="n">{{ d['Ore attività']|euro }}</td>
+        <td class="n">{{ d['Ore viaggio']|euro }}</td>
+        {% if utente.is_admin %}
+        <td>
+          <form method="post" action="/mesi/{{ m.id }}/trasferta" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="collaboratore" value="{{ d['Collaboratore'] }}">
+            <input type="hidden" name="data" value="{{ d['Data'].isoformat() }}">
+            <input type="hidden" name="citta" value="{{ d['Città'] }}">
+            <select name="tariffa" data-autosubmit aria-label="Tariffa della trasferta">
+              {% for t in tariffe %}<option value="{{ t }}" {{ 'selected' if t == d['Tariffa'] }}>{{ t }}</option>{% endfor %}
+            </select>
+            <noscript><button>OK</button></noscript>
+          </form>
+          <span class="origine">{{ d['Origine'] }}</span>
+        </td>
+        <td class="n">{{ d['Importo trasferta']|euro }}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p>Nessuna trasferta in questo mese.</p>{% endif %}
+</section>
+{% endblock %}

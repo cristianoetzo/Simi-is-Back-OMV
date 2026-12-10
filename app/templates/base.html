@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titolo %}Riepilogo ore{% endblock %} · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if utente %}
+<header class="barra">
+  <a class="logo" href="/mesi">Riepilogo ore e trasferte</a>
+  <nav>
+    <a href="/mesi">Mesi</a>
+    {% if utente.is_admin %}<a href="/dashboard">Dashboard</a>{% endif %}
+    <a href="/lavoratori">Lavoratori</a>
+    <a href="/gruppi">Gruppi</a>
+    {% if utente.is_admin %}<a href="/costi">Costi</a><a href="/zone">Zone</a><a href="/impostazioni">Impostazioni</a><a href="/backup-database">Backup database</a><a href="/utenti">Utenti</a>{% endif %}
+  </nav>
+  <div class="utente">
+    <a href="/account">{{ utente.username }}</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="link">Esci</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% for tipo, testo in messaggi %}
+    <div class="msg {{ tipo }}" role="status">{{ testo }}</div>
+  {% endfor %}
+  {% block corpo %}{% endblock %}
+</main>
+</body>
+</html>

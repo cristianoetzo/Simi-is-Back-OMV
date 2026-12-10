@@ -1,0 +1,13 @@
+services:
+  web:
+    container_name: simi-is-back-omv
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${SIMI_PORT:-18082}:8000"
+    environment:
+      RIEPILOGHI_DATA: /app/data
+      RIEPILOGHI_HTTPS_ONLY: "${RIEPILOGHI_HTTPS_ONLY:-0}"
+      RIEPILOGHI_MAX_UPLOAD_MB: "${RIEPILOGHI_MAX_UPLOAD_MB:-25}"
+    volumes:
+      - ./data:/app/data

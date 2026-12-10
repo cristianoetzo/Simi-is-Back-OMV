@@ -1,0 +1,13 @@
+
+# Dati locali e credenziali
+/data/
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.venv/
+venv/

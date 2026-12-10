@@ -1,0 +1,1353 @@
+"""Applicazione web: riepilogo ore, trasferte e importi con utenti e storico."""
+import io
+import os
+import re
+import sqlite3
+import tempfile
+from datetime import date, datetime
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import delete, func, select
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
+
+from . import calcolo, config, costi as costi_mod, zone as zone_mod
+from .db import crea_session_factory
+from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
+                     Mese, Riga, SceltaTrasferta, Utente)
+from .security import (LimiteTentativi, controlla_password_nuova, csrf_valido,
+                       hash_password, nuovo_token_csrf, verifica_finta,
+                       verifica_password)
+
+BASE = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=str(BASE / "templates"))
+
+MESI_IT = ["", "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio",
+           "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"]
+
+
+# ------------------------------------------------------------------ filtri Jinja
+def _euro(x) -> str:
+    return f"{float(x):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _hhmm(ore) -> str:
+    m = round(float(ore) * 60)
+    return f"{m // 60}:{m % 60:02d}"
+
+
+templates.env.filters["euro"] = _euro
+templates.env.filters["hhmm"] = _hhmm
+templates.env.filters["data_it"] = lambda d: d.strftime("%d/%m/%Y")
+templates.env.filters["data_ora"] = lambda d: d.strftime("%d/%m/%Y %H:%M")
+templates.env.filters["nome_mese"] = lambda m: MESI_IT[int(m)]
+
+
+class NonAutenticato(Exception):
+    pass
+
+
+# ------------------------------------------------------------------- dipendenze
+def get_db(request: Request):
+    db = request.app.state.Session()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def utente_corrente(request: Request, db=Depends(get_db)) -> Utente:
+    uid = request.session.get("uid")
+    u = db.get(Utente, uid) if uid else None
+    if u is None or not u.attivo:
+        request.session.clear()
+        raise NonAutenticato()
+    return u
+
+
+def solo_admin(u: Utente = Depends(utente_corrente)) -> Utente:
+    if not u.is_admin:
+        raise HTTPException(403, "Operazione riservata agli amministratori.")
+    return u
+
+
+def controlla_csrf(request: Request, token: str | None) -> None:
+    if not csrf_valido(request.session.get("csrf"), token):
+        raise HTTPException(403, "Token di sicurezza non valido: ricarica la pagina e riprova.")
+
+
+def flash(request: Request, messaggio: str, tipo: str = "ok") -> None:
+    request.session["flash"] = request.session.get("flash", []) + [[tipo, messaggio]]
+
+
+def render(request: Request, template: str, utente: Utente | None = None, status: int = 200,
+           **ctx):
+    if request.session.get("uid") and not request.session.get("csrf"):
+        request.session["csrf"] = nuovo_token_csrf()
+    ctx.update(utente=utente, csrf=request.session.get("csrf", ""),
+               messaggi=request.session.pop("flash", []))
+    return templates.TemplateResponse(request, template, ctx, status_code=status)
+
+
+def vai(url: str) -> RedirectResponse:
+    return RedirectResponse(url, status_code=303)
+
+
+def _mese_o_404(db, mese_id: int) -> Mese:
+    m = db.get(Mese, mese_id)
+    if m is None:
+        raise HTTPException(404, "Mese non trovato.")
+    return m
+
+
+def _carica_mese(db, m: Mese):
+    righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
+    scelte = db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
+    riep, det = calcolo.calcola_mese(m, righe, scelte, zone_mod.mappa_zone(db))
+    return riep, det, scelte
+
+
+def _gruppi_dict(db) -> dict:
+    return {g.nome: {x.collaboratore for x in g.membri}
+            for g in db.scalars(select(Gruppo).order_by(Gruppo.nome))}
+
+
+def _aggregati(db, m: Mese, con_importi: bool):
+    righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
+    scelte = db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
+    per_gruppo = calcolo.aggregati_mese(m, righe, _gruppi_dict(db), scelte,
+                                        zone_mod.mappa_zone(db))
+    if not con_importi:     # gli importi non lasciano il server per chi non è amministratore
+        per_gruppo = per_gruppo.drop(columns=calcolo.COL_IMPORTI_AGG, errors="ignore")
+    return per_gruppo
+
+
+def _collaboratori_noti(db) -> list[str]:
+    return list(db.scalars(select(Riga.collaboratore).distinct().order_by(Riga.collaboratore)))
+
+
+def _nome_gruppo_valido(db, nome: str, escludi_id: int | None = None) -> str:
+    """Restituisce il nome pulito o solleva ValueError con un messaggio leggibile."""
+    nome = " ".join(nome.split())
+    if not nome or len(nome) > 100:
+        raise ValueError("Il nome del gruppo deve avere da 1 a 100 caratteri.")
+    if nome.casefold() == calcolo.SENZA_GRUPPO.casefold():
+        raise ValueError(f"«{calcolo.SENZA_GRUPPO}» è un nome riservato.")
+    for g in db.scalars(select(Gruppo)):
+        if g.id != escludi_id and g.nome.casefold() == nome.casefold():
+            raise ValueError("Esiste già un gruppo con questo nome.")
+    return nome
+
+
+def _non_formazione_ricevuta():
+    """Condizione SQL: la riga NON è di «Formazione ricevuta»."""
+    return func.lower(func.trim(Riga.tipologia_attivita)) != calcolo.FORMAZIONE_RICEVUTA
+
+
+def _formazione_esclusa(db, mese_id: int) -> tuple[int, float]:
+    """(righe, ore) di «Formazione ricevuta» di un mese, escluse dal calcolo."""
+    n, ore = db.execute(
+        select(func.count(), func.coalesce(func.sum(Riga.ore), 0.0))
+        .where(Riga.mese_id == mese_id, ~_non_formazione_ricevuta())).one()
+    return int(n), float(ore)
+
+
+def _tariffe_da_form(sede, g, ca, ss, pred):
+    """Valida i parametri; solleva ValueError con un messaggio leggibile."""
+    sede = sede.strip()
+    if not sede or len(sede) > 100:
+        raise ValueError("Indica la città della sede (max 100 caratteri).")
+    valori = []
+    for nome, v in (("giornaliera", g), ("CA-OR", ca), ("SS-NU", ss)):
+        try:
+            x = calcolo.numero(v)
+        except ValueError:
+            raise ValueError(f"Tariffa {nome} non valida.") from None
+        if not 0 <= x <= 1_000_000:
+            raise ValueError(f"Tariffa {nome} fuori dai limiti consentiti.")
+        valori.append(round(x, 2))
+    if pred not in calcolo.TARIFFE_TRASF:
+        raise ValueError("Tariffa di trasferta predefinita non valida.")
+    return sede, *valori, pred
+
+
+# --------------------------------------------------------------------- importazione
+def _salva_mese(db, utente: Utente, nome: str, anno: int, mese_n: int, righe_df,
+                esistente: Mese | None) -> Mese:
+    """Crea (o sostituisce) un mese con le righe date. Non esegue il commit."""
+    nome_file = os.path.basename(nome)[:255]
+    if esistente:                       # conserva parametri e scelte, sostituisce le righe
+        m = esistente
+        db.execute(delete(Riga).where(Riga.mese_id == m.id))
+        m.nome_file, m.caricato_da, m.caricato_il = nome_file, utente.username, datetime.now()
+    else:
+        imp = db.get(Impostazioni, 1)
+        m = Mese(anno=anno, mese=mese_n, nome_file=nome_file, caricato_da=utente.username,
+                 sede=imp.sede, includi_viaggio=imp.includi_viaggio,
+                 tariffa_giornaliera=imp.tariffa_giornaliera,
+                 tariffa_ca_or=imp.tariffa_ca_or, tariffa_ss_nu=imp.tariffa_ss_nu,
+                 tariffa_predefinita=imp.tariffa_predefinita)
+        db.add(m)
+        db.flush()
+
+    def _hm(v):
+        return str(v)[:5] if v is not None else ""
+
+    record = [dict(mese_id=m.id, collaboratore=r["Collaboratore"][:200],
+                   data=r["Data"].date(), citta=r["Città"][:200],
+                   dalle=_hm(r["Dalle"]), alle=_hm(r["Alle"]),
+                   viaggio=bool(r["Viaggio"]), ore=float(r["Ore"]),
+                   tipologia_attivita=str(r["TipoAttivita"])[:100])
+              for r in righe_df.to_dict("records")]
+    db.execute(Riga.__table__.insert(), record)
+    db.flush()
+    if esistente:  # elimina le scelte riferite a trasferte che non esistono più
+        chiavi = {(r["collaboratore"], r["data"], r["citta"]) for r in record}
+        for s in db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)):
+            if (s.collaboratore, s.data, s.citta) not in chiavi:
+                db.delete(s)
+    return m
+
+
+def importa_file(db, utente: Utente, contenuto: bytes, nome: str,
+                 sostituisci: bool, periodo: str) -> dict:
+    """Salva un export. Un file con più mesi (anche un anno intero) viene diviso: un mese
+    per ciascuno. I mesi già presenti si saltano, salvo `sostituisci`. Tutto o niente.
+
+    Restituisce dict(mesi=[Mese], saltati=[(anno, mese)], righe=int, escluse=int).
+    """
+    valide, scartate = calcolo.prepara(calcolo.leggi_file(contenuto, nome))
+    totale = len(valide)
+    periodo = (periodo or "").strip()
+    if periodo:
+        mt = re.fullmatch(r"(\d{4})-(\d{2})", periodo)
+        if not mt or not 1 <= int(mt[2]) <= 12:
+            raise calcolo.ErroreFile("Mese di riferimento non valido (usa il formato AAAA-MM).")
+        valide = valide[(valide["Data"].dt.year == int(mt[1]))
+                        & (valide["Data"].dt.month == int(mt[2]))]
+        if valide.empty:
+            raise calcolo.ErroreFile("Nel file non ci sono righe del mese indicato.")
+
+    mesi, saltati, n_righe = [], [], 0
+    for (anno, mese_n) in sorted(calcolo.periodi(valide)):
+        sub = valide[(valide["Data"].dt.year == anno) & (valide["Data"].dt.month == mese_n)]
+        esistente = db.scalar(select(Mese).where(Mese.anno == anno, Mese.mese == mese_n))
+        if esistente and not sostituisci:
+            saltati.append((anno, mese_n))
+            continue
+        mesi.append(_salva_mese(db, utente, nome, anno, mese_n, sub, esistente))
+        n_righe += len(sub)
+    db.commit()
+    return dict(mesi=mesi, saltati=saltati, righe=n_righe,
+                escluse=len(scartate) + (totale - len(valide)))
+
+
+def _elenco_mesi(coppie: list[tuple[int, int]]) -> str:
+    nomi = [f"{MESI_IT[m]} {a}" for a, m in sorted(coppie)]
+    if len(nomi) <= 3:
+        return ", ".join(nomi)
+    return f"{nomi[0]} … {nomi[-1]} ({len(nomi)} mesi)"
+
+
+# ------------------------------------------------------------------------ app
+def create_app(db_url: str | None = None, secret: str | None = None,
+               https: bool | None = None, seed_zone: bool = True) -> FastAPI:
+    app = FastAPI(title="Riepilogo ore e trasferte", docs_url=None, redoc_url=None,
+                  openapi_url=None)
+    app.state.Session = crea_session_factory(db_url or config.db_url(), seed_zone)
+    app.state.limite = LimiteTentativi()
+    app.add_middleware(
+        SessionMiddleware, secret_key=secret or config.secret_key(),
+        session_cookie="riepiloghi_sessione", max_age=12 * 3600, same_site="lax",
+        https_only=config.https_only() if https is None else https)
+    app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+
+    # Aggiungi router per autenticazione JWT
+    
+    # Aggiungi router amministrativi protetti con JWT (prefix /api/admin)
+    
+    # Aggiungi router amministrativi (solo per utenti admin)
+    @app.get("/admin")
+    def admin_home(u=Depends(utente_corrente), db=Depends(get_db)):
+        """Pagina home dell'area amministrativa."""
+        return render(request, "admin.html", u, titolo="Area Amministrativa")
+
+    @app.middleware("http")
+    async def intestazioni_sicurezza(request: Request, call_next):
+        risposta = await call_next(request)
+        risposta.headers["X-Content-Type-Options"] = "nosniff"
+        risposta.headers["X-Frame-Options"] = "DENY"
+        risposta.headers["Referrer-Policy"] = "same-origin"
+        risposta.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'self'; "
+            "form-action 'self'; frame-ancestors 'none'")
+        risposta.headers["Cache-Control"] = "no-store"
+        return risposta
+
+    @app.exception_handler(NonAutenticato)
+    async def _non_auth(request: Request, exc: NonAutenticato):
+        return vai("/login")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_exc(request: Request, exc: StarletteHTTPException):
+        utente = None
+        uid = request.session.get("uid")
+        if uid:
+            with request.app.state.Session() as db:
+                utente = db.get(Utente, uid)
+        return render(request, "errore.html", utente, exc.status_code,
+                      codice=exc.status_code, dettaglio=exc.detail)
+
+    # ------------------------------------------------------------- accesso
+    @app.get("/")
+    def home():
+        return vai("/mesi")
+
+    @app.get("/login")
+    def login_form(request: Request):
+        if request.session.get("uid"):
+            return vai("/mesi")
+        return render(request, "login.html")
+
+    @app.post("/login")
+    def login(request: Request, username: str = Form(""), password: str = Form(""),
+              db=Depends(get_db)):
+        username = username.strip()[:64]
+        chiave = f"{request.client.host if request.client else '?'}|{username.lower()}"
+        lim = request.app.state.limite
+        if lim.bloccato(chiave):
+            return render(request, "login.html", status=429,
+                          errore="Troppi tentativi falliti. Riprova tra qualche minuto.")
+        u = db.scalar(select(Utente).where(Utente.username == username))
+        if u is not None and u.attivo and verifica_password(password, u.password_hash):
+            # Migrazione automatica degli hash legacy SHA-256 a PBKDF2.
+            if not u.password_hash.startswith("pbkdf2_sha256$"):
+                u.password_hash = hash_password(password)
+                db.commit()
+
+            lim.azzera(chiave)
+            request.session.clear()
+            request.session["uid"] = u.id
+            request.session["csrf"] = nuovo_token_csrf()
+            return vai("/dashboard" if u.is_admin else "/mesi")
+        if u is None:
+            verifica_finta(password)
+        lim.registra_fallimento(chiave)
+        return render(request, "login.html", status=401,
+                      errore="Nome utente o password non corretti.", username=username)
+
+    @app.post("/logout")
+    def logout(request: Request, csrf: str = Form("")):
+        controlla_csrf(request, csrf)
+        request.session.clear()
+        return vai("/login")
+
+    # ------------------------------------------------------------- dashboard
+    @app.get("/dashboard")
+    def dashboard(request: Request, anno: int | None = None,
+                  u=Depends(solo_admin), db=Depends(get_db)):
+        """Panoramica annuale di importi calcolati e costi caricati."""
+        mesi_archivio = db.scalars(select(Mese).order_by(Mese.anno, Mese.mese)).all()
+        costi_archivio = db.scalars(select(CostoMese).order_by(
+            CostoMese.anno, CostoMese.mese)).all()
+        anni = sorted({m.anno for m in mesi_archivio} |
+                      {c.anno for c in costi_archivio})
+        if not anni:
+            anni = [date.today().year]
+        if anno not in anni:
+            anno = anni[-1]
+
+        mesi_anno = [m for m in mesi_archivio if m.anno == anno]
+        costi_anno = [c for c in costi_archivio if c.anno == anno]
+        dati = {n: dict(importi=0.0, costi=0.0, ha_importi=False, ha_costi=False)
+                for n in range(1, 13)}
+        dipendenti = {}
+
+        for m in mesi_anno:
+            riep, _, _ = _carica_mese(db, m)
+            tot = calcolo.totali(riep)
+            dati[m.mese]["importi"] = float(tot.get("totale", 0.0))
+            dati[m.mese]["ha_importi"] = True
+            for r in riep.to_dict("records"):
+                nome = str(r.get("Collaboratore", "")).strip()
+                if not nome:
+                    continue
+                voce = dipendenti.setdefault(nome, dict(sede=0.0, trasferte=0.0, totale=0.0))
+                voce["sede"] += float(r.get("Importo sede", 0.0) or 0.0)
+                voce["trasferte"] += float(r.get("Importo trasferta", 0.0) or 0.0)
+                voce["totale"] += float(r.get("Importo totale", 0.0) or 0.0)
+
+        for cm in costi_anno:
+            dati[cm.mese]["costi"] = sum(float(v.totale_cent) / 100 for v in cm.voci)
+            dati[cm.mese]["ha_costi"] = True
+
+        mesi = []
+        grafico = []
+        tot_importi = sum(v["importi"] for v in dati.values())
+        tot_costi = sum(v["costi"] for v in dati.values())
+        max_valore = max([v["importi"] for v in dati.values()] +
+                         [v["costi"] for v in dati.values()] + [1.0])
+        for n in range(1, 13):
+            v = dati[n]
+            differenza_mese = v["importi"] - v["costi"]
+            mesi.append(dict(
+                nome=MESI_IT[n], importi=v["importi"], costi=v["costi"],
+                differenza=differenza_mese, ha_importi=v["ha_importi"],
+                ha_costi=v["ha_costi"]))
+            h_importi = round(v["importi"] / max_valore * 150)
+            h_costi = round(v["costi"] / max_valore * 150)
+            grafico.append(dict(
+                x=34 + (n - 1) * 55, y_importi=180 - h_importi,
+                h_importi=h_importi, y_costi=180 - h_costi,
+                h_costi=h_costi, sigla=MESI_IT[n][:3]))
+
+        classifica = [
+            dict(nome=nome, nome_url=quote(nome, safe=""),
+                 sede=round(v["sede"], 2), trasferte=round(v["trasferte"], 2),
+                 totale=round(v["totale"], 2))
+            for nome, v in sorted(dipendenti.items(),
+                                  key=lambda item: item[1]["totale"], reverse=True)[:10]
+        ]
+        return render(
+            request, "dashboard.html", u, anno=anno, anni=anni, mesi=mesi,
+            grafico=grafico, classifica=classifica, n_dipendenti=len(dipendenti),
+            tot_importi=tot_importi, tot_costi=tot_costi,
+            differenza=tot_importi - tot_costi,
+            mesi_importi=sum(1 for v in dati.values() if v["ha_importi"]),
+            mesi_costi=sum(1 for v in dati.values() if v["ha_costi"]))
+
+    # ---------------------------------------------------------------- mesi
+    @app.get("/mesi")
+    def elenco_mesi(request: Request, u=Depends(utente_corrente), db=Depends(get_db)):
+        mesi = db.scalars(select(Mese).order_by(Mese.anno.desc(), Mese.mese.desc())).all()
+        righe = []
+        for m in mesi:
+            riep, _, _ = _carica_mese(db, m)
+            t = calcolo.totali(riep)
+            if not u.is_admin:      # niente importi per gli utenti non amministratori
+                t = {k: t[k] for k in ("collaboratori", "ore", "giorni_lavorati", "giorni")}
+            righe.append((m, t))
+        anni = sorted({m.anno for m, _ in righe}, reverse=True)
+        return render(request, "mesi.html", u, mesi=righe, anni=anni)
+
+    @app.post("/mesi/carica")
+    def carica_mese(request: Request, file: UploadFile = File(...), csrf: str = Form(""),
+                    sostituisci: str | None = Form(None), periodo: str = Form(""),
+                    u=Depends(utente_corrente), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        limite = config.max_upload_bytes()
+        contenuto = file.file.read(limite + 1)
+        if not contenuto:
+            flash(request, "Seleziona un file da caricare.", "errore")
+            return vai("/mesi")
+        if len(contenuto) > limite:
+            flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
+            return vai("/mesi")
+        try:
+            ris = importa_file(db, u, contenuto, file.filename or "file",
+                               bool(sostituisci), periodo)
+        except calcolo.ErroreFile as ex:
+            flash(request, str(ex), "errore")
+            return vai("/mesi")
+        mesi, saltati = ris["mesi"], ris["saltati"]
+        if not mesi:
+            flash(request, f"Nessun mese caricato: {_elenco_mesi(saltati)} "
+                  f"{'è già presente' if len(saltati) == 1 else 'sono già presenti'}. "
+                  "Spunta «Sostituisci» per ricaricarli.", "errore")
+            return vai("/mesi")
+        msg = (f"Caricato {_elenco_mesi([(m.anno, m.mese) for m in mesi])}: "
+               f"{ris['righe']} righe.")
+        if ris["escluse"]:
+            msg += f" {ris['escluse']} righe escluse (orario non valido o di altri mesi)."
+        if saltati:
+            msg += (f" Già presenti e lasciati invariati: {_elenco_mesi(saltati)} "
+                    "(spunta «Sostituisci» per ricaricarli).")
+        flash(request, msg)
+        if len(mesi) == 1:
+            return vai(f"/mesi/{mesi[0].id}")
+        anni = {m.anno for m in mesi}
+        return vai(f"/anni/{anni.pop()}" if len(anni) == 1 else "/mesi")
+
+    @app.get("/mesi/{mese_id}")
+    def dettaglio_mese(mese_id: int, request: Request, u=Depends(utente_corrente),
+                       db=Depends(get_db)):
+        m = _mese_o_404(db, mese_id)
+        riep, det, scelte = _carica_mese(db, m)
+        confronto = None
+        if u.is_admin:
+            costo_mese = db.scalar(select(CostoMese).where(
+                CostoMese.anno == m.anno, CostoMese.mese == m.mese))
+            confronto = (_confronto_costi(riep.to_dict("records"), costo_mese.voci)
+                         if costo_mese else None)
+        tot = calcolo.totali(riep)
+        manuali = {(s.collaboratore, s.data, s.citta) for s in scelte}
+        senza_zona = int((det["Origine"] == "predefinita").sum())    # solo per l'amministratore
+        if not u.is_admin:          # solo ore e giorni: importi e tariffe non lasciano il server
+            riep, det = calcolo.senza_importi(riep, det)
+            tot = {k: tot[k] for k in ("collaboratori", "ore", "giorni_lavorati", "giorni")}
+            manuali = set()
+        per_gruppo = _aggregati(db, m, u.is_admin)
+        return render(request, "mese.html", u, m=m, riep=riep.to_dict("records"),
+                      gruppi=per_gruppo.to_dict("records"),
+                      det=det.to_dict("records"), tot=tot,
+                      manuali=manuali, tariffe=calcolo.TARIFFE_TRASF,
+                      senza_zona=senza_zona if u.is_admin else 0,
+                      formazione=_formazione_esclusa(db, m.id), confronto=confronto)
+
+    @app.post("/mesi/{mese_id}/parametri")
+    def salva_parametri(mese_id: int, request: Request, csrf: str = Form(""),
+                        sede: str = Form(""), tariffa_giornaliera: str = Form(""),
+                        tariffa_ca_or: str = Form(""), tariffa_ss_nu: str = Form(""),
+                        tariffa_predefinita: str = Form("CA-OR"),
+                        includi_viaggio: str | None = Form(None),
+                        u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        m = _mese_o_404(db, mese_id)
+        try:
+            (m.sede, m.tariffa_giornaliera, m.tariffa_ca_or, m.tariffa_ss_nu,
+             m.tariffa_predefinita) = _tariffe_da_form(
+                sede, tariffa_giornaliera, tariffa_ca_or, tariffa_ss_nu, tariffa_predefinita)
+        except ValueError as ex:
+            flash(request, str(ex), "errore")
+            return vai(f"/mesi/{m.id}")
+        m.includi_viaggio = bool(includi_viaggio)
+        db.commit()
+        flash(request, "Parametri aggiornati.")
+        return vai(f"/mesi/{m.id}")
+
+    @app.post("/mesi/{mese_id}/trasferta")
+    def scegli_tariffa(mese_id: int, request: Request, csrf: str = Form(""),
+                       collaboratore: str = Form(""), data: str = Form(""),
+                       citta: str = Form(""), tariffa: str = Form(""),
+                       u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        m = _mese_o_404(db, mese_id)
+        try:
+            giorno = date.fromisoformat(data)
+        except ValueError:
+            raise HTTPException(400, "Data non valida.") from None
+        if tariffa not in (*calcolo.TARIFFE_TRASF, ""):
+            raise HTTPException(400, "Tariffa non valida.")
+        esiste = db.scalar(select(Riga.id).where(
+            Riga.mese_id == m.id, Riga.collaboratore == collaboratore,
+            Riga.data == giorno, Riga.citta == citta).limit(1))
+        if esiste is None:
+            raise HTTPException(400, "Trasferta non trovata in questo mese.")
+        attuale = db.scalar(select(SceltaTrasferta).where(
+            SceltaTrasferta.mese_id == m.id, SceltaTrasferta.collaboratore == collaboratore,
+            SceltaTrasferta.data == giorno, SceltaTrasferta.citta == citta))
+        automatica = (zone_mod.mappa_zone(db).get(calcolo.norm_comune(citta))
+                      or m.tariffa_predefinita)
+        if tariffa == "" or tariffa == automatica:
+            if attuale:
+                db.delete(attuale)      # torna alla tariffa automatica (zona o predefinita)
+        elif attuale:
+            attuale.tariffa = tariffa
+        else:
+            db.add(SceltaTrasferta(mese_id=m.id, collaboratore=collaboratore, data=giorno,
+                                   citta=citta, tariffa=tariffa))
+        db.commit()
+        return vai(f"/mesi/{m.id}#trasferte")
+
+    @app.post("/mesi/{mese_id}/azzera-scelte")
+    def azzera_scelte(mese_id: int, request: Request, csrf: str = Form(""),
+                      u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        m = _mese_o_404(db, mese_id)
+        db.execute(delete(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id))
+        db.commit()
+        flash(request, "Scelte manuali azzerate.")
+        return vai(f"/mesi/{m.id}#trasferte")
+
+    @app.post("/mesi/{mese_id}/elimina")
+    def elimina_mese(mese_id: int, request: Request, csrf: str = Form(""),
+                     u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        m = _mese_o_404(db, mese_id)
+        etichetta = f"{MESI_IT[m.mese]} {m.anno}"
+        db.delete(m)
+        db.commit()
+        flash(request, f"{etichetta} eliminato.")
+        return vai("/mesi")
+
+    @app.get("/mesi/{mese_id}/esporta.{formato}")
+    def esporta(mese_id: int, formato: str, u=Depends(utente_corrente), db=Depends(get_db)):
+        if formato not in ("xlsx", "csv"):
+            raise HTTPException(404, "Formato non disponibile.")
+        m = _mese_o_404(db, mese_id)
+        riep, det, _ = _carica_mese(db, m)
+        nome = f"Riepilogo_{m.anno}-{m.mese:02d}.{formato}"
+        if formato == "xlsx":
+            corpo = calcolo.esporta_xlsx(m, riep, det, con_importi=u.is_admin,
+                                         per_gruppo=_aggregati(db, m, u.is_admin))
+            tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        else:
+            if not u.is_admin:
+                riep, _ = calcolo.senza_importi(riep, det)
+            corpo, tipo = calcolo.esporta_csv(riep), "text/csv; charset=utf-8"
+        return Response(corpo, media_type=tipo,
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    # ------------------------------------------------------------ riepilogo annuale
+    def _anno(db, anno: int, con_importi: bool) -> dict:
+        mesi = db.scalars(select(Mese).where(Mese.anno == anno).order_by(Mese.mese)).all()
+        if not mesi:
+            raise HTTPException(404, "Nessun mese caricato per questo anno.")
+        gruppi, zone = _gruppi_dict(db), zone_mod.mappa_zone(db)
+        riep_m, grp_m, righe_mesi, per_mese = [], [], [], {}
+        for m in mesi:
+            righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
+            scelte = db.scalars(
+                select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
+            riep, _ = calcolo.calcola_mese(m, righe, scelte, zone)
+            riep_m.append(riep)
+            grp_m.append(calcolo.aggregati_mese(m, righe, gruppi, scelte, zone))
+            per_mese[m.mese] = riep
+            righe_mesi.append(dict(id=m.id, nome=MESI_IT[m.mese], **calcolo.totali(riep)))
+        riep_anno = calcolo.somma_riepiloghi(riep_m)
+        grp_anno = calcolo.somma_gruppi(grp_m, gruppi, set(riep_anno["Collaboratore"]))
+        matrice = calcolo.matrice_ore(per_mese)
+        tot = calcolo.totali(riep_anno)
+        if not con_importi:     # gli importi non lasciano il server per chi non è amministratore
+            chiavi = ("collaboratori", "ore", "giorni_lavorati", "giorni")
+            tot = {k: tot[k] for k in chiavi}
+            righe_mesi = [{k: v for k, v in r.items() if k in ("id", "nome") + chiavi}
+                          for r in righe_mesi]
+            riep_anno = riep_anno.drop(columns=calcolo.COL_IMPORTI_RIEPILOGO, errors="ignore")
+            grp_anno = grp_anno.drop(columns=calcolo.COL_IMPORTI_AGG, errors="ignore")
+        return dict(righe_mesi=righe_mesi, tot=tot, riep=riep_anno, gruppi=grp_anno,
+                    matrice=matrice)
+
+    @app.get("/anni/{anno}")
+    def riepilogo_anno(anno: int, request: Request, u=Depends(utente_corrente),
+                       db=Depends(get_db)):
+        d = _anno(db, anno, u.is_admin)
+        confronto = None
+        if u.is_admin:
+            costi_anno = db.scalars(select(CostoMese).where(
+                CostoMese.anno == anno).order_by(CostoMese.mese)).all()
+            confronto = _confronto_costi(
+                d["riep"].to_dict("records"),
+                [v for cm in costi_anno for v in cm.voci])
+        return render(request, "anno.html", u, anno=anno, righe_mesi=d["righe_mesi"],
+                      tot=d["tot"], riep=d["riep"].to_dict("records"),
+                      gruppi=d["gruppi"].to_dict("records"),
+                      matrice=d["matrice"].to_dict("records"), mesi_abb=calcolo.MESI_ABB,
+                      confronto=confronto, mesi_costi=len(costi_anno),
+                      mesi_importi=len(d["righe_mesi"]))
+
+    @app.get("/anni/{anno}/esporta.xlsx")
+    def esporta_anno(anno: int, u=Depends(utente_corrente), db=Depends(get_db)):
+        d = _anno(db, anno, u.is_admin)
+        corpo = calcolo.esporta_xlsx_anno(
+            anno, calcolo.tabella_mesi(d["righe_mesi"], u.is_admin), d["matrice"],
+            d["riep"], d["gruppi"], u.is_admin)
+        return Response(
+            corpo, headers={"Content-Disposition": f'attachment; filename="Riepilogo_{anno}.xlsx"'},
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    # ------------------------------------------------------------- lavoratori
+    def _riepiloghi_mesi(db) -> list:
+        """[(Mese, riepilogo)] di tutti i mesi, dal più vecchio."""
+        zone = zone_mod.mappa_zone(db)
+        out = []
+        for m in db.scalars(select(Mese).order_by(Mese.anno, Mese.mese)):
+            righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
+            scelte = db.scalars(
+                select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
+            out.append((m, calcolo.calcola_mese(m, righe, scelte, zone)[0]))
+        return out
+
+    def _senza_importi_dict(d: dict) -> dict:
+        return {k: v for k, v in d.items() if not k.startswith("Importo")}
+
+    @app.get("/lavoratori")
+    def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
+                          u=Depends(utente_corrente), db=Depends(get_db)):
+        lista = _riepiloghi_mesi(db)
+        anni = sorted({m.anno for m, _ in lista}, reverse=True)
+        sel = int(anno) if anno.isdigit() and int(anno) in anni else None
+        parti = [r for m, r in lista if sel is None or m.anno == sel]
+        tot = calcolo.somma_riepiloghi(parti)
+        mesi_n = {}
+        for r in parti:
+            for n in r["Collaboratore"]:
+                mesi_n[n] = mesi_n.get(n, 0) + 1
+        gruppi = _gruppi_dict(db)
+        qn = calcolo.norm_comune(q)
+        righe = []
+        for r in tot.to_dict("records"):
+            nome = r["Collaboratore"]
+            if qn and qn not in calcolo.norm_comune(nome):
+                continue
+            r["Mesi"] = mesi_n.get(nome, 0)
+            r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items() if nome in membri))
+            righe.append(r if u.is_admin else _senza_importi_dict(r))
+        return render(request, "lavoratori.html", u, lavoratori=righe, anni=anni, anno=sel,
+                      q=q[:100])
+
+    def _scheda(db, nome: str, con_importi: bool) -> dict:
+        """Storico individuale; per gli amministratori include anche il confronto con i PDF."""
+        per_anno: dict[int, dict[int, dict]] = {}
+        tutti_riepiloghi = []
+        chiave_nome = calcolo.norm_comune(nome)
+        for m, riep in _riepiloghi_mesi(db):
+            r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
+            if not r.empty:
+                per_anno.setdefault(m.anno, {})[m.mese] = {
+                    "mese": m, "riep": r, "attivita": True, "costo": 0.0,
+                    "pdf_presente": False, "dipendente_nel_pdf": False}
+                tutti_riepiloghi.append(r)
+
+        if con_importi:
+            for c in db.scalars(select(CostoMese).order_by(CostoMese.anno, CostoMese.mese)):
+                periodo = per_anno.setdefault(c.anno, {}).get(c.mese)
+                if periodo is None:
+                    periodo = {"mese": None, "riep": None, "attivita": False,
+                               "costo": 0.0, "pdf_presente": False,
+                               "dipendente_nel_pdf": False}
+                    per_anno[c.anno][c.mese] = periodo
+                periodo["pdf_presente"] = True
+                voce = next((v for v in c.voci
+                             if calcolo.norm_comune(v.nome) == chiave_nome), None)
+                if voce is not None:
+                    periodo["costo"] = float(voce.totale_cent) / 100
+                    periodo["dipendente_nel_pdf"] = True
+
+        if not nome or not per_anno:
+            raise HTTPException(404, "Lavoratore non trovato.")
+
+        def riepilogo_vuoto():
+            return {
+                "Collaboratore": nome, "Ore lavorate": 0.0, "Ore in sede": 0.0,
+                "Ore trasferta": 0.0, "di cui viaggio": 0.0, "Giorni lavorati": 0,
+                "Giorni di trasferta": 0, "Importo sede": 0.0,
+                "Importo trasferta": 0.0, "Importo totale": 0.0}
+
+        def totale_attivita(lista):
+            if not lista:
+                return riepilogo_vuoto()
+            risultato = calcolo.somma_riepiloghi(lista)
+            return (risultato.to_dict("records")[0] if not risultato.empty
+                    else riepilogo_vuoto())
+
+        pulisci = (lambda d: d) if con_importi else _senza_importi_dict
+        anni = []
+        tutti_periodi = []
+        for anno in sorted(per_anno, reverse=True):
+            periodi = per_anno[anno]
+            righe = []
+            riepiloghi_anno = []
+            costo_anno = 0.0
+            mesi_costi = 0
+            mesi_importi = 0
+            mesi_confrontati = 0
+            for numero in sorted(periodi):
+                p = periodi[numero]
+                m, riep = p["mese"], p["riep"]
+                attivita = p["attivita"]
+                if attivita:
+                    riepiloghi_anno.append(riep)
+                    mesi_importi += 1
+                    record = riep.to_dict("records")[0]
+                else:
+                    record = riepilogo_vuoto()
+                record = dict(record)
+                record["id"] = m.id if m else None
+                record["nome"] = MESI_IT[numero]
+                if con_importi:
+                    costo = round(p["costo"], 2)
+                    costo_anno += costo
+                    if p["pdf_presente"]:
+                        mesi_costi += 1
+                    if attivita and p["dipendente_nel_pdf"]:
+                        mesi_confrontati += 1
+                    if not p["pdf_presente"]:
+                        stato = "PDF non caricato"
+                    elif attivita and p["dipendente_nel_pdf"]:
+                        stato = "OK"
+                    elif attivita:
+                        stato = "Solo importo"
+                    else:
+                        stato = "Solo costo"
+                    record.update(costo_pdf=costo,
+                                  differenza=round(float(record.get("Importo totale", 0) or 0) - costo, 2),
+                                  stato_confronto=stato)
+                righe.append(pulisci(record))
+                tutti_periodi.append(p)
+
+            tot = totale_attivita(riepiloghi_anno)
+            if con_importi:
+                importo_anno = float(tot.get("Importo totale", 0) or 0)
+                tot.update(costo_pdf=round(costo_anno, 2),
+                           differenza=round(importo_anno - costo_anno, 2))
+            anni.append(dict(anno=anno, righe=righe, tot=pulisci(tot),
+                             mesi_costi=mesi_costi, mesi_importi=mesi_importi,
+                             mesi_confrontati=mesi_confrontati))
+
+        complessivo = totale_attivita(tutti_riepiloghi)
+        if con_importi:
+            costo_totale = round(sum(p["costo"] for p in tutti_periodi), 2)
+            importo_totale = float(complessivo.get("Importo totale", 0) or 0)
+            complessivo.update(costo_pdf=costo_totale,
+                               differenza=round(importo_totale - costo_totale, 2))
+        complessivo = pulisci(complessivo)
+        gruppi = sorted(g for g, membri in _gruppi_dict(db).items() if nome in membri)
+        return dict(anni=anni, complessivo=complessivo, gruppi=gruppi,
+                    n_mesi=sum(1 for p in tutti_periodi if p["attivita"]))
+
+    @app.get("/lavoratore")
+    def scheda_lavoratore(request: Request, nome: str = "", u=Depends(utente_corrente),
+                          db=Depends(get_db)):
+        nome = nome.strip()[:200]
+        return render(request, "lavoratore.html", u, nome=nome, **_scheda(db, nome, u.is_admin))
+
+    @app.get("/lavoratore/esporta.xlsx")
+    def esporta_lavoratore(nome: str = "", u=Depends(utente_corrente), db=Depends(get_db)):
+        nome = nome.strip()[:200]
+        d = _scheda(db, nome, u.is_admin)
+        corpo = calcolo.esporta_xlsx_lavoratore(nome, d["anni"], d["complessivo"], u.is_admin)
+        sicuro = re.sub(r"[^A-Za-z0-9]+", "_", calcolo.norm_comune(nome)).strip("_") or "lavoratore"
+        return Response(
+            corpo, headers={"Content-Disposition": f'attachment; filename="Riepilogo_{sicuro}.xlsx"'},
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    def _confronto_costi(riep, voci):
+        """Confronta importi calcolati e costi PDF abbinando i dipendenti per nome normalizzato."""
+        calcolati = {}
+        for r in riep:
+            nome = str(r.get("Collaboratore", "")).strip()
+            chiave = calcolo.norm_comune(nome)
+            if chiave:
+                voce = calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
+                voce["importo"] += float(r.get("Importo totale", 0) or 0)
+        costi = {}
+        for v in voci:
+            nome = str(v.nome).strip()
+            chiave = calcolo.norm_comune(nome)
+            if chiave:
+                voce = costi.setdefault(chiave, {"nome": nome, "costo": 0.0})
+                voce["costo"] += float(v.totale_cent) / 100
+        righe = []
+        for chiave in set(calcolati) | set(costi):
+            a, c = calcolati.get(chiave), costi.get(chiave)
+            nome = (a or c)["nome"]
+            importo = round(a["importo"], 2) if a else 0.0
+            costo = round(c["costo"], 2) if c else 0.0
+            stato = "OK" if a and c else ("Solo importo" if a else "Solo costo")
+            righe.append(dict(nome=nome, importo=importo, costo=costo,
+                              differenza=round(importo - costo, 2), stato=stato))
+        righe.sort(key=lambda x: x["nome"].casefold())
+        tot_importo = round(sum(x["importo"] for x in righe), 2)
+        tot_costo = round(sum(x["costo"] for x in righe), 2)
+        return dict(righe=righe, tot_importo=tot_importo, tot_costo=tot_costo,
+                    differenza=round(tot_importo - tot_costo, 2),
+                    n_solo_importo=sum(x["stato"] == "Solo importo" for x in righe),
+                    n_solo_costo=sum(x["stato"] == "Solo costo" for x in righe))
+
+    # ------------------------------------------------- costo dipendenti (PDF)
+    # Dati sensibili (costo del lavoro per dipendente): tutto riservato agli amministratori.
+    def _costo_o_404(db, cid: int) -> CostoMese:
+        c = db.get(CostoMese, cid)
+        if c is None:
+            raise HTTPException(404, "Mese dei costi non trovato.")
+        return c
+
+    @app.get("/costi")
+    def elenco_costi(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        righe = []
+        for c in db.scalars(select(CostoMese).order_by(CostoMese.anno.desc(), CostoMese.mese.desc())):
+            totale = sum(v.totale_cent for v in c.voci)
+            righe.append(dict(c=c, n=len(c.voci), totale=totale / 100))
+        return render(request, "costi.html", u, mesi=righe)
+
+    @app.post("/costi/carica")
+    def carica_costi(request: Request, file: UploadFile = File(...), csrf: str = Form(""),
+                     sostituisci: str | None = Form(None), u=Depends(solo_admin),
+                     db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        limite = config.max_pdf_bytes()
+        contenuto = file.file.read(limite + 1)
+        if not contenuto:
+            flash(request, "Seleziona un PDF da caricare.", "errore")
+            return vai("/costi")
+        if len(contenuto) > limite:
+            flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
+            return vai("/costi")
+        try:
+            est = costi_mod.leggi_pdf(contenuto)
+        except costi_mod.ErroreCosti as ex:
+            flash(request, str(ex), "errore")
+            return vai("/costi")
+        etichetta = f"{MESI_IT[est['mese']]} {est['anno']}"
+        esistente = db.scalar(select(CostoMese).where(CostoMese.anno == est["anno"],
+                                                       CostoMese.mese == est["mese"]))
+        if esistente and not sostituisci:
+            flash(request, f"{etichetta} è già presente: spunta «Sostituisci» per ricaricarlo.",
+                  "errore")
+            return vai("/costi")
+        if esistente:
+            db.delete(esistente)
+            db.flush()
+        nuovo = CostoMese(anno=est["anno"], mese=est["mese"], ditta=est["ditta_nome"][:200],
+                          nome_file=os.path.basename(file.filename or "file.pdf")[:255],
+                          caricato_da=u.username)
+        nuovo.voci = [CostoDipendente(codice=v["codice"], nome=v["nome"][:200],
+                                      totale_cent=v["totale_cent"]) for v in est["voci"]]
+        db.add(nuovo)
+        db.commit()
+        flash(request, f"Caricato {etichetta} ({est['ditta_nome']}): {len(est['voci'])} dipendenti, "
+                       f"totale € {_euro(sum(v['totale_cent'] for v in est['voci']) / 100)}.")
+        return vai(f"/costi/{nuovo.id}")
+
+    @app.get("/costi/{cid}")
+    def dettaglio_costi(cid: int, request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        c = _costo_o_404(db, cid)
+        m = db.scalar(select(Mese).where(Mese.anno == c.anno, Mese.mese == c.mese))
+        riep = _carica_mese(db, m)[0] if m else []
+        confronto = _confronto_costi(riep.to_dict("records") if hasattr(riep, "to_dict") else [],
+                                     c.voci)
+        return render(request, "costo.html", u, c=c, voci=c.voci,
+                      totale=sum(v.totale_cent for v in c.voci) / 100,
+                      confronto=confronto)
+
+    @app.get("/costi/{cid}/esporta.{formato}")
+    def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_db)):
+        if formato not in ("xlsx", "csv"):
+            raise HTTPException(404, "Formato non disponibile.")
+        c = _costo_o_404(db, cid)
+        import pandas as pd
+        df = pd.DataFrame([(v.codice, v.nome, v.totale_cent / 100) for v in c.voci],
+                          columns=["Matricola", "Dipendente", "G TOTALI GENERALI"])
+        df = calcolo._pulisci_testi(df)
+        nome = f"Costo_dipendenti_{c.anno}-{c.mese:02d}.{formato}"
+        if formato == "csv":
+            corpo = df.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
+            tipo = "text/csv; charset=utf-8"
+        else:
+            df.loc[len(df)] = ["", "Totale", round(df["G TOTALI GENERALI"].sum(), 2)]
+            buf = io.BytesIO()
+            with pd.ExcelWriter(buf, engine="openpyxl") as w:
+                df.to_excel(w, sheet_name="Costo dipendenti", index=False)
+                ws = w.book["Costo dipendenti"]
+                for col in ws.columns:
+                    ws.column_dimensions[col[0].column_letter].width = (
+                        max(len(str(x.value or "")) for x in col) + 3)
+                for cella in list(ws["C"])[1:]:
+                    cella.number_format = "#,##0.00"
+            corpo = buf.getvalue()
+            tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        return Response(corpo, media_type=tipo,
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    @app.post("/costi/{cid}/elimina")
+    def elimina_costi(cid: int, request: Request, csrf: str = Form(""),
+                      u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        c = _costo_o_404(db, cid)
+        etichetta = f"{MESI_IT[c.mese]} {c.anno}"
+        db.delete(c)
+        db.commit()
+        flash(request, f"Costi di {etichetta} eliminati.")
+        return vai("/costi")
+
+    # ----------------------------------------------------------------- zone
+    def _non_riconosciute(db, zone: dict) -> list[dict]:
+        """Città fuori sede nei mesi caricati che non hanno una zona."""
+        conta: dict[str, dict] = {}
+        for citta, coll, giorno, sede in db.execute(
+                select(Riga.citta, Riga.collaboratore, Riga.data, Mese.sede)
+                .join(Mese, Mese.id == Riga.mese_id)
+                .where(_non_formazione_ricevuta()).distinct()):
+            chiave = calcolo.norm_comune(citta)
+            if (citta.strip().casefold() == sede.strip().casefold()
+                    or not chiave or chiave in zone):
+                continue
+            voce = conta.setdefault(chiave, dict(nome=citta, trasferte=0))
+            voce["trasferte"] += 1
+        return sorted(conta.values(), key=lambda v: (-v["trasferte"], v["nome"]))
+
+    def _comune_o_404(db, cid: int) -> Comune:
+        c = db.get(Comune, cid)
+        if c is None:
+            raise HTTPException(404, "Comune non trovato.")
+        return c
+
+    def _tariffa_valida(t: str) -> str:
+        t = zone_mod.normalizza_tariffa(t)
+        if t not in calcolo.TARIFFE_TRASF:
+            raise HTTPException(400, "Zona non valida.")
+        return t
+
+    @app.get("/zone")
+    def zone_pagina(request: Request, q: str = "", zona: str = "",
+                    u=Depends(solo_admin), db=Depends(get_db)):
+        tutti = db.scalars(select(Comune).order_by(Comune.nome)).all()
+        conteggio = {t: sum(1 for c in tutti if c.tariffa == t) for t in calcolo.TARIFFE_TRASF}
+        zona = zona if zona in calcolo.TARIFFE_TRASF else ""
+        qn = calcolo.norm_comune(q)
+        visibili = [c for c in tutti
+                    if (not qn or qn in c.nome_norm or qn in calcolo.norm_comune(c.provincia))
+                    and (not zona or c.tariffa == zona)]
+        return render(request, "zone.html", u, comuni=visibili[:100], n_visibili=len(visibili),
+                      conteggio=conteggio, totale=len(tutti), q=q[:100], zona=zona,
+                      non_riconosciute=_non_riconosciute(db, {c.nome_norm: 1 for c in tutti}),
+                      tariffe=calcolo.TARIFFE_TRASF)
+
+    @app.post("/zone/importa")
+    def zone_importa(request: Request, file: UploadFile = File(...), csrf: str = Form(""),
+                     sostituisci: str | None = Form(None), u=Depends(solo_admin),
+                     db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        contenuto = file.file.read(1_000_001)
+        if len(contenuto) > 1_000_000:
+            flash(request, "File troppo grande (massimo 1 MB).", "errore")
+            return vai("/zone")
+        try:
+            voci = zone_mod.interpreta_elenco(contenuto)
+        except zone_mod.ErroreElenco as ex:
+            flash(request, str(ex), "errore")
+            return vai("/zone")
+        nuovi, aggiornati = zone_mod.importa_elenco(db, voci, bool(sostituisci))
+        flash(request, f"Elenco importato: {len(voci)} comuni ({nuovi} nuovi, {aggiornati} aggiornati)."
+              + (" L'elenco precedente è stato sostituito." if sostituisci else "")
+              + " Le zone valgono anche per i mesi già caricati; le scelte manuali sulle singole "
+                "trasferte restano.")
+        return vai("/zone")
+
+    @app.post("/zone/nuovo")
+    def zone_nuovo(request: Request, csrf: str = Form(""), nome: str = Form(""),
+                   provincia: str = Form(""), tariffa: str = Form(""),
+                   u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        tariffa = _tariffa_valida(tariffa)
+        nome = " ".join(nome.split())
+        if not nome or len(nome) > 200 or not calcolo.norm_comune(nome):
+            flash(request, "Indica il nome del comune (max 200 caratteri).", "errore")
+            return vai("/zone")
+        chiave = calcolo.norm_comune(nome)
+        esistente = db.scalar(select(Comune).where(Comune.nome_norm == chiave))
+        if esistente:
+            esistente.tariffa = tariffa
+            msg = f"Zona di «{esistente.nome}» aggiornata a {tariffa}."
+        else:
+            db.add(Comune(nome=nome, nome_norm=chiave, tariffa=tariffa,
+                          provincia=" ".join(provincia.split())[:100]))
+            msg = f"«{nome}» aggiunto alla zona {tariffa}."
+        db.commit()
+        flash(request, msg + " Vale anche per i mesi già caricati.")
+        return vai("/zone")
+
+    @app.post("/zone/{cid}/tariffa")
+    def zone_tariffa(cid: int, request: Request, csrf: str = Form(""), tariffa: str = Form(""),
+                     q: str = Form(""), zona: str = Form(""), u=Depends(solo_admin),
+                     db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        c = _comune_o_404(db, cid)
+        c.tariffa = _tariffa_valida(tariffa)
+        db.commit()
+        flash(request, f"Zona di «{c.nome}» aggiornata a {c.tariffa}. Vale anche per i mesi già "
+                       "caricati (le scelte manuali sulle singole trasferte restano).")
+        from urllib.parse import urlencode
+        filtri = urlencode({k: v for k, v in (("q", q), ("zona", zona)) if v})
+        return vai("/zone" + (f"?{filtri}" if filtri else ""))
+
+    @app.post("/zone/{cid}/elimina")
+    def zone_elimina(cid: int, request: Request, csrf: str = Form(""),
+                     u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        c = _comune_o_404(db, cid)
+        nome = c.nome
+        db.delete(c)
+        db.commit()
+        flash(request, f"«{nome}» rimosso dall'elenco: le sue trasferte useranno la tariffa "
+                       "predefinita del mese.")
+        return vai("/zone")
+
+    @app.get("/zone/esporta.csv")
+    def zone_esporta(u=Depends(solo_admin), db=Depends(get_db)):
+        import pandas as pd
+        righe = db.scalars(select(Comune).order_by(Comune.nome)).all()
+        df = pd.DataFrame([(c.nome, c.provincia, c.tariffa) for c in righe],
+                          columns=["comune", "provincia", "riferimento"])
+        corpo = calcolo._pulisci_testi(df).to_csv(index=False, sep=";").encode("utf-8-sig")
+        return Response(corpo, media_type="text/csv; charset=utf-8", headers={
+            "Content-Disposition": 'attachment; filename="comuni_zone.csv"'})
+
+    # --------------------------------------------------------------- gruppi
+    @app.get("/gruppi")
+    def elenco_gruppi(request: Request, u=Depends(utente_corrente), db=Depends(get_db)):
+        gruppi = db.scalars(select(Gruppo).order_by(Gruppo.nome)).all()
+        return render(request, "gruppi.html", u, gruppi=gruppi)
+
+    @app.post("/gruppi/nuovo")
+    def nuovo_gruppo(request: Request, csrf: str = Form(""), nome: str = Form(""),
+                     u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        try:
+            g = Gruppo(nome=_nome_gruppo_valido(db, nome))
+        except ValueError as ex:
+            flash(request, str(ex), "errore")
+            return vai("/gruppi")
+        db.add(g)
+        db.commit()
+        flash(request, f"Gruppo «{g.nome}» creato: ora scegli i lavoratori.")
+        return vai(f"/gruppi/{g.id}")
+
+    def _gruppo_o_404(db, gid: int) -> Gruppo:
+        g = db.get(Gruppo, gid)
+        if g is None:
+            raise HTTPException(404, "Gruppo non trovato.")
+        return g
+
+    @app.get("/gruppi/{gid}")
+    def modifica_gruppo(gid: int, request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        g = _gruppo_o_404(db, gid)
+        attuali = {x.collaboratore for x in g.membri}
+        noti = sorted(set(_collaboratori_noti(db)) | attuali, key=str.casefold)
+        return render(request, "gruppo.html", u, g=g, noti=noti, attuali=attuali)
+
+    @app.post("/gruppi/{gid}")
+    def salva_gruppo(gid: int, request: Request, csrf: str = Form(""), nome: str = Form(""),
+                     membri: list[str] = Form(default=[]), u=Depends(solo_admin),
+                     db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        g = _gruppo_o_404(db, gid)
+        try:
+            g.nome = _nome_gruppo_valido(db, nome, escludi_id=g.id)
+        except ValueError as ex:
+            flash(request, str(ex), "errore")
+            return vai(f"/gruppi/{g.id}")
+        ammessi = set(_collaboratori_noti(db)) | {x.collaboratore for x in g.membri}
+        scelti = sorted({x for x in membri if x in ammessi})
+        g.membri.clear()
+        db.flush()
+        g.membri.extend(GruppoMembro(collaboratore=x) for x in scelti)
+        db.commit()
+        flash(request, f"Gruppo «{g.nome}» salvato ({len(scelti)} lavoratori).")
+        return vai("/gruppi")
+
+    @app.post("/gruppi/{gid}/elimina")
+    def elimina_gruppo(gid: int, request: Request, csrf: str = Form(""),
+                       u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        g = _gruppo_o_404(db, gid)
+        nome = g.nome
+        db.delete(g)
+        db.commit()
+        flash(request, f"Gruppo «{nome}» eliminato.")
+        return vai("/gruppi")
+
+    # --------------------------------------------------------- impostazioni
+    @app.get("/impostazioni")
+    def impostazioni(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        return render(request, "impostazioni.html", u, imp=db.get(Impostazioni, 1),
+                      tariffe=calcolo.TARIFFE_TRASF)
+
+    @app.post("/impostazioni")
+    def salva_impostazioni(request: Request, csrf: str = Form(""), sede: str = Form(""),
+                           tariffa_giornaliera: str = Form(""), tariffa_ca_or: str = Form(""),
+                           tariffa_ss_nu: str = Form(""),
+                           tariffa_predefinita: str = Form("CA-OR"),
+                           includi_viaggio: str | None = Form(None),
+                           u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        imp = db.get(Impostazioni, 1)
+        try:
+            (imp.sede, imp.tariffa_giornaliera, imp.tariffa_ca_or, imp.tariffa_ss_nu,
+             imp.tariffa_predefinita) = _tariffe_da_form(
+                sede, tariffa_giornaliera, tariffa_ca_or, tariffa_ss_nu, tariffa_predefinita)
+        except ValueError as ex:
+            flash(request, str(ex), "errore")
+            return vai("/impostazioni")
+        imp.includi_viaggio = bool(includi_viaggio)
+        db.commit()
+        flash(request, "Impostazioni salvate. Valgono per i mesi che caricherai da ora in poi.")
+        return vai("/impostazioni")
+
+    # ------------------------------------------------------ backup database
+    def _percorso_database(request: Request) -> Path:
+        engine = request.app.state.Session.kw["bind"]
+        if engine.dialect.name != "sqlite":
+            raise HTTPException(400, "Backup e ripristino sono disponibili solo con SQLite.")
+        percorso = engine.url.database
+        if not percorso or percorso == ":memory:":
+            raise HTTPException(400, "Il database non è un file SQLite ripristinabile.")
+        return Path(percorso).resolve()
+
+    @app.get("/backup-database")
+    def backup_database_pagina(request: Request, u=Depends(solo_admin)):
+        return render(request, "backup_database.html", u)
+
+    @app.get("/backup-database/esporta")
+    def backup_database(request: Request, u=Depends(solo_admin)):
+        percorso = _percorso_database(request)
+        if not percorso.is_file():
+            raise HTTPException(404, "File database non trovato.")
+        sorgente = sqlite3.connect(f"file:{percorso}?mode=ro", uri=True, timeout=30)
+        destinazione = sqlite3.connect(":memory:")
+        try:
+            sorgente.backup(destinazione)
+            contenuto = destinazione.serialize()
+        finally:
+            destinazione.close()
+            sorgente.close()
+        nome = f"Simi-is-Back_{datetime.now():%Y%m%d_%H%M%S}.db"
+        return Response(contenuto, media_type="application/vnd.sqlite3",
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    @app.post("/backup-database/ripristina")
+    def ripristina_database(request: Request, file: UploadFile = File(...),
+                            conferma: str = Form(""), csrf: str = Form(""),
+                            u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        if conferma != "RIPRISTINA":
+            flash(request, "Per confermare, scrivi RIPRISTINA nell'apposito campo.", "errore")
+            return vai("/backup-database")
+        nome = (file.filename or "").lower()
+        if not nome.endswith((".db", ".sqlite", ".sqlite3")):
+            flash(request, "Seleziona un file database .db, .sqlite o .sqlite3.", "errore")
+            return vai("/backup-database")
+        contenuto = file.file.read(100 * 1024 * 1024 + 1)
+        if not contenuto or len(contenuto) > 100 * 1024 * 1024:
+            flash(request, "File vuoto o troppo grande (massimo 100 MB).", "errore")
+            return vai("/backup-database")
+
+        percorso = _percorso_database(request)
+        percorso.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporaneo = tempfile.mkstemp(prefix=".ripristino-", suffix=".db",
+                                           dir=str(percorso.parent))
+        os.close(fd)
+        try:
+            with open(temporaneo, "wb") as f:
+                f.write(contenuto)
+            controllo = sqlite3.connect(temporaneo)
+            try:
+                esito = controllo.execute("PRAGMA integrity_check").fetchone()
+                if not esito or esito[0] != "ok":
+                    raise ValueError("Il controllo di integrità SQLite non è riuscito.")
+                tabelle = {r[0] for r in controllo.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                if set(Base.metadata.tables) - tabelle:
+                    raise ValueError("Database non compatibile: mancano tabelle obbligatorie.")
+                for tabella, modello in Base.metadata.tables.items():
+                    colonne = {r[1] for r in controllo.execute(f'PRAGMA table_info("{tabella}")')}
+                    richieste = {c.name for c in modello.columns}
+                    if not richieste.issubset(colonne):
+                        raise ValueError(f"Database non compatibile: tabella {tabella} incompleta.")
+                if controllo.execute("PRAGMA foreign_key_check").fetchone():
+                    raise ValueError("Il database contiene riferimenti interni non validi.")
+                admin = controllo.execute(
+                    "SELECT COUNT(*) FROM utenti WHERE is_admin = 1 AND attivo = 1").fetchone()[0]
+                if not admin:
+                    raise ValueError("Il database non contiene un amministratore attivo.")
+            finally:
+                controllo.close()
+
+            db.rollback()
+            db.close()
+            engine = request.app.state.Session.kw["bind"]
+            engine.dispose()
+            for suffisso in ("-wal", "-shm"):
+                sidecar = Path(str(percorso) + suffisso)
+                if sidecar.exists():
+                    sidecar.unlink()
+            os.replace(temporaneo, percorso)
+            temporaneo = ""
+            request.session.clear()
+            request.session["flash"] = [["ok", "Database ripristinato. Accedi con le credenziali presenti nel database importato."]]
+            return vai("/login")
+        except (sqlite3.DatabaseError, OSError, ValueError) as ex:
+            flash(request, f"Ripristino non eseguito: {ex}", "errore")
+            return vai("/backup-database")
+        finally:
+            if temporaneo and os.path.exists(temporaneo):
+                os.unlink(temporaneo)
+
+    # ------------------------------------------------------------- utenti
+    @app.get("/utenti")
+    def elenco_utenti(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+        utenti = db.scalars(select(Utente).order_by(Utente.username)).all()
+        return render(request, "utenti.html", u, utenti=utenti)
+
+    @app.post("/utenti/nuovo")
+    def nuovo_utente(request: Request, csrf: str = Form(""), username: str = Form(""),
+                     password: str = Form(""), is_admin: str | None = Form(None),
+                     u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        username = username.strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{3,64}", username):
+            flash(request, "Nome utente non valido: 3-64 caratteri tra lettere, numeri . _ -",
+                  "errore")
+        elif (err := controlla_password_nuova(password)):
+            flash(request, err, "errore")
+        elif db.scalar(select(Utente.id).where(Utente.username == username)):
+            flash(request, "Esiste già un utente con questo nome.", "errore")
+        else:
+            db.add(Utente(username=username, password_hash=hash_password(password),
+                          is_admin=bool(is_admin)))
+            db.commit()
+            flash(request, f"Utente «{username}» creato.")
+        return vai("/utenti")
+
+    @app.post("/utenti/{uid}/attivo")
+    def attiva_utente(uid: int, request: Request, csrf: str = Form(""),
+                      u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        bersaglio = db.get(Utente, uid)
+        if bersaglio is None:
+            raise HTTPException(404, "Utente non trovato.")
+        if bersaglio.id == u.id:
+            flash(request, "Non puoi disattivare il tuo stesso utente.", "errore")
+        else:
+            bersaglio.attivo = not bersaglio.attivo
+            db.commit()
+            flash(request, f"Utente «{bersaglio.username}» "
+                           f"{'riattivato' if bersaglio.attivo else 'disattivato'}.")
+        return vai("/utenti")
+
+    @app.post("/utenti/{uid}/password")
+    def reimposta_password(uid: int, request: Request, csrf: str = Form(""),
+                           password: str = Form(""), u=Depends(solo_admin),
+                           db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        bersaglio = db.get(Utente, uid)
+        if bersaglio is None:
+            raise HTTPException(404, "Utente non trovato.")
+        if (err := controlla_password_nuova(password)):
+            flash(request, err, "errore")
+        else:
+            bersaglio.password_hash = hash_password(password)
+            db.commit()
+            flash(request, f"Password di «{bersaglio.username}» reimpostata.")
+        return vai("/utenti")
+
+    @app.get("/account")
+    def account(request: Request, u=Depends(utente_corrente)):
+        return render(request, "account.html", u)
+
+    @app.post("/account")
+    def cambia_password(request: Request, csrf: str = Form(""),
+                        attuale: str = Form(""), nuova: str = Form(""),
+                        u=Depends(utente_corrente), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        if not verifica_password(attuale, u.password_hash):
+            flash(request, "La password attuale non è corretta.", "errore")
+        elif (err := controlla_password_nuova(nuova)):
+            flash(request, err, "errore")
+        else:
+            u.password_hash = hash_password(nuova)
+            db.commit()
+            flash(request, "Password aggiornata.")
+        return vai("/account")
+
+    return app
+
+
+def app_predefinita() -> FastAPI:
+    return create_app()

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titolo %}Zone{% endblock %}
+{% block corpo %}
+<h1>Zone tariffarie dei comuni</h1>
+
+<section class="scheda">
+  <p><strong>{{ totale }}</strong> comuni in elenco:
+     {% for t in tariffe %}<strong>{{ conteggio[t] }}</strong> in {{ t }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+  <p class="nota">La zona di un comune decide la tariffa di trasferta in automatico, per i mesi nuovi e per quelli
+  già caricati. Una scelta manuale sulla singola trasferta (pagina del mese) ha sempre la precedenza.
+  Le città che non sono in elenco usano la tariffa predefinita del mese.</p>
+</section>
+
+{% if non_riconosciute %}
+<section class="scheda" id="non-riconosciute">
+  <h2>Città senza zona</h2>
+  <p class="nota">Compaiono nelle trasferte dei mesi caricati ma non sono nell'elenco: finora usano la tariffa predefinita.</p>
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Città</th><th class="n">Trasferte</th><th>Assegna la zona</th></tr></thead>
+    <tbody>
+    {% for v in non_riconosciute %}
+      <tr>
+        <td>{{ v.nome }}</td>
+        <td class="n">{{ v.trasferte }}</td>
+        <td>
+          <form method="post" action="/zone/nuovo" class="zone-riga">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="nome" value="{{ v.nome }}">
+            <select name="tariffa" aria-label="Zona di {{ v.nome }}">
+              {% for t in tariffe %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+            </select>
+            <button class="bottone">Assegna</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="scheda">
+  <h2>Importa un elenco</h2>
+  <form method="post" action="/zone/importa" enctype="multipart/form-data" class="riga">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>File CSV (comune, provincia, riferimento)
+      <input type="file" name="file" accept=".csv,.txt" required>
+    </label>
+    <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci l'intero elenco</label>
+    <button class="primario">Importa</button>
+    <a class="bottone" href="/zone/esporta.csv">Scarica l'elenco attuale</a>
+  </form>
+  <p class="nota">Senza «Sostituisci» i comuni del file vengono aggiunti o aggiornati e gli altri restano.
+  «riferimento» è la zona: CA-OR oppure SS-NU. Il file viene controllato per intero: se una riga non è valida non viene importato nulla.</p>
+</section>
+
+<section class="scheda" id="elenco-comuni">
+  <h2>Elenco dei comuni</h2>
+  <form method="get" action="/zone" class="riga">
+    <label>Cerca comune o provincia <input name="q" value="{{ q }}" maxlength="100"></label>
+    <label>Zona
+      <select name="zona">
+        <option value="">Tutte</option>
+        {% for t in tariffe %}<option value="{{ t }}" {{ 'selected' if t == zona }}>{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="bottone">Filtra</button>
+  </form>
+  <p class="nota">{{ n_visibili }} comuni{{ ' (mostrati i primi 100: restringi la ricerca)' if n_visibili > 100 }}.</p>
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Comune</th><th>Provincia</th><th>Zona</th><th></th></tr></thead>
+    <tbody>
+    {% for c in comuni %}
+      <tr>
+        <td>{{ c.nome }}</td>
+        <td>{{ c.provincia }}</td>
+        <td>
+          <form method="post" action="/zone/{{ c.id }}/tariffa" class="zone-riga">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="q" value="{{ q }}">
+            <input type="hidden" name="zona" value="{{ zona }}">
+            <select name="tariffa" data-autosubmit aria-label="Zona di {{ c.nome }}">
+              {% for t in tariffe %}<option value="{{ t }}" {{ 'selected' if t == c.tariffa }}>{{ t }}</option>{% endfor %}
+            </select>
+            <noscript><button>OK</button></noscript>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="/zone/{{ c.id }}/elimina" class="inline"
+                data-conferma="Rimuovere «{{ c.nome }}» dall'elenco? Le sue trasferte useranno la tariffa predefinita.">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="bottone">Rimuovi</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="scheda stretta">
+  <h2>Aggiungi un comune</h2>
+  <form method="post" action="/zone/nuovo" class="colonna">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Comune <input name="nome" maxlength="200" required></label>
+    <label>Provincia <small>(facoltativa)</small> <input name="provincia" maxlength="100"></label>
+    <label>Zona
+      <select name="tariffa">{% for t in tariffe %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+    </label>
+    <button class="primario">Aggiungi</button>
+  </form>
+  <p class="nota">Se il comune esiste già, ne viene aggiornata la zona.</p>
+</section>
+{% endblock %}

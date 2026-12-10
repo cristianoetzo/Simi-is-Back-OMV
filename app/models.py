@@ -1,0 +1,147 @@
+"""Modello dati (SQLAlchemy 2.0)."""
+from datetime import date, datetime
+
+from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Integer, String,
+                        UniqueConstraint)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Utente(Base):
+    __tablename__ = "utenti"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(300))
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    attivo: Mapped[bool] = mapped_column(Boolean, default=True)
+    creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+class Impostazioni(Base):
+    """Tariffe e opzioni predefinite (una sola riga, id=1).
+
+    Servono come valori iniziali di ogni nuovo mese; i mesi già caricati
+    conservano la propria copia, così lo storico non cambia se le tariffe cambiano.
+    """
+    __tablename__ = "impostazioni"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sede: Mapped[str] = mapped_column(String(100), default="Cagliari")
+    includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
+    tariffa_giornaliera: Mapped[float] = mapped_column(Float, default=180.0)
+    tariffa_ca_or: Mapped[float] = mapped_column(Float, default=280.0)
+    tariffa_ss_nu: Mapped[float] = mapped_column(Float, default=330.0)
+    tariffa_predefinita: Mapped[str] = mapped_column(String(10), default="CA-OR")
+
+
+class Mese(Base):
+    __tablename__ = "mesi"
+    __table_args__ = (UniqueConstraint("anno", "mese"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    anno: Mapped[int] = mapped_column(Integer)
+    mese: Mapped[int] = mapped_column(Integer)
+    nome_file: Mapped[str] = mapped_column(String(255), default="")
+    caricato_da: Mapped[str] = mapped_column(String(64), default="")
+    caricato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    # parametri di calcolo propri del mese
+    sede: Mapped[str] = mapped_column(String(100))
+    includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
+    tariffa_giornaliera: Mapped[float] = mapped_column(Float)
+    tariffa_ca_or: Mapped[float] = mapped_column(Float)
+    tariffa_ss_nu: Mapped[float] = mapped_column(Float)
+    tariffa_predefinita: Mapped[str] = mapped_column(String(10), default="CA-OR")
+
+    righe: Mapped[list["Riga"]] = relationship(
+        back_populates="mese_rel", cascade="all, delete-orphan", passive_deletes=False)
+    scelte: Mapped[list["SceltaTrasferta"]] = relationship(
+        back_populates="mese_rel", cascade="all, delete-orphan")
+
+
+class Riga(Base):
+    """Una riga dell'export (un appuntamento / un intervallo orario)."""
+    __tablename__ = "righe"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mese_id: Mapped[int] = mapped_column(ForeignKey("mesi.id"), index=True)
+    collaboratore: Mapped[str] = mapped_column(String(200))
+    data: Mapped[date] = mapped_column(Date)
+    citta: Mapped[str] = mapped_column(String(200))
+    dalle: Mapped[str] = mapped_column(String(5), default="")
+    alle: Mapped[str] = mapped_column(String(5), default="")
+    viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
+    # «Tipologia Attività» dell'export (es. Formazione, Formazione Ricevuta)
+    tipologia_attivita: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    ore: Mapped[float] = mapped_column(Float)
+    mese_rel: Mapped["Mese"] = relationship(back_populates="righe")
+
+
+class Gruppo(Base):
+    """Gruppo di lavoratori (i membri sono identificati dal nome, come nell'export)."""
+    __tablename__ = "gruppi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(100), unique=True)
+    creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    membri: Mapped[list["GruppoMembro"]] = relationship(
+        back_populates="gruppo", cascade="all, delete-orphan", order_by="GruppoMembro.collaboratore")
+
+
+class GruppoMembro(Base):
+    __tablename__ = "gruppi_membri"
+    __table_args__ = (UniqueConstraint("gruppo_id", "collaboratore"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    gruppo_id: Mapped[int] = mapped_column(ForeignKey("gruppi.id"), index=True)
+    collaboratore: Mapped[str] = mapped_column(String(200))
+    gruppo: Mapped["Gruppo"] = relationship(back_populates="membri")
+
+
+class Comune(Base):
+    """Zona tariffaria di un comune (CA-OR o SS-NU), usata per assegnare in automatico
+    la tariffa di trasferta. `nome_norm` è il nome senza accenti né punteggiatura."""
+    __tablename__ = "comuni"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(200))
+    nome_norm: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    provincia: Mapped[str] = mapped_column(String(100), default="")
+    tariffa: Mapped[str] = mapped_column(String(10))
+
+
+class CostoMese(Base):
+    """Costo dipendenti di un mese, letto da un tabulato PDF. Non si conserva il PDF."""
+    __tablename__ = "costi_mesi"
+    __table_args__ = (UniqueConstraint("anno", "mese"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    anno: Mapped[int] = mapped_column(Integer)
+    mese: Mapped[int] = mapped_column(Integer)
+    ditta: Mapped[str] = mapped_column(String(200), default="")
+    nome_file: Mapped[str] = mapped_column(String(255), default="")
+    caricato_da: Mapped[str] = mapped_column(String(64), default="")
+    caricato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    voci: Mapped[list["CostoDipendente"]] = relationship(
+        back_populates="mese_rel", cascade="all, delete-orphan",
+        order_by="CostoDipendente.nome")
+
+
+class CostoDipendente(Base):
+    """Per un dipendente: solo la cifra della riga «G TOTALI GENERALI», in centesimi."""
+    __tablename__ = "costi_dipendenti"
+    __table_args__ = (UniqueConstraint("costo_mese_id", "codice"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    costo_mese_id: Mapped[int] = mapped_column(ForeignKey("costi_mesi.id"), index=True)
+    codice: Mapped[str] = mapped_column(String(30))
+    nome: Mapped[str] = mapped_column(String(200))
+    totale_cent: Mapped[int] = mapped_column(Integer)
+    mese_rel: Mapped["CostoMese"] = relationship(back_populates="voci")
+
+
+class SceltaTrasferta(Base):
+    """Tariffa scelta a mano per una singola trasferta (collaboratore, giorno, città)."""
+    __tablename__ = "scelte_trasferta"
+    __table_args__ = (UniqueConstraint("mese_id", "collaboratore", "data", "citta"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mese_id: Mapped[int] = mapped_column(ForeignKey("mesi.id"), index=True)
+    collaboratore: Mapped[str] = mapped_column(String(200))
+    data: Mapped[date] = mapped_column(Date)
+    citta: Mapped[str] = mapped_column(String(200))
+    tariffa: Mapped[str] = mapped_column(String(10))
+    mese_rel: Mapped["Mese"] = relationship(back_populates="scelte")

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ titolo }} - Riepiloghi Web</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .nav {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .nav-btn {
+            flex: 1;
+            padding: 20px;
+            border: none;
+            background: transparent;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .nav-btn:hover {
+            background: #e9ecef;
+        }
+        
+        .nav-btn.active {
+            background: white;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c46 100%);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Area Amministrativa</h1>
+            <p>Gestione utenti, gruppi e backup del database</p>
+        </div>
+        
+        <nav class="nav">
+            <button class="nav-btn active" onclick="showSection('backup')">💾 Backup Database</button>
+            <button class="nav-btn" onclick="showSection('utenti')">👥 Gestione Utenti</button>
+            <button class="nav-btn" onclick="showSection('gruppi')">📋 Gestione Gruppi</button>
+        </nav>
+        
+        <div class="content">
+            <!-- Alert Messages -->
+            {% if messaggi %}
+            {% for tipo, messaggio in messaggi %}
+            <div class="alert alert-{{ tipo }}" style="display: block;">
+                {{ messaggio }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            
+            <!-- Section: Backup Database -->
+            <div id="backup" class="section active">
+                <div class="card">
+                    <h2>📦 Esportazione/Importazione Database</h2>
+                    
+                    <p style="margin-bottom: 20px; color: #6c757d;">
+                        Scarica un backup completo del database o importa dati da un file JSON.
+                        <strong>ATTENZIONE:</strong> L'import sovrascrive i dati esistenti!
+                    </p>
+                    
+                    <!-- Esportazione -->
+                    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">📥 Scarica Backup</h3>
+                        <button class="btn btn-primary" onclick="esportaDatabase()">
+                            📤 Esporta Database Completo
+                        </button>
+                        <p style="margin-top: 10px; font-size: 0.9em; color: #6c757d;">
+                            Il file JSON scaricato include tutti i dati del database (utenti, mesi, gruppi, comuni).
+                        </p>
+                    </div>
+                    
+                    <!-- Importazione -->
+                    <div style="background: white; padding: 20px; border-radius: 8px;">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">📤 Importa Database</h3>
+                        
+                        <form id="importForm" enctype="multipart/form-data">
+                            <div class="form-group">
+                                <label for="backupFile">Seleziona file JSON:</label>
+                                <input type="file" id="backupFile" name="backupFile" accept=".json" 
+                                       class="form-control" required>
+                                <small style="color: #6c757d;">Solo file .JSON</small>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success">
+                                📥 Importa Database
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section: Gestione Utenti -->
+            <div id="utenti" class="section">
+                <div class="card">
+                    <h2>👥 Gestione Utenti</h2>
+                    
+                    <button class="btn btn-primary" onclick="showUserForm()">
+                        ➕ Nuovo Utente
+                    </button>
+                    
+                    <table id="utentiTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Ruolo</th>
+                                <th>Status</th>
+                                <th>Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="utentiList">
+                            <tr><td colspan="5" class="loading"><div class="spinner"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Section: Gestione Gruppi -->
+            <div id="gruppi" class="section">
+                <div class="card">
+                    <h2>📋 Gestione Gruppi</h2>
+                    
+                    <button class="btn btn-primary" onclick="showGroupForm()">
+                        ➕ Nuovo Gruppo
+                    </button>
+                    
+                    <table id="gruppiTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome Gruppo</th>
+                                <th>Membri Totali</th>
+                                <th>Azioni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gruppiList">
+                            <tr><td colspan="4" class="loading"><div class="spinner"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modale: Nuovo Utente -->
+    <div id="userModal" style="display:none; position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;">
+        <div style="background:white;padding:30px;margin:50px auto;border-radius:10px;max-width:500px;">
+            <h2>👤 Nuovo Utente</h2>
+            <form id="userForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="newUsername">Username:</label>
+                    <input type="text" id="newUsername" name="username" required class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label for="newPassword">Password (minimo 10 caratteri):</label>
+                    <input type="password" id="newPassword" name="password" required class="form-control">
+                </div>
+                
+                <div style="display: flex; gap: 20px;">
+                    <div class="form-group" style="flex:1;">
+                        <label for="isAdmin">Admin:</label>
+                        <input type="checkbox" id="isAdmin" name="is_admin" value="true" class="form-control">
+                    </div>
+                    
+                    <div class="form-group" style="flex:1;">
+                        <label for="attivo">Attivo:</label>
+                        <input type="checkbox" id="attivo" name="attivo" value="true" checked class="form-control">
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; text-align: right;">
+                    <button type="button" onclick="closeUserModal()" class="btn btn-warning">Annulla</button>
+                    <button type="submit" class="btn btn-primary">Crea Utente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modale: Nuovo Gruppo -->
+    <div id="groupModal" style="display:none; position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;">
+        <div style="background:white;padding:30px;margin:50px auto;border-radius:10px;max-width:400px;">
+            <h2>📋 Nuovo Gruppo</h2>
+            <form id="groupForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="newGroupNome">Nome Gruppo:</label>
+                    <input type="text" id="newGroupNome" name="nome" required class="form-control">
+                </div>
+                
+                <div style="margin-top: 20px; text-align: right;">
+                    <button type="button" onclick="closeGroupModal()" class="btn btn-warning">Annulla</button>
+                    <button type="submit" class="btn btn-primary">Crea Gruppo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Switch tra sezioni
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Esporta database
+        async function esportaDatabase() {
+            try {
+                const response = await fetch('/api/admin/backup/export');
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Crea download link
+                    const blob = new Blob([JSON.stringify(result.data, null, 2)], {type: 'application/json'});
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `riepiloghi_backup_${new Date().toISOString().split('T')[0]}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    
+                    showAlert('success', 'Database esportato con successo!');
+                } else {
+                    showAlert('error', 'Errore nell\'esportazione: ' + result.error);
+                }
+            } catch (error) {
+                showAlert('error', 'Errore di rete: ' + error.message);
+            }
+        }
+        
+        // Importa database
+        document.getElementById('importForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('backupFile');
+            if (!fileInput.files[0]) {
+                showAlert('error', 'Seleziona un file JSON da importare');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch('/api/admin/backup/import', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('success', 'Database importato con successo!');
+                    fileInput.value = '';
+                    
+                    // Refresh dati
+                    loadUtenti();
+                    loadGruppi();
+                } else {
+                    showAlert('error', 'Errore nell\'importazione: ' + result.detail);
+                }
+            } catch (error) {
+                showAlert('error', 'Errore di rete: ' + error.message);
+            }
+        });
+        
+        // Carica utenti
+        async function loadUtenti() {
+            try {
+                const response = await fetch('/api/admin/utenti');
+                const result = await response.json();
+                
+                const tbody = document.getElementById('utentiList');
+                if (result.utenti && result.utenti.length > 0) {
+                    tbody.innerHTML = result.utenti.map(u => `
+                        <tr>
+                            <td>${u.id}</td>
+                            <td><strong>${u.username}</strong></td>
+                            <td>${u.is_admin ? '👑 Admin' : 'Utente'}</td>
+                            <td>${u.attivo ? '✅ Attivo' : '❌ Inattivo'}</td>
+                            <td>
+                                <button class="btn btn-danger" onclick="deleteUser(${u.id})">Elimina</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5">Nessun utente trovato</td></tr>';
+                }
+            } catch (error) {
+                console.error('Errore:', error);
+            }
+        }
+        
+        // Carica gruppi
+        async function loadGruppi() {
+            try {
+                const response = await fetch('/api/admin/gruppi');
+                const result = await response.json();
+                
+                const tbody = document.getElementById('gruppiList');
+                if (result.gruppi && result.gruppi.length > 0) {
+                    tbody.innerHTML = result.gruppi.map(g => `
+                        <tr>
+                            <td>${g.id}</td>
+                            <td><strong>${g.nome}</strong></td>
+                            <td>${g.membri_totali} membri</td>
+                            <td>
+                                <!-- Azioni gruppo -->
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="4">Nessun gruppo trovato</td></tr>';
+                }
+            } catch (error) {
+                console.error('Errore:', error);
+            }
+        }
+        
+        // Modale utente
+        function showUserForm() { document.getElementById('userModal').style.display = 'block'; }
+        function closeUserModal() { document.getElementById('userModal').style.display = 'none'; }
+        
+        // Modale gruppo
+        function showGroupForm() { document.getElementById('groupModal').style.display = 'block'; }
+        function closeGroupModal() { document.getElementById('groupModal').style.display = 'none'; }
+        
+        // Crea utente
+        document.getElementById('userForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('username', document.getElementById('newUsername').value);
+            formData.append('password', document.getElementById('newPassword').value);
+            formData.append('is_admin', document.getElementById('isAdmin').checked);
+            formData.append('attivo', document.getElementById('attivo').checked);
+            
+            try {
+                const response = await fetch('/api/admin/utenti', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('success', result.message);
+                    closeUserModal();
+                    loadUtenti();
+                } else {
+                    showAlert('error', result.detail);
+                }
+            } catch (error) {
+                showAlert('error', 'Errore: ' + error.message);
+            }
+        });
+        
+        // Crea gruppo
+        document.getElementById('groupForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('nome', document.getElementById('newGroupNome').value);
+            
+            try {
+                const response = await fetch('/api/admin/gruppi', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('success', result.message);
+                    closeGroupModal();
+                    loadGruppi();
+                } else {
+                    showAlert('error', result.detail);
+                }
+            } catch (error) {
+                showAlert('error', 'Errore: ' + error.message);
+            }
+        });
+        
+        // Elimina utente
+        async function deleteUser(id) {
+            if (!confirm('Sei sicuro di voler eliminare questo utente?')) return;
+            
+            try {
+                const response = await fetch(`/api/admin/utenti/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('success', result.message);
+                    loadUtenti();
+                } else {
+                    showAlert('error', result.detail);
+                }
+            } catch (error) {
+                showAlert('error', 'Errore: ' + error.message);
+            }
+        }
+        
+        // Mostra alert
+        function showAlert(type, message) {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(a => a.style.display = 'none');
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            alertDiv.textContent = message;
+            
+            // Inserisci dopo header
+            const header = document.querySelector('.header');
+            header.parentNode.insertBefore(alertDiv, header.nextSibling);
+            
+            setTimeout(() => { alertDiv.remove(); }, 5000);
+        }
+        
+        // Carica dati all'avvio
+        loadUtenti();
+        loadGruppi();
+    </script>
+</body>
+</html>

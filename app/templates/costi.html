@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titolo %}Costo dipendenti{% endblock %}
+{% block corpo %}
+<h1>Costo dipendenti</h1>
+
+<section class="scheda">
+  <h2>Carica un tabulato PDF</h2>
+  <form method="post" action="/costi/carica" enctype="multipart/form-data" class="riga">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>File PDF
+      <input type="file" name="file" accept=".pdf,application/pdf" required>
+    </label>
+    <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci il mese se già presente</label>
+    <button class="primario">Carica</button>
+  </form>
+  <p class="nota">Dal PDF si legge, per ogni dipendente, solo la cifra della riga <strong>G TOTALI GENERALI</strong>
+  (con matricola e nome). Il mese si riconosce dall'intestazione. Il PDF non viene conservato e nessun altro
+  importo viene salvato. Il file va caricato per intero: se un dipendente non ha la riga o ha importi incoerenti,
+  non viene importato nulla. Servono PDF con testo selezionabile (non scansioni).</p>
+</section>
+
+<section class="scheda">
+  {% if mesi %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti</th><th class="n">Totale G TOTALI GENERALI (€)</th><th>Caricato</th>
+    </tr></thead>
+    <tbody>
+    {% for r in mesi %}
+      <tr>
+        <td><a href="/costi/{{ r.c.id }}">{{ r.c.mese|nome_mese }} {{ r.c.anno }}</a></td>
+        <td>{{ r.c.ditta }}</td>
+        <td class="n">{{ r.n }}</td>
+        <td class="n"><strong>{{ r.totale|euro }}</strong></td>
+        <td>{{ r.c.caricato_il|data_ora }} · {{ r.c.caricato_da }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Nessun mese caricato: inizia con un PDF qui sopra.</p>
+  {% endif %}
+</section>
+{% endblock %}

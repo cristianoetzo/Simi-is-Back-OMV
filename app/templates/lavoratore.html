@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titolo %}{{ nome }}{% endblock %}
+{% block corpo %}
+<p><a href="/lavoratori">← Lavoratori</a></p>
+<div class="testata">
+  <div>
+    <h1>{{ nome }}</h1>
+    <p class="nota">
+      {{ n_mesi }} mesi in {{ anni|length }} {{ 'anno' if anni|length == 1 else 'anni' }}
+      · Gruppi: {% if gruppi %}{{ gruppi|join(', ') }}{% else %}nessuno{% endif %}
+    </p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/lavoratore/esporta.xlsx?nome={{ nome|urlencode }}">Esporta Excel</a>
+  </div>
+</div>
+
+<section class="scheda" id="totale-lavoratore">
+  <h2>Totale complessivo</h2>
+  {% set t = complessivo %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo PDF (€)</th><th class="n">Differenza (€)</th>{% endif %}
+    </tr></thead>
+    <tbody><tr>
+      <td class="n">{{ t['Ore lavorate']|euro }}</td><td class="n">{{ t['Ore lavorate']|hhmm }}</td>
+      <td class="n">{{ t['Ore in sede']|euro }}</td><td class="n">{{ t['Ore trasferta']|euro }}</td>
+      <td class="n">{{ t['Giorni lavorati'] }}</td><td class="n">{{ t['Giorni di trasferta'] }}</td>
+      {% if utente.is_admin %}
+      <td class="n">{{ t['Importo sede']|euro }}</td><td class="n">{{ t['Importo trasferta']|euro }}</td>
+      <td class="n"><strong>{{ t['Importo totale']|euro }}</strong></td>
+      <td class="n">{{ t['costo_pdf']|euro }}</td><td class="n"><strong>{{ t['differenza']|euro }}</strong></td>
+      {% endif %}
+    </tr></tbody>
+  </table>
+  </div>
+</section>
+
+{% for a in anni %}
+<section class="scheda" id="anno-{{ a.anno }}">
+  <div class="testata">
+    <h2>Anno {{ a.anno }}</h2>
+    {% if a.mesi_importi %}<a class="bottone" href="/anni/{{ a.anno }}">Riepilogo dell'anno</a>{% endif %}
+  </div>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo PDF (€)</th><th class="n">Differenza (€)</th><th>Confronto</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in a.righe %}
+      <tr>
+        <td>{% if r.id %}<a href="/mesi/{{ r.id }}">{{ r.nome }}</a>{% else %}{{ r.nome }}{% endif %}</td>
+        <td class="n">{{ r['Ore lavorate']|euro }}</td>
+        <td class="n">{{ r['Ore lavorate']|hhmm }}</td>
+        <td class="n">{{ r['Ore in sede']|euro }}</td>
+        <td class="n">{{ r['Ore trasferta']|euro }}</td>
+        <td class="n">{{ r['Giorni lavorati'] }}</td>
+        <td class="n">{{ r['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}
+        <td class="n">{{ r['Importo sede']|euro }}</td>
+        <td class="n">{{ r['Importo trasferta']|euro }}</td>
+        <td class="n"><strong>{{ r['Importo totale']|euro }}</strong></td>
+        <td class="n">{{ r.costo_pdf|euro }}</td><td class="n"><strong>{{ r.differenza|euro }}</strong></td>
+        <td>{{ r.stato_confronto }}</td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <td>Totale {{ a.anno }}</td>
+      <td class="n">{{ a.tot['Ore lavorate']|euro }}</td>
+      <td class="n">{{ a.tot['Ore lavorate']|hhmm }}</td>
+      <td class="n">{{ a.tot['Ore in sede']|euro }}</td>
+      <td class="n">{{ a.tot['Ore trasferta']|euro }}</td>
+      <td class="n">{{ a.tot['Giorni lavorati'] }}</td>
+      <td class="n">{{ a.tot['Giorni di trasferta'] }}</td>
+      {% if utente.is_admin %}
+      <td class="n">{{ a.tot['Importo sede']|euro }}</td>
+      <td class="n">{{ a.tot['Importo trasferta']|euro }}</td>
+      <td class="n">{{ a.tot['Importo totale']|euro }}</td>
+      <td class="n">{{ a.tot.costo_pdf|euro }}</td><td class="n">{{ a.tot.differenza|euro }}</td><td></td>
+      {% endif %}
+    </tr></tfoot>
+  </table>
+  </div>
+  {% if utente.is_admin %}
+  <p class="nota">Mesi con attività: {{ a.mesi_importi }} · PDF costi caricati: {{ a.mesi_costi }} · Mesi con dipendente presente in entrambi: {{ a.mesi_confrontati }}.
+  Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Solo costo» indica un mese con costo ma senza attività; «PDF non caricato» segnala l'assenza del tabulato.</p>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="nota">Le ore rispettano l'opzione sulle ore di viaggio di ciascun mese; gli importi usano le tariffe e le zone di ciascun mese.</p>
+{% endblock %}

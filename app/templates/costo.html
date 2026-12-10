@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titolo %}Costo dipendenti {{ c.mese|nome_mese }} {{ c.anno }}{% endblock %}
+{% block corpo %}
+<p><a href="/costi">← Costo dipendenti</a></p>
+<div class="testata">
+  <div>
+    <h1>{{ c.mese|nome_mese }} {{ c.anno }}</h1>
+    <p class="nota">{{ c.ditta }} · file «{{ c.nome_file }}» caricato il {{ c.caricato_il|data_ora }} da {{ c.caricato_da }}</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/costi/{{ c.id }}/esporta.xlsx">Esporta Excel</a>
+    <a class="bottone" href="/costi/{{ c.id }}/esporta.csv">Esporta CSV</a>
+    <form method="post" action="/costi/{{ c.id }}/elimina" class="inline"
+          data-conferma="Eliminare questo mese di costi?">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pericolo">Elimina</button>
+    </form>
+  </div>
+</div>
+
+<section class="scheda" id="confronto-costi">
+  <h2>Confronto con importi calcolati · {{ c.mese|nome_mese }} {{ c.anno }}</h2>
+  {% if confronto.righe %}
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo PDF (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <tbody>{% for r in confronto.righe %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
+      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td>Totale</td><td class="n">{{ confronto.tot_costo|euro }}</td>
+      <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>
+  </table>
+  </div>
+  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF. Solo importo: assente dal PDF.
+    Solo costo: assente dal riepilogo attività.</p>
+  {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
+</section>
+
+<section class="scheda" id="costi-dipendenti">
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">G TOTALI GENERALI (€)</th></tr></thead>
+    <tbody>
+    {% for v in voci %}
+      <tr>
+        <td>{{ v.codice }}</td>
+        <td>{{ v.nome }}</td>
+        <td class="n">{{ (v.totale_cent / 100)|euro }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td></td><td>Totale ({{ voci|length }} dipendenti)</td><td class="n">{{ totale|euro }}</td></tr></tfoot>
+  </table>
+  </div>
+</section>
+{% endblock %}

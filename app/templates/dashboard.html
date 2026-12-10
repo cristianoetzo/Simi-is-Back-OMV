@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titolo %}Dashboard{% endblock %}
+{% block corpo %}
+<div class="testata dashboard-testata">
+  <div>
+    <h1>Dashboard generale</h1>
+    <p class="nota">Panoramica di importi calcolati e costi dei dipendenti.</p>
+  </div>
+  <form method="get" action="/dashboard" class="riga">
+    <label>Anno
+      <select name="anno">
+        {% for a in anni %}<option value="{{ a }}" {% if a == anno %}selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="primario">Visualizza</button>
+  </form>
+</div>
+
+<section class="dashboard-kpi">
+  <article class="kpi">
+    <span class="kpi-etichetta">Importi calcolati</span>
+    <strong>{{ tot_importi|euro }} €</strong>
+    <small>{{ mesi_importi }} mesi con attività</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Costi da PDF</span>
+    <strong>{{ tot_costi|euro }} €</strong>
+    <small>{{ mesi_costi }} mesi con costi caricati</small>
+  </article>
+  <article class="kpi {% if differenza > 0 %}kpi-positiva{% elif differenza < 0 %}kpi-negativa{% endif %}">
+    <span class="kpi-etichetta">Differenza complessiva</span>
+    <strong>{{ differenza|euro }} €</strong>
+    <small>Importi calcolati meno costi PDF</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Dipendenti rilevati</span>
+    <strong>{{ n_dipendenti }}</strong>
+    <small>Nei riepiloghi dell'anno</small>
+  </article>
+</section>
+
+<section class="scheda">
+  <div class="testata">
+    <h2>Andamento mensile · {{ anno }}</h2>
+    <div class="dashboard-legenda">
+      <span><i class="legenda-importi"></i> Importi calcolati</span>
+      <span><i class="legenda-costi"></i> Costi PDF</span>
+    </div>
+  </div>
+  <div class="dashboard-grafico">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi PDF">
+      <line x1="25" y1="180" x2="700" y2="180" class="grafico-asse"/>
+      {% for m in grafico %}
+        <rect x="{{ m.x }}" y="{{ m.y_importi }}" width="16" height="{{ m.h_importi }}" rx="2" class="barra-importi"/>
+        <rect x="{{ m.x + 19 }}" y="{{ m.y_costi }}" width="16" height="{{ m.h_costi }}" rx="2" class="barra-costi"/>
+        <text x="{{ m.x + 17 }}" y="205" text-anchor="middle" class="grafico-etichetta">{{ m.sigla }}</text>
+      {% endfor %}
+    </svg>
+  </div>
+  <p class="nota">I mesi senza dati sono mostrati a zero. Il confronto è indicativo se non sono stati caricati tutti i PDF dell'anno.</p>
+</section>
+
+<section class="scheda">
+  <h2>Dettaglio mensile</h2>
+  <div class="scorri">
+    <table>
+      <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi PDF (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <tbody>
+      {% for m in mesi %}
+        <tr>
+          <td>{{ m.nome }}</td>
+          <td class="n">{{ m.importi|euro }}</td>
+          <td class="n">{{ m.costi|euro }}</td>
+          <td class="n"><strong>{{ m.differenza|euro }}</strong></td>
+          <td>{% if m.ha_importi and m.ha_costi %}Completa{% elif m.ha_importi %}Solo importi{% elif m.ha_costi %}Solo costi{% else %}Nessun dato{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td>Totale anno</td><td class="n">{{ tot_importi|euro }}</td><td class="n">{{ tot_costi|euro }}</td><td class="n">{{ differenza|euro }}</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="scheda">
+  <h2>Dipendenti per importo calcolato</h2>
+  {% if classifica %}
+  <div class="scorri">
+    <table>
+      <thead><tr><th>#</th><th>Dipendente</th><th class="n">Importo sede (€)</th><th class="n">Importo trasferte (€)</th><th class="n">Totale (€)</th></tr></thead>
+      <tbody>{% for r in classifica %}
+        <tr><td>{{ loop.index }}</td><td><a href="/lavoratore?nome={{ r.nome_url }}">{{ r.nome }}</a></td>
+        <td class="n">{{ r.sede|euro }}</td><td class="n">{{ r.trasferte|euro }}</td><td class="n"><strong>{{ r.totale|euro }}</strong></td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<p>Nessun importo disponibile per l'anno selezionato.</p>{% endif %}
+</section>
+{% endblock %}

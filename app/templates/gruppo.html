@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titolo %}Gruppo {{ g.nome }}{% endblock %}
+{% block corpo %}
+<p><a href="/gruppi">← Gruppi</a></p>
+<h1>Gruppo «{{ g.nome }}»</h1>
+<section class="scheda stretta">
+  <form method="post" action="/gruppi/{{ g.id }}" class="colonna">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome del gruppo <input name="nome" value="{{ g.nome }}" maxlength="100" required></label>
+    <fieldset>
+      <legend>Lavoratori ({{ noti|length }} noti dai mesi caricati)</legend>
+      {% for n in noti %}
+      <label class="spunta"><input type="checkbox" name="membri" value="{{ n }}" {{ 'checked' if n in attuali }}> {{ n }}</label>
+      {% else %}
+      <p class="nota">Carica almeno un mese per poter scegliere i lavoratori.</p>
+      {% endfor %}
+    </fieldset>
+    <button class="primario">Salva gruppo</button>
+  </form>
+</section>
+<section class="scheda stretta">
+  <form method="post" action="/gruppi/{{ g.id }}/elimina" class="inline"
+        data-conferma="Eliminare il gruppo «{{ g.nome }}»? I lavoratori e i mesi non vengono toccati.">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="pericolo">Elimina gruppo</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,56 @@
+# =============================================================================
+# Dockerfile per Sviluppo (Hot-Reload) - Riepiloghi Web
+# =============================================================================
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PATH=/home/riepiloghi/.local/bin:$PATH
+
+WORKDIR /app
+
+# Installa dipendenze di sviluppo (incluso hot-reload)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    gcc \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --user --no-cache-dir \
+    fastapi>=0.110 \
+    uvicorn[standard]>=0.29 \
+    sqlalchemy>=2.0 \
+    jinja2>=3.1 \
+    python-multipart>=0.0.9 \
+    itsdangerous>=2.1 \
+    pandas>=2.1 \
+    openpyxl>=3.1 \
+    pdfplumber>=0.11 \
+    python-jose[cryptography]>=3.3.0 \
+    passlib[bcrypt]>=1.7.4 \
+    pydantic-settings>=2.1.0 \
+    alembic>=1.13.0
+
+# Copia codice sorgente (con hot-reload)
+COPY app ./app
+
+# Crea utente non-root per sicurezza
+RUN useradd -r -u 10001 riepiloghi && \
+    mkdir -p /app/data /app/logs && \
+    chown -R riepiloghi:riepiloghi /app/data /app/logs
+
+USER riepiloghi
+
+ENV RIEPILOGHI_DATA=/app/data \
+    RIEPILOGHI_LOG_FILE=/app/logs/riepiloghi.log
+
+VOLUME /app/data
+VOLUME /app/logs
+
+EXPOSE 8000
+
+# Comando di avvio con hot-reload
+CMD ["uvicorn", "app.main:app_predefinita", "--factory", "--reload", "--host", "0.0.0.0", "--port", "8000"]

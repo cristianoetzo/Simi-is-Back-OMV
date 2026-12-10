@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titolo %}Lavoratori{% endblock %}
+{% block corpo %}
+<h1>Lavoratori</h1>
+
+<section class="scheda">
+  <form method="get" action="/lavoratori" class="riga">
+    <label>Cerca per nome <input name="q" value="{{ q }}" maxlength="100"></label>
+    <label>Anno
+      <select name="anno">
+        <option value="">Tutti gli anni</option>
+        {% for a in anni %}<option value="{{ a }}" {{ 'selected' if a == anno }}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="bottone">Filtra</button>
+  </form>
+</section>
+
+<section class="scheda" id="lista-lavoratori">
+  {% if lavoratori %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Lavoratore</th><th>Gruppi</th><th class="n">Mesi</th><th class="n">Ore lavorate</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      {% if utente.is_admin %}<th class="n">Importo totale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in lavoratori %}
+      <tr>
+        <td><a href="/lavoratore?nome={{ r['Collaboratore']|urlencode }}">{{ r['Collaboratore'] }}</a></td>
+        <td class="elenco">{{ r['Gruppi'] }}</td>
+        <td class="n">{{ r['Mesi'] }}</td>
+        <td class="n">{{ r['Ore lavorate']|euro }}</td>
+        <td class="n">{{ r['Giorni lavorati'] }}</td>
+        <td class="n">{{ r['Giorni di trasferta'] }}</td>
+        {% if utente.is_admin %}<td class="n"><strong>{{ r['Importo totale']|euro }}</strong></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">{{ lavoratori|length }} lavoratori{{ ' nel ' ~ anno if anno }}. Apri un nome per il riepilogo per anno e per mese.</p>
+  {% else %}
+  <p>Nessun lavoratore trovato.{% if not anni %} Carica prima un mese dalla pagina <a href="/mesi">Mesi</a>.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}
