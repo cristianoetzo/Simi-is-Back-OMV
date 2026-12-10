@@ -2,6 +2,40 @@
 {% block titolo %}Backup database{% endblock %}
 {% block corpo %}
 <h1>Backup e ripristino database</h1>
+
+<section class="scheda">
+  <h2>Backup automatici</h2>
+  <p>L'applicazione crea una copia verificata del database ogni {{ backup_interval_hours }} ore. Vengono conservate le ultime {{ backup_retention }} copie. I file sono salvati nella cartella persistente <code>data/backups</code>.</p>
+  <form method="post" action="/backup-database/crea" class="riga">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="bottone primario" type="submit">Crea backup adesso</button>
+  </form>
+  <h3>Copie disponibili</h3>
+  {% if backups %}
+  <div class="tabella-scroll">
+    <table>
+      <thead><tr><th>Data</th><th>Tipo</th><th>Dimensione</th><th>Operazioni</th></tr></thead>
+      <tbody>
+      {% for backup in backups %}
+        <tr>
+          <td>{{ backup.created.strftime("%d/%m/%Y %H:%M:%S") }}</td>
+          <td>
+            {% if "_automatico_" in backup.name %}Automatico
+            {% elif "_pre-ripristino_" in backup.name %}Pre-ripristino
+            {% else %}Manuale{% endif %}
+          </td>
+          <td>{{ (backup.size / 1024 / 1024)|round(2) }} MB</td>
+          <td><a class="bottone secondario" href="/backup-database/scarica/{{ backup.name }}">Scarica</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="nota">Non sono ancora presenti backup automatici. La prima copia verrà creata all'avvio del servizio.</p>
+  {% endif %}
+</section>
+
 <section class="scheda">
   <h2>Esporta database</h2>
   <p>Scarica una copia completa del database, con mesi, righe, utenti, gruppi, costi, zone e impostazioni.</p>
@@ -10,7 +44,7 @@
 </section>
 <section class="scheda">
   <h2>Ripristina database</h2>
-  <p>Il ripristino <strong>sostituisce integralmente</strong> il database attuale con quello contenuto nel file selezionato. I dati attuali verranno sovrascritti.</p>
+  <p>Il ripristino <strong>sostituisce integralmente</strong> il database attuale con quello contenuto nel file selezionato. Prima della sostituzione l'applicazione crea automaticamente un backup di sicurezza del database corrente.</p>
   <form method="post" action="/backup-database/ripristina" enctype="multipart/form-data" class="colonna" data-conferma="Attenzione: il database attuale verrà sostituito integralmente. Procedere solo se hai selezionato il file corretto.">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>File database (.db, .sqlite, .sqlite3)
