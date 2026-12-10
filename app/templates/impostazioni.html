@@ -3,6 +3,22 @@
 {% block corpo %}
 <h1>Impostazioni predefinite</h1>
 <section class="scheda stretta">
+  <h2>Logo aziendale</h2>
+  <p class="nota">Il logo apparirà nell’intestazione dell’applicazione. Formati supportati: PNG, JPG e WEBP; dimensione massima 2 MB.</p>
+  {% if logo_aziendale %}
+    <div class="anteprima-logo"><img src="/logo-aziendale" alt="Logo aziendale attuale"></div>
+    <form method="post" action="/impostazioni/logo/elimina">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pericolo">Rimuovi logo</button>
+    </form>
+  {% endif %}
+  <form method="post" action="/impostazioni/logo" enctype="multipart/form-data" class="colonna">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Seleziona immagine <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required></label>
+    <button class="primario">Carica logo</button>
+  </form>
+</section>
+<section class="scheda stretta">
   <p class="nota">Questi valori si applicano ai <strong>nuovi</strong> mesi caricati. Ogni mese
   conserva la propria copia dei parametri (modificabile dalla pagina del mese), quindi lo storico
   non cambia se aggiorni le tariffe.</p>
