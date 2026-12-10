@@ -18,6 +18,17 @@ class Utente(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     attivo: Mapped[bool] = mapped_column(Boolean, default=True)
     creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True, nullable=True)
+
+
+class TokenRecupero(Base):
+    __tablename__ = "token_recupero"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utente_id: Mapped[int] = mapped_column(ForeignKey("utenti.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    scade_il: Mapped[datetime] = mapped_column(DateTime)
+    usato_il: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Impostazioni(Base):
