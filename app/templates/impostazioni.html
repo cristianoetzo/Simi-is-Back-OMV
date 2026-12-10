@@ -1,5 +1,37 @@
 {% extends "base.html" %}
-{% block titolo %}Impostazioni{% endblock %}
+{% block titolo %}Impostazioni
+<section class="scheda stretta">
+  <h2>Invio report via email</h2>
+  <p class="nota">Configura qui il server SMTP usato per spedire i report. La password viene salvata cifrata nel database e non viene mai mostrata dopo il salvataggio.</p>
+  <form method="post" action="/impostazioni/email" class="colonna">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <fieldset>
+      <label>Server SMTP <input name="smtp_host" value="{{ imp.smtp_host or 'smtps.aruba.it' }}" required maxlength="255"></label>
+      <label>Porta <input name="smtp_port" type="number" min="1" max="65535" value="{{ imp.smtp_port or 465 }}" required></label>
+      <label>Sicurezza
+        <select name="smtp_security">
+          <option value="ssl" {{ 'selected' if (imp.smtp_security or 'ssl') == 'ssl' }}>SSL/TLS (consigliato per porta 465)</option>
+          <option value="starttls" {{ 'selected' if imp.smtp_security == 'starttls' }}>STARTTLS (normalmente porta 587)</option>
+        </select>
+      </label>
+      <label>Username SMTP <input name="smtp_username" type="text" autocomplete="username" value="{{ imp.smtp_username or '' }}" required></label>
+      <label>Indirizzo mittente <input name="smtp_from" type="email" value="{{ imp.smtp_from or '' }}" placeholder="info@azienda.it" required></label>
+      <label>Password SMTP
+        <input name="smtp_password" type="password" autocomplete="new-password" placeholder="{{ 'Lascia vuoto per mantenere la password salvata' if email_configurata else 'Inserisci la password della casella' }}" {{ '' if email_configurata else 'required' }}>
+      </label>
+      <button class="primario">Salva configurazione email</button>
+    </fieldset>
+  </form>
+  <div class="separatore"></div>
+  <h3>Verifica invio</h3>
+  <p class="nota">Dopo aver salvato i parametri, invia un messaggio di prova a un indirizzo a tua scelta.</p>
+  <form method="post" action="/impostazioni/email/test" class="colonna">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Invia email di prova a <input name="destinatario" type="email" placeholder="nome@azienda.it" required></label>
+    <button class="secondario">Invia email di prova</button>
+  </form>
+</section>
+{% endblock %}
 {% block corpo %}
 <h1>Impostazioni predefinite</h1>
 <section class="scheda stretta">
