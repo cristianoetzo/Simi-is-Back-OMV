@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titolo %}Report{% endblock %}
+{% block corpo %}
+<div class="testata dashboard-testata">
+  <div>
+    <h1>Report ed esportazioni</h1>
+    <p class="nota">Analisi dei costi e degli importi calcolati, con evidenza delle anomalie.</p>
+  </div>
+  <form method="get" action="/report" class="riga">
+    <label>Anno
+      <select name="anno">
+        {% for a in anni %}<option value="{{ a }}" {% if a == dati.anno %}selected{% endif %}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Periodo
+      <select name="mese">
+        <option value="0" {% if not dati.mese %}selected{% endif %}>Intero anno</option>
+        {% for n in range(1, 13) %}<option value="{{ n }}" {% if dati.mese == n %}selected{% endif %}>{{ mesi_it[n] }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="primario">Visualizza</button>
+  </form>
+</div>
+
+<section class="dashboard-kpi">
+  <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>{{ dati.tot_importi|euro }} €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Costi da PDF</span><strong>{{ dati.tot_costi|euro }} €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>{{ dati.differenza|euro }} €</strong></article>
+  <article class="kpi {% if dati.anomalie %}kpi-negativa{% endif %}"><span class="kpi-etichetta">Anomalie rilevate</span><strong>{{ dati.anomalie|length }}</strong></article>
+</section>
+
+<section class="scheda">
+  <div class="testata">
+    <h2>Esporta {{ dati.titolo }}</h2>
+    <div class="azioni">
+      <a class="bottone" href="/report/esporta.xlsx?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}">Scarica Excel</a>
+      <a class="bottone primario" href="/report/esporta.pdf?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}">Scarica PDF</a>
+    </div>
+  </div>
+  <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Dipendenti e Anomalie.</p>
+</section>
+
+<section class="scheda">
+  <h2>Riepilogo mensile</h2>
+  {% if dati.mensili %}
+  <div class="scorri"><table>
+    <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi PDF (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+    <tbody>{% for r in dati.mensili %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.importi|euro }}</td><td class="n">{{ r.costi|euro }}</td><td class="n">{{ r.differenza|euro }}</td><td>{{ r.copertura }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td>Totale</td><td class="n">{{ dati.tot_importi|euro }}</td><td class="n">{{ dati.tot_costi|euro }}</td><td class="n">{{ dati.differenza|euro }}</td><td></td></tr></tfoot>
+  </table></div>
+  {% else %}<p>Nessun dato disponibile per il periodo selezionato.</p>{% endif %}
+</section>
+
+<section class="scheda">
+  <h2>Dettaglio dipendenti</h2>
+  {% if dati.dipendenti %}
+  <div class="scorri"><table>
+    <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo PDF (€)</th><th class="n">Differenza (€)</th><th>Stato</th></tr></thead>
+    <tbody>{% for r in dati.dipendenti %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.sede|euro }}</td><td class="n">{{ r.trasferte|euro }}</td><td class="n">{{ r.importo|euro }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.differenza|euro }}</td><td>{{ r.stato }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Nessun dipendente rilevato.</p>{% endif %}
+</section>
+
+<section class="scheda">
+  <h2>Centro notifiche e anomalie</h2>
+  {% if dati.anomalie %}
+  <div class="scorri"><table>
+    <thead><tr><th>Tipo</th><th>Periodo</th><th>Dipendente</th><th>Dettaglio</th><th></th></tr></thead>
+    <tbody>{% for a in dati.anomalie %}
+      <tr><td><strong>{{ a.tipo }}</strong></td><td>{{ a.periodo }}</td><td>{{ a.dipendente or "—" }}</td><td>{{ a.dettaglio }}</td><td>{% if a.url %}<a href="{{ a.url }}">Apri</a>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Nessuna anomalia rilevata nel periodo selezionato.</p>{% endif %}
+</section>
+{% endblock %}
