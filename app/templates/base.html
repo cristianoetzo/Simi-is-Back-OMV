@@ -41,6 +41,8 @@
     {% endif %}
   </nav>
 
+  <div class="sidebar-versione">Versione <strong>{{ versione_app }}</strong></div>
+
   <div class="sidebar-utente">
     <div class="utente-avatar">{{ utente.username[:1]|upper }}</div>
     <div class="utente-dati"><strong>{{ utente.username }}</strong><small>{% if utente.is_admin %}Amministratore{% else %}Operatore{% endif %}</small></div>
