@@ -24,7 +24,7 @@
     <small>{{ mesi_importi }} mesi con attività</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Costi da PDF</span>
+    <span class="kpi-etichetta">Costi</span>
     <strong>{{ tot_costi|euro }} €</strong>
     <small>{{ mesi_costi }} mesi con costi caricati</small>
   </article>
@@ -45,7 +45,7 @@
     <h2>Andamento mensile · {{ anno }}</h2>
     <div class="dashboard-legenda">
       <span><i class="legenda-importi"></i> Importi calcolati</span>
-      <span><i class="legenda-costi"></i> Costi PDF</span>
+      <span><i class="legenda-costi"></i> Costi</span>
     </div>
   </div>
   <div class="dashboard-grafico">
@@ -65,7 +65,7 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi PDF (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
       <tbody>
       {% for m in mesi %}
         <tr>
