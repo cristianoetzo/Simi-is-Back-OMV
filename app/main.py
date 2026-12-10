@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import delete, func, select
@@ -89,7 +89,9 @@ def render(request: Request, template: str, utente: Utente | None = None, status
            **ctx):
     if request.session.get("uid") and not request.session.get("csrf"):
         request.session["csrf"] = nuovo_token_csrf()
+    logo_files = [config.data_dir() / f"logo_aziendale{ext}" for ext in (".png", ".jpg", ".jpeg", ".webp")]
     ctx.update(utente=utente, csrf=request.session.get("csrf", ""),
+               logo_aziendale=any(p.is_file() for p in logo_files),
                messaggi=request.session.pop("flash", []))
     return templates.TemplateResponse(request, template, ctx, status_code=status)
 
@@ -1142,6 +1144,58 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         db.commit()
         flash(request, f"Gruppo «{nome}» eliminato.")
         return vai("/gruppi")
+
+    # --------------------------------------------------------- logo aziendale
+    @app.get("/logo-aziendale")
+    def logo_aziendale():
+        for ext, media in ((".png", "image/png"), (".jpg", "image/jpeg"),
+                           (".jpeg", "image/jpeg"), (".webp", "image/webp")):
+            percorso = config.data_dir() / f"logo_aziendale{ext}"
+            if percorso.is_file():
+                return FileResponse(percorso, media_type=media,
+                                    headers={"Cache-Control": "no-store"})
+        raise HTTPException(404, "Logo aziendale non caricato.")
+
+    @app.post("/impostazioni/logo")
+    def carica_logo(request: Request, csrf: str = Form(""), file: UploadFile = File(...),
+                    u=Depends(solo_admin)):
+        controlla_csrf(request, csrf)
+        estensione = Path(file.filename or "").suffix.lower()
+        firme = {
+            ".png": lambda b: b.startswith(bytes.fromhex("89504e470d0a1a0a")),
+            ".jpg": lambda b: b.startswith(bytes.fromhex("ffd8ff")),
+            ".jpeg": lambda b: b.startswith(bytes.fromhex("ffd8ff")),
+            ".webp": lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP",
+        }
+        if estensione not in firme:
+            flash(request, "Formato non valido. Usa PNG, JPG o WEBP.", "errore")
+            return vai("/impostazioni")
+        contenuto = file.file.read(2 * 1024 * 1024 + 1)
+        if len(contenuto) > 2 * 1024 * 1024:
+            flash(request, "Il logo supera il limite di 2 MB.", "errore")
+            return vai("/impostazioni")
+        if not contenuto or not firme[estensione](contenuto):
+            flash(request, "Il file immagine non è valido per il formato selezionato.", "errore")
+            return vai("/impostazioni")
+        cartella = config.data_dir()
+        destinazione = cartella / f"logo_aziendale{estensione}"
+        temporaneo = cartella / f".logo_aziendale{estensione}.tmp"
+        temporaneo.write_bytes(contenuto)
+        temporaneo.replace(destinazione)
+        for ext in firme:
+            precedente = cartella / f"logo_aziendale{ext}"
+            if precedente != destinazione:
+                precedente.unlink(missing_ok=True)
+        flash(request, "Logo aziendale caricato correttamente.")
+        return vai("/impostazioni")
+
+    @app.post("/impostazioni/logo/elimina")
+    def elimina_logo(request: Request, csrf: str = Form(""), u=Depends(solo_admin)):
+        controlla_csrf(request, csrf)
+        for ext in (".png", ".jpg", ".jpeg", ".webp"):
+            (config.data_dir() / f"logo_aziendale{ext}").unlink(missing_ok=True)
+        flash(request, "Logo aziendale rimosso.")
+        return vai("/impostazioni")
 
     # --------------------------------------------------------- impostazioni
     @app.get("/impostazioni")
