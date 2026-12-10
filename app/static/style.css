@@ -72,3 +72,7 @@ td.elenco { white-space:normal; color:var(--muto); }
   .kpi { padding:.75rem; }
   .kpi strong { font-size:1.15rem; }
 }
+
+/* Report ed esportazioni */
+.bottone.primario { background:var(--primario); border-color:var(--primario); color:#fff; }
+.bottone.primario:hover { background:#184d9c; }
