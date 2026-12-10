@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titolo %}Storico attività{% endblock %}
+{% block corpo %}
+<div class="testata dashboard-testata">
+  <div>
+    <h1>Storico attività</h1>
+    <p class="nota">Registro delle operazioni concluse dagli utenti autenticati.</p>
+  </div>
+  <span class="nota">Ultime 300 operazioni</span>
+</div>
+
+<section class="scheda">
+  {% if eventi %}
+  <div class="scorri">
+    <table>
+      <thead>
+        <tr><th>Data e ora</th><th>Utente</th><th>Operazione</th><th>Dettaglio</th></tr>
+      </thead>
+      <tbody>
+      {% for e in eventi %}
+        <tr>
+          <td>{{ e.creato_il|data_ora }}</td>
+          <td><strong>{{ e.utente }}</strong></td>
+          <td>{{ e.azione }}</td>
+          <td>{{ e.dettagli }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p>Nessuna attività registrata. Le operazioni future compariranno qui.</p>
+  {% endif %}
+  <p class="nota">Per tutela della riservatezza non vengono registrati password, token, contenuti dei moduli o indirizzi IP.</p>
+</section>
+{% endblock %}
