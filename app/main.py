@@ -4,7 +4,9 @@ import os
 import re
 import sqlite3
 import tempfile
-from datetime import date, datetime
+import hashlib
+import secrets
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -19,7 +21,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import calcolo, config, costi as costi_mod, zone as zone_mod
 from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
-                     Mese, Riga, SceltaTrasferta, Utente)
+                     Mese, Riga, SceltaTrasferta, TokenRecupero, Utente)
+from .email_reset import invia_recupero_password
 from .security import (LimiteTentativi, controlla_password_nuova, csrf_valido,
                        hash_password, nuovo_token_csrf, verifica_finta,
                        verifica_password)
@@ -263,6 +266,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                   openapi_url=None)
     app.state.Session = crea_session_factory(db_url or config.db_url(), seed_zone)
     app.state.limite = LimiteTentativi()
+    app.state.limite_recupero = LimiteTentativi()
     app.add_middleware(
         SessionMiddleware, secret_key=secret or config.secret_key(),
         session_cookie="riepiloghi_sessione", max_age=12 * 3600, same_site="lax",
