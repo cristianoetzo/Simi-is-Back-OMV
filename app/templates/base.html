@@ -42,7 +42,7 @@
 
   <div class="sidebar-utente">
     <div class="utente-avatar">{{ utente.username[:1]|upper }}</div>
-    <div class="utente-dati"><strong>{{ utente.username }}</strong><small>{% if utente.is_admin %}Amministratore{% else %}Utente{% endif %}</small></div>
+    <div class="utente-dati"><strong>{{ utente.username }}</strong><small>{% if utente.is_admin %}Amministratore{% else %}Operatore{% endif %}</small></div>
     <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="csrf" value="{{ csrf }}">
