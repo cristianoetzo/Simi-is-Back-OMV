@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titolo %}Importa export{% endblock %}
+{% block corpo %}
+<div class="testata">
+  <div><h1>Importa export</h1><p class="nota">Carica un file CSV o Excel per aggiornare i riepiloghi mensili.</p></div>
+  <a class="bottone" href="/dashboard">Torna alla dashboard</a>
+</div>
+<section class="scheda">
+  <form method="post" action="/mesi/carica" enctype="multipart/form-data" class="riga">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>File (.csv o .xlsx)
+      <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
+    </label>
+    <label>Solo questo mese <small>(facoltativo)</small>
+      <input type="month" name="periodo">
+    </label>
+    <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci i mesi già presenti</label>
+    <button class="primario">Carica export</button>
+  </form>
+  <p class="nota">I mesi vengono riconosciuti dalle date del file: un file con un anno intero viene diviso in un mese per ciascuno. I mesi già presenti restano invariati, a meno che spunti «Sostituisci». Indica «Solo questo mese» per caricarne uno soltanto.{% if utente.is_admin %} Le tariffe iniziali sono quelle delle <a href="/impostazioni">impostazioni</a>.{% endif %}</p>
+</section>
+{% endblock %}
