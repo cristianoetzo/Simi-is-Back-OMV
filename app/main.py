@@ -1651,6 +1651,23 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             flash(request, f"Utente «{username}» creato.")
         return vai("/utenti")
 
+    @app.post("/utenti/{uid}/email")
+    def aggiorna_email_utente(uid: int, request: Request, csrf: str = Form(""), email: str = Form(""),
+                              u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        bersaglio = db.get(Utente, uid)
+        indirizzo = email.strip().lower()
+        if bersaglio is None:
+            raise HTTPException(404, "Utente non trovato.")
+        if not indirizzo or "@" not in indirizzo or "." not in indirizzo.split("@")[-1] or " " in indirizzo:
+            flash(request, "Inserisci un indirizzo email valido.", "errore")
+        elif db.scalar(select(Utente.id).where(func.lower(Utente.email) == indirizzo, Utente.id != uid)):
+            flash(request, "Questo indirizzo email è già associato a un altro utente.", "errore")
+        else:
+            bersaglio.email = indirizzo
+            db.commit()
+            flash(request, f"Email di «{bersaglio.username}» aggiornata.")
+        return vai("/utenti")
     @app.post("/utenti/{uid}/attivo")
     def attiva_utente(uid: int, request: Request, csrf: str = Form(""),
                       u=Depends(solo_admin), db=Depends(get_db)):
