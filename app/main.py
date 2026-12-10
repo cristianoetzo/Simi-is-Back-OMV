@@ -1,5 +1,7 @@
 """Applicazione web: riepilogo ore, trasferte e importi con utenti e storico."""
+import asyncio
 import io
+import logging
 import os
 import re
 import sqlite3
@@ -18,7 +20,7 @@ from sqlalchemy import delete, func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import calcolo, config, costi as costi_mod, zone as zone_mod
+from . import backup_service, calcolo, config, costi as costi_mod, zone as zone_mod
 from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
                      Mese, Riga, SceltaTrasferta, TokenRecupero, Utente)
@@ -272,6 +274,38 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         session_cookie="riepiloghi_sessione", max_age=12 * 3600, same_site="lax",
         https_only=config.https_only() if https is None else https)
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
+
+
+    # --------------------------------------------------- backup automatici
+    @app.on_event("startup")
+    async def avvia_backup_automatici():
+        async def esegui_backup_periodico():
+            while True:
+                try:
+                    bind = app.state.Session.kw["bind"]
+                    percorso_db = bind.url.database
+                    if bind.dialect.name == "sqlite" and percorso_db and percorso_db != ":memory:":
+                        await asyncio.to_thread(
+                            backup_service.backup_if_due,
+                            Path(percorso_db).resolve(),
+                            config.data_dir(),
+                        )
+                except Exception:
+                    logging.getLogger(__name__).exception("Backup automatico non riuscito")
+                await asyncio.sleep(3600)
+
+        app.state.backup_task = asyncio.create_task(esegui_backup_periodico())
+
+    @app.on_event("shutdown")
+    async def arresta_backup_automatici():
+        task = getattr(app.state, "backup_task", None)
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
 
     # Aggiungi router per autenticazione JWT
     
@@ -1538,7 +1572,35 @@ def create_app(db_url: str | None = None, secret: str | None = None,
 
     @app.get("/backup-database")
     def backup_database_pagina(request: Request, u=Depends(solo_admin)):
-        return render(request, "backup_database.html", u)
+        return render(
+            request, "backup_database.html", u,
+            backups=backup_service.list_backups(config.data_dir()),
+            backup_interval_hours=backup_service.backup_interval_hours(),
+            backup_retention=backup_service.backup_retention(),
+        )
+
+    @app.post("/backup-database/crea")
+    def crea_backup_manuale(request: Request, csrf: str = Form(""),
+                            u=Depends(solo_admin)):
+        controlla_csrf(request, csrf)
+        try:
+            percorso = _percorso_database(request)
+            creato = backup_service.create_sqlite_backup(
+                percorso, config.data_dir(), "manuale")
+            flash(request, f"Backup creato e verificato: {creato.name}")
+        except (OSError, sqlite3.DatabaseError, ValueError) as ex:
+            flash(request, f"Creazione backup non riuscita: {ex}", "errore")
+        return vai("/backup-database")
+
+    @app.get("/backup-database/scarica/{nome}")
+    def scarica_backup(nome: str, u=Depends(solo_admin)):
+        try:
+            percorso = backup_service.get_backup_path(
+                backup_service.backup_directory(config.data_dir()), nome)
+        except (OSError, ValueError):
+            raise HTTPException(404, "Backup non trovato.")
+        return FileResponse(percorso, filename=percorso.name,
+                            media_type="application/vnd.sqlite3")
 
     @app.get("/backup-database/esporta")
     def backup_database(request: Request, u=Depends(solo_admin)):
@@ -1605,6 +1667,9 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             finally:
                 controllo.close()
 
+            # Prima di sostituire il database, salva automaticamente lo stato corrente.
+            backup_service.create_sqlite_backup(
+                percorso, config.data_dir(), "pre-ripristino")
             db.rollback()
             db.close()
             engine = request.app.state.Session.kw["bind"]
