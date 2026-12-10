@@ -91,7 +91,7 @@ def backup_if_due(database_path: Path, directory: Path) -> Path | None:
     interval = backup_interval_hours() * 3600
     if files and (datetime.now().timestamp() - files[0].stat().st_mtime) < interval:
         return None
-    return create_sqlite_backup(database_path, target_dir, "automatico")
+    return create_sqlite_backup(database_path, directory, "automatico")
 
 
 def list_backups(directory: Path) -> list[dict]:
