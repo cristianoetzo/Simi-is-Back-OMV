@@ -10,10 +10,10 @@
 <body>
 {% if utente %}
 <header class="barra">
-  <a class="logo" href="/mesi">Riepilogo ore e trasferte</a>
+  <a class="logo" href="{{ '/dashboard' if utente.is_admin else '/mesi' }}">{% if logo_aziendale %}<img src="/logo-aziendale" alt="Logo aziendale">{% else %}Riepilogo ore e trasferte{% endif %}</a>
   <nav>
-    <a href="/mesi">Mesi</a>
     {% if utente.is_admin %}<a href="/dashboard">Dashboard</a>{% endif %}
+    <a href="/mesi">Mesi</a>
     <a href="/lavoratori">Lavoratori</a>
     <a href="/gruppi">Gruppi</a>
     {% if utente.is_admin %}<a href="/costi">Costi</a><a href="/zone">Zone</a><a href="/impostazioni">Impostazioni</a><a href="/backup-database">Backup database</a><a href="/utenti">Utenti</a>{% endif %}
