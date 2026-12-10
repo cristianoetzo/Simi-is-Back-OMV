@@ -624,7 +624,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         return render(request, "mese.html", u, m=m, riep=riep.to_dict("records"),
                       gruppi=per_gruppo.to_dict("records"),
                       det=det.to_dict("records"), tot=tot,
-                      manuali=manuali, tariffe=calcolo.TARIFFE_TRASF,
+                      manuali=manuali, tariffe=calcolo.TARIFFE_TRASF if u.is_admin else [],
                       senza_zona=senza_zona if u.is_admin else 0,
                       formazione=_formazione_esclusa(db, m.id), confronto=confronto)
 
