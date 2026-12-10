@@ -18,23 +18,6 @@
 </section>
 
 {% if utente.is_admin %}
-<section class="scheda dashboard-carica-export">
-  <h2>Carica un export</h2>
-  <form method="post" action="/mesi/carica" enctype="multipart/form-data" class="riga">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>File (.csv o .xlsx)
-      <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
-    </label>
-    <label>Solo questo mese <small>(facoltativo)</small>
-      <input type="month" name="periodo">
-    </label>
-    <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci i mesi già presenti</label>
-    <button class="primario">Carica</button>
-  </form>
-  <p class="nota">I mesi vengono riconosciuti dalle date del file: un file con un anno intero viene diviso in un mese per ciascuno. I mesi già presenti restano invariati, a meno che spunti «Sostituisci». Indica «Solo questo mese» per caricarne uno soltanto.{% if utente.is_admin %} Le tariffe iniziali sono quelle delle <a href="/impostazioni">impostazioni</a>.{% endif %}</p>
-</section>
-
-{% if utente.is_admin %}
 <div class="testata dashboard-testata">
   <div>
     <h1>Dashboard generale</h1>
