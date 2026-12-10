@@ -21,6 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import backup_service, calcolo, config, costi as costi_mod, zone as zone_mod
+from .version import VERSION
 from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
                      Mese, Riga, SceltaTrasferta, TokenRecupero, Utente, AuditEvento)
@@ -97,7 +98,7 @@ def render(request: Request, template: str, utente: Utente | None = None, status
     if request.session.get("uid") and not request.session.get("csrf"):
         request.session["csrf"] = nuovo_token_csrf()
     logo_files = [config.data_dir() / f"logo_aziendale{ext}" for ext in (".png", ".jpg", ".jpeg", ".webp")]
-    ctx.update(utente=utente, csrf=request.session.get("csrf", ""),
+    ctx.update(versione_app=VERSION, utente=utente, csrf=request.session.get("csrf", ""),
                logo_aziendale=any(p.is_file() for p in logo_files),
                messaggi=request.session.pop("flash", []))
     return templates.TemplateResponse(request, template, ctx, status_code=status)
