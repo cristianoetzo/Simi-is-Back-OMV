@@ -25,6 +25,8 @@ from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
                      Mese, Riga, SceltaTrasferta, TokenRecupero, Utente, AuditEvento)
 from .email_reset import invia_recupero_password
+from .email_reports import invia_email_smtp
+from cryptography.fernet import Fernet
 from .security import (LimiteTentativi, controlla_password_nuova, csrf_valido,
                        hash_password, nuovo_token_csrf, verifica_finta,
                        verifica_password)
@@ -162,6 +164,20 @@ def _formazione_esclusa(db, mese_id: int) -> tuple[int, float]:
         select(func.count(), func.coalesce(func.sum(Riga.ore), 0.0))
         .where(Riga.mese_id == mese_id, ~_non_formazione_ricevuta())).one()
     return int(n), float(ore)
+
+
+
+def _chiave_smtp() -> bytes:
+    return __import__("base64").urlsafe_b64encode(
+        hashlib.sha256(config.secret_key().encode("utf-8")).digest())
+
+
+def _cifra_password_smtp(password: str) -> str:
+    return Fernet(_chiave_smtp()).encrypt(password.encode("utf-8")).decode("ascii")
+
+
+def _decifra_password_smtp(valore: str) -> str:
+    return Fernet(_chiave_smtp()).decrypt(valore.encode("ascii")).decode("utf-8")
 
 
 def _tariffe_da_form(sede, g, ca, ss, pred):
@@ -1562,8 +1578,10 @@ def create_app(db_url: str | None = None, secret: str | None = None,
     # --------------------------------------------------------- impostazioni
     @app.get("/impostazioni")
     def impostazioni(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
-        return render(request, "impostazioni.html", u, imp=db.get(Impostazioni, 1),
-                      tariffe=calcolo.TARIFFE_TRASF)
+        imp = db.get(Impostazioni, 1)
+        return render(request, "impostazioni.html", u, imp=imp,
+                      tariffe=calcolo.TARIFFE_TRASF,
+                      email_configurata=bool(imp.smtp_password_encrypted))
 
     @app.post("/impostazioni")
     def salva_impostazioni(request: Request, csrf: str = Form(""), sede: str = Form(""),
@@ -1584,6 +1602,73 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         imp.includi_viaggio = bool(includi_viaggio)
         db.commit()
         flash(request, "Impostazioni salvate. Valgono per i mesi che caricherai da ora in poi.")
+        return vai("/impostazioni")
+
+    @app.post("/impostazioni/email")
+    def salva_impostazioni_email(
+        request: Request, csrf: str = Form(""),
+        smtp_host: str = Form("smtps.aruba.it"),
+        smtp_port: str = Form("465"),
+        smtp_security: str = Form("ssl"),
+        smtp_username: str = Form(""),
+        smtp_from: str = Form(""),
+        smtp_password: str = Form(""),
+        u=Depends(solo_admin), db=Depends(get_db)
+    ):
+        controlla_csrf(request, csrf)
+        imp = db.get(Impostazioni, 1)
+        host, username, mittente = smtp_host.strip(), smtp_username.strip(), smtp_from.strip()
+        try:
+            porta = int(smtp_port)
+        except (TypeError, ValueError):
+            porta = 0
+        if not host or len(host) > 255 or not 1 <= porta <= 65535:
+            flash(request, "Server SMTP o porta non validi.", "errore")
+        elif smtp_security not in ("ssl", "starttls"):
+            flash(request, "Seleziona una modalità di sicurezza valida.", "errore")
+        elif not username or len(username) > 254 or "@" not in mittente or len(mittente) > 254:
+            flash(request, "Inserisci username SMTP e indirizzo mittente validi.", "errore")
+        elif not (smtp_password or imp.smtp_password_encrypted):
+            flash(request, "Inserisci la password SMTP.", "errore")
+        else:
+            imp.smtp_host, imp.smtp_port = host, porta
+            imp.smtp_security = smtp_security
+            imp.smtp_username, imp.smtp_from = username, mittente
+            if smtp_password:
+                imp.smtp_password_encrypted = _cifra_password_smtp(smtp_password)
+            db.commit()
+            flash(request, "Configurazione email salvata in modo protetto.")
+        return vai("/impostazioni")
+
+    @app.post("/impostazioni/email/test")
+    def testa_impostazioni_email(
+        request: Request, csrf: str = Form(""),
+        destinatario: str = Form(""),
+        u=Depends(solo_admin), db=Depends(get_db)
+    ):
+        controlla_csrf(request, csrf)
+        imp = db.get(Impostazioni, 1)
+        destinatario = destinatario.strip()
+        if not all((imp.smtp_host, imp.smtp_port, imp.smtp_username,
+                    imp.smtp_from, imp.smtp_password_encrypted)):
+            flash(request, "Completa prima la configurazione SMTP e salvala.", "errore")
+        elif not destinatario or "@" not in destinatario or " " in destinatario:
+            flash(request, "Inserisci un indirizzo email destinatario valido.", "errore")
+        else:
+            try:
+                password = _decifra_password_smtp(imp.smtp_password_encrypted)
+                invia_email_smtp(
+                    host=imp.smtp_host, port=imp.smtp_port,
+                    sicurezza=imp.smtp_security, username=imp.smtp_username,
+                    password=password, mittente=imp.smtp_from,
+                    destinatari=[destinatario],
+                    oggetto="Test invio email - NT Sardegna",
+                    testo="Configurazione SMTP corretta. L'applicazione Riepiloghi SIMI riesce a inviare email."
+                )
+                flash(request, f"Email di prova inviata a {destinatario}.")
+            except Exception:
+                logging.exception("Test configurazione SMTP non riuscito")
+                flash(request, "Invio di prova non riuscito. Controlla server, porta, sicurezza e credenziali.", "errore")
         return vai("/impostazioni")
 
     # ------------------------------------------------------ backup database
