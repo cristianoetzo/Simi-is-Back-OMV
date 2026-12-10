@@ -965,16 +965,16 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         ws.title = "Sintesi"
         ws.append(["Report Simi-is-Back", dati["titolo"]])
         ws.append(["Importi calcolati (€)", dati["tot_importi"]])
-        ws.append(["Costi PDF (€)", dati["tot_costi"]])
+        ws.append(["Costi (€)", dati["tot_costi"]])
         ws.append(["Differenza (€)", dati["differenza"]])
         ws.append([])
-        ws.append(["Mese", "Importi calcolati (€)", "Costi PDF (€)", "Differenza (€)", "Copertura"])
+        ws.append(["Mese", "Importi calcolati (€)", "Costi (€)", "Differenza (€)", "Copertura"])
         for r in dati["mensili"]:
             ws.append([r["nome"], r["importi"], r["costi"], r["differenza"], r["copertura"]])
         ws.freeze_panes = "A7"
         dip = wb.create_sheet("Dipendenti")
         dip.append(["Dipendente", "Sede (€)", "Trasferte (€)", "Importo calcolato (€)",
-                    "Costo PDF (€)", "Differenza (€)", "Stato"])
+                    "Costo (€)", "Differenza (€)", "Stato"])
         for r in dati["dipendenti"]:
             dip.append([r["nome"], r["sede"], r["trasferte"], r["importo"],
                         r["costo"], r["differenza"], r["stato"]])
@@ -1017,10 +1017,10 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 story.append(RLImage(str(logo), width=38*mm, height=15*mm, kind="proportional"))
             except Exception:
                 pass
-        story += [Paragraph(f"<b>Report Simi-is-Back · {dati['titolo']}</b>", styles["Title"]),
+        story += [Paragraph(f"<b>Report Nt Sardegna · {dati['titolo']}</b>", styles["Title"]),
             Spacer(1, 4*mm),
             Paragraph(f"Importi calcolati: <b>€ {_euro(dati['tot_importi'])}</b> · "
-                f"Costi PDF: <b>€ {_euro(dati['tot_costi'])}</b> · "
+                f"Costi: <b>€ {_euro(dati['tot_costi'])}</b> · "
                 f"Differenza: <b>€ {_euro(dati['differenza'])}</b>", styles["BodyText"]),
             Spacer(1, 5*mm), Paragraph("<b>Riepilogo mensile</b>", styles["Heading2"])]
 
@@ -1032,13 +1032,13 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 ("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)]))
             return t
 
-        rows = [["Mese","Importi (€)","Costi PDF (€)","Differenza (€)","Copertura"]]
+        rows = [["Mese","Importi (€)","Costi (€)","Differenza (€)","Copertura"]]
         rows += [[r["nome"],_euro(r["importi"]),_euro(r["costi"]),_euro(r["differenza"]),r["copertura"]]
                  for r in dati["mensili"]]
         if len(rows) > 1:
             story += [tabella(rows,[48*mm,42*mm,42*mm,42*mm,55*mm]),Spacer(1,5*mm)]
         story.append(Paragraph("<b>Dettaglio dipendenti</b>",styles["Heading2"]))
-        rows = [["Dipendente","Sede (€)","Trasferte (€)","Calcolato (€)","Costo PDF (€)","Differenza (€)","Stato"]]
+        rows = [["Dipendente","Sede (€)","Trasferte (€)","Calcolato (€)","Costo (€)","Differenza (€)","Stato"]]
         rows += [[r["nome"],_euro(r["sede"]),_euro(r["trasferte"]),_euro(r["importo"]),
                   _euro(r["costo"]),_euro(r["differenza"]),r["stato"]] for r in dati["dipendenti"]]
         if len(rows) > 1:
