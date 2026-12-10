@@ -3,31 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
   <title>{% block titolo %}Riepilogo ore{% endblock %} · Riepilogo ore e trasferte</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
 {% if utente %}
-<header class="barra">
-  <a class="logo" href="{{ '/dashboard' if utente.is_admin else '/mesi' }}">{% if logo_aziendale %}<img src="/logo-aziendale" alt="Logo aziendale">{% else %}Riepilogo ore e trasferte{% endif %}</a>
-  <nav>
-    {% if utente.is_admin %}<a href="/dashboard">Dashboard</a><a href="/report">Report</a>{% endif %}
-    <a href="/mesi">Mesi</a>
-    <a href="/lavoratori">Lavoratori</a>
-    <a href="/gruppi">Gruppi</a>
-    {% if utente.is_admin %}<a href="/costi">Costi</a><a href="/zone">Zone</a><a href="/impostazioni">Impostazioni</a><a href="/backup-database">Backup database</a><a href="/utenti">Utenti</a>{% endif %}
+<aside class="sidebar">
+  <a class="sidebar-brand" href="{{ '/dashboard' if utente.is_admin else '/mesi' }}">
+    {% if logo_aziendale %}
+      <img src="/logo-aziendale" alt="Logo aziendale">
+    {% else %}
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    {% endif %}
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    {% if utente.is_admin %}
+    <a href="/dashboard" class="menu-link {% if request.url.path == '/dashboard' %}attivo{% endif %}"><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    <a href="/report" class="menu-link {% if request.url.path.startswith('/report') %}attivo{% endif %}"><span class="menu-icona">▤</span><span>Report</span></a>
+    {% endif %}
+    <a href="/mesi" class="menu-link {% if request.url.path.startswith('/mesi') or request.url.path.startswith('/mese') %}attivo{% endif %}"><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link {% if request.url.path.startswith('/lavorator') %}attivo{% endif %}"><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link {% if request.url.path.startswith('/gruppi') %}attivo{% endif %}"><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    {% if utente.is_admin %}
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link {% if request.url.path.startswith('/costi') %}attivo{% endif %}"><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link {% if request.url.path.startswith('/zone') %}attivo{% endif %}"><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link {% if request.url.path.startswith('/impostazioni') %}attivo{% endif %}"><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link {% if request.url.path.startswith('/backup-database') %}attivo{% endif %}"><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link {% if request.url.path.startswith('/utenti') %}attivo{% endif %}"><span class="menu-icona">♙</span><span>Utenti</span></a>
+    {% endif %}
   </nav>
-  <div class="utente">
-    <a href="/account">{{ utente.username }}</a>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">{{ utente.username[:1]|upper }}</div>
+    <div class="utente-dati"><strong>{{ utente.username }}</strong><small>{% if utente.is_admin %}Amministratore{% else %}Utente{% endif %}</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
     <form method="post" action="/logout" class="inline">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="link">Esci</button>
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
     </form>
   </div>
-</header>
+</aside>
 {% endif %}
-<main>
+<main class="contenuto-principale {% if not utente %}contenuto-senza-menu{% endif %}">
   {% for tipo, testo in messaggi %}
     <div class="msg {{ tipo }}" role="status">{{ testo }}</div>
   {% endfor %}
