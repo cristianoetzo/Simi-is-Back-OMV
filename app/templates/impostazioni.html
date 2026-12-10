@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block titolo %}Impostazioni
+{% block titolo %}Impostazioni{% endblock %}
+{% block corpo %}
 <section class="scheda stretta">
   <h2>Invio report via email</h2>
   <p class="nota">Configura qui il server SMTP usato per spedire i report. La password viene salvata cifrata nel database e non viene mai mostrata dopo il salvataggio.</p>
@@ -31,8 +32,7 @@
     <button class="secondario">Invia email di prova</button>
   </form>
 </section>
-{% endblock %}
-{% block corpo %}
+
 <h1>Impostazioni predefinite</h1>
 <section class="scheda stretta">
   <h2>Logo aziendale</h2>
