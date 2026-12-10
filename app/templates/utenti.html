@@ -5,11 +5,18 @@
 <section class="scheda">
   <div class="scorri">
   <table>
-    <thead><tr><th>Utente</th><th>Ruolo</th><th>Stato</th><th>Creato</th><th>Azioni</th></tr></thead>
+    <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Stato</th><th>Creato</th><th>Azioni</th></tr></thead>
     <tbody>
     {% for x in utenti %}
       <tr>
         <td>{{ x.username }}</td>
+        <td>
+          <form method="post" action="/utenti/{{ x.id }}/email" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="email" name="email" value="{{ x.email or '' }}" placeholder="Email utente" required>
+            <button class="bottone">Salva email</button>
+          </form>
+        </td>
         <td>{{ 'Amministratore' if x.is_admin else 'Utente' }}</td>
         <td>{{ 'Attivo' if x.attivo else 'Disattivato' }}</td>
         <td>{{ x.creato_il|data_ora }}</td>
@@ -41,6 +48,6 @@
     <label class="spunta"><input type="checkbox" name="is_admin"> Amministratore</label>
     <button class="primario">Crea utente</button>
   </form>
-  <p class="nota">Password: almeno 10 caratteri, con lettere e numeri o simboli.</p>
+  <p class="nota">Dopo la creazione, associa un indirizzo email all'utente dalla tabella qui sopra. Password: almeno 10 caratteri, con lettere e numeri o simboli.</p>
 </section>
 {% endblock %}
