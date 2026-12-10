@@ -190,3 +190,13 @@ input:focus,select:focus { outline:3px solid rgba(40,100,220,.13); border-color:
 }
 .sidebar-versione strong { color:#c6d5eb; font-weight:700; }
 .sidebar-utente { margin-top:0; }
+
+
+/* Dashboard: grafico più compatto */
+.dashboard-grafico svg {
+  width:100%;
+  max-width:680px;
+  min-width:0;
+  max-height:218px;
+  margin:0 auto;
+}
