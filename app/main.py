@@ -1733,6 +1733,32 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             db.commit()
             flash(request, f"Email di «{bersaglio.username}» aggiornata.")
         return vai("/utenti")
+    @app.post("/utenti/{uid}/ruolo")
+    def aggiorna_ruolo_utente(uid: int, request: Request, csrf: str = Form(""),
+                              ruolo: str = Form("operatore"),
+                              u=Depends(solo_admin), db=Depends(get_db)):
+        controlla_csrf(request, csrf)
+        bersaglio = db.get(Utente, uid)
+        if bersaglio is None:
+            raise HTTPException(404, "Utente non trovato.")
+        if bersaglio.id == u.id:
+            flash(request, "Per sicurezza non puoi modificare il tuo stesso ruolo.", "errore")
+        elif ruolo not in ("amministratore", "operatore"):
+            flash(request, "Ruolo non valido.", "errore")
+        else:
+            nuovo_ruolo_admin = ruolo == "amministratore"
+            if bersaglio.is_admin and not nuovo_ruolo_admin:
+                amministratori_attivi = db.scalar(
+                    select(func.count(Utente.id)).where(
+                        Utente.is_admin.is_(True), Utente.attivo.is_(True)))
+                if amministratori_attivi <= 1:
+                    flash(request, "Non puoi rimuovere l'ultimo amministratore attivo.", "errore")
+                    return vai("/utenti")
+            bersaglio.is_admin = nuovo_ruolo_admin
+            db.commit()
+            flash(request, f"Ruolo di «{bersaglio.username}» aggiornato.")
+        return vai("/utenti")
+
     @app.post("/utenti/{uid}/attivo")
     def attiva_utente(uid: int, request: Request, csrf: str = Form(""),
                       u=Depends(solo_admin), db=Depends(get_db)):
