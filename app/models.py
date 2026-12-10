@@ -45,6 +45,12 @@ class Impostazioni(Base):
     tariffa_ca_or: Mapped[float] = mapped_column(Float, default=280.0)
     tariffa_ss_nu: Mapped[float] = mapped_column(Float, default=330.0)
     tariffa_predefinita: Mapped[str] = mapped_column(String(10), default="CA-OR")
+    smtp_host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    smtp_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    smtp_security: Mapped[str] = mapped_column(String(20), default="ssl")
+    smtp_username: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    smtp_from: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    smtp_password_encrypted: Mapped[str | None] = mapped_column(String(1000), nullable=True)
 
 
 class Mese(Base):
