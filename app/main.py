@@ -662,6 +662,10 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         anni = sorted({m.anno for m, _ in righe}, reverse=True)
         return render(request, "mesi.html", u, mesi=righe, anni=anni)
 
+    @app.get("/import")
+    def pagina_import(request: Request, u=Depends(utente_corrente)):
+        return render(request, "importa.html", u)
+
     @app.post("/mesi/carica")
     def carica_mese(request: Request, file: UploadFile = File(...), csrf: str = Form(""),
                     sostituisci: str | None = Form(None), periodo: str = Form(""),
