@@ -12,7 +12,7 @@
 <header class="barra">
   <a class="logo" href="{{ '/dashboard' if utente.is_admin else '/mesi' }}">{% if logo_aziendale %}<img src="/logo-aziendale" alt="Logo aziendale">{% else %}Riepilogo ore e trasferte{% endif %}</a>
   <nav>
-    {% if utente.is_admin %}<a href="/dashboard">Dashboard</a>{% endif %}
+    {% if utente.is_admin %}<a href="/dashboard">Dashboard</a><a href="/report">Report</a>{% endif %}
     <a href="/mesi">Mesi</a>
     <a href="/lavoratori">Lavoratori</a>
     <a href="/gruppi">Gruppi</a>
