@@ -17,7 +17,20 @@
             <button class="bottone">Salva email</button>
           </form>
         </td>
-        <td>{{ 'Amministratore' if x.is_admin else 'Utente' }}</td>
+        <td>
+          {% if x.id != utente.id %}
+          <form method="post" action="/utenti/{{ x.id }}/ruolo" class="inline">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <select name="ruolo" aria-label="Ruolo di {{ x.username }}">
+              <option value="operatore" {% if not x.is_admin %}selected{% endif %}>Operatore</option>
+              <option value="amministratore" {% if x.is_admin %}selected{% endif %}>Amministratore</option>
+            </select>
+            <button class="bottone">Salva ruolo</button>
+          </form>
+          {% else %}
+          Amministratore (account corrente)
+          {% endif %}
+        </td>
         <td>{{ 'Attivo' if x.attivo else 'Disattivato' }}</td>
         <td>{{ x.creato_il|data_ora }}</td>
         <td class="azioni">
