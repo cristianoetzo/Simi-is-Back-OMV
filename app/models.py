@@ -156,3 +156,13 @@ class SceltaTrasferta(Base):
     citta: Mapped[str] = mapped_column(String(200))
     tariffa: Mapped[str] = mapped_column(String(10))
     mese_rel: Mapped["Mese"] = relationship(back_populates="scelte")
+
+
+class AuditEvento(Base):
+    """Registro essenziale delle operazioni eseguite dagli utenti autenticati."""
+    __tablename__ = "audit_eventi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utente: Mapped[str] = mapped_column(String(64), default="")
+    azione: Mapped[str] = mapped_column(String(20), default="")
+    dettagli: Mapped[str] = mapped_column(String(300), default="")
+    creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
