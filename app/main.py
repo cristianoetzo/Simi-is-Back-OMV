@@ -496,7 +496,30 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                   u=Depends(utente_corrente), db=Depends(get_db)):
         """Dashboard: caricamento export per tutti e riepiloghi economici per gli amministratori."""
         if not u.is_admin:
-            return render(request, "dashboard.html", u)
+            archivio_operatore = db.scalars(
+                select(Mese).order_by(Mese.anno, Mese.mese)).all()
+            dati_attivita = {(m.anno, m.mese): m for m in archivio_operatore}
+            confronti_attivita = []
+            for m in archivio_operatore:
+                riep, _, _ = _carica_mese(db, m)
+                tot = calcolo.totali(riep)
+                periodo_precedente = (m.anno - 1, 12) if m.mese == 1 else (m.anno, m.mese - 1)
+                precedente = dati_attivita.get(periodo_precedente)
+                if precedente is not None:
+                    riep_prec, _, _ = _carica_mese(db, precedente)
+                    tot_prec = calcolo.totali(riep_prec)
+                    var_ore = float(tot.get("ore", 0) or 0) - float(tot_prec.get("ore", 0) or 0)
+                    var_collaboratori = int(tot.get("collaboratori", 0) or 0) - int(tot_prec.get("collaboratori", 0) or 0)
+                else:
+                    var_ore = var_collaboratori = None
+                confronti_attivita.append(dict(
+                    nome=f"{MESI_IT[m.mese]} {m.anno}",
+                    collaboratori=int(tot.get("collaboratori", 0) or 0),
+                    ore=float(tot.get("ore", 0) or 0),
+                    var_collaboratori=var_collaboratori, var_ore=var_ore,
+                    ha_precedente=precedente is not None))
+            return render(request, "dashboard.html", u,
+                          confronti_attivita=confronti_attivita)
         mesi_archivio = db.scalars(select(Mese).order_by(Mese.anno, Mese.mese)).all()
         costi_archivio = db.scalars(select(CostoMese).order_by(
             CostoMese.anno, CostoMese.mese)).all()
@@ -568,10 +591,40 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         for n in range(1, 13):
             v = dati[n]
             differenza_mese = v["importi"] - v["costi"]
+            if n == 1:
+                mese_precedente = next((x for x in mesi_archivio
+                    if x.anno == anno - 1 and x.mese == 12), None)
+                costo_precedente = next((x for x in costi_archivio
+                    if x.anno == anno - 1 and x.mese == 12), None)
+                if mese_precedente is not None:
+                    riep_precedente, _, _ = _carica_mese(db, mese_precedente)
+                    importi_precedenti = float(calcolo.totali(riep_precedente).get("totale", 0.0))
+                else:
+                    importi_precedenti = None
+                costi_precedenti = (sum(float(voce.totale_cent) / 100
+                    for voce in costo_precedente.voci) if costo_precedente is not None else None)
+                ha_importi_precedenti = mese_precedente is not None
+                ha_costi_precedenti = costo_precedente is not None
+            else:
+                vp = dati[n - 1]
+                importi_precedenti = vp["importi"] if vp["ha_importi"] else None
+                costi_precedenti = vp["costi"] if vp["ha_costi"] else None
+                ha_importi_precedenti = vp["ha_importi"]
+                ha_costi_precedenti = vp["ha_costi"]
+            var_importi = (v["importi"] - importi_precedenti
+                            if v["ha_importi"] and ha_importi_precedenti else None)
+            var_costi = (v["costi"] - costi_precedenti
+                         if v["ha_costi"] and ha_costi_precedenti else None)
+            perc_importi = (var_importi / importi_precedenti * 100
+                            if var_importi is not None and importi_precedenti != 0 else None)
+            perc_costi = (var_costi / costi_precedenti * 100
+                          if var_costi is not None and costi_precedenti != 0 else None)
             mesi.append(dict(
                 nome=MESI_IT[n], importi=v["importi"], costi=v["costi"],
                 differenza=differenza_mese, ha_importi=v["ha_importi"],
-                ha_costi=v["ha_costi"]))
+                ha_costi=v["ha_costi"], var_importi=var_importi,
+                perc_importi=perc_importi, var_costi=var_costi,
+                perc_costi=perc_costi))
             h_importi = round(v["importi"] / max_valore * 150)
             h_costi = round(v["costi"] / max_valore * 150)
             grafico.append(dict(
