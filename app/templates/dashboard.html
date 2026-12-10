@@ -17,6 +17,27 @@
   <p class="nota">I mesi vengono riconosciuti dalle date del file: un file con un anno intero viene diviso in un mese per ciascuno. I mesi già presenti restano invariati, a meno che spunti «Sostituisci». Indica «Solo questo mese» per caricarne uno soltanto.{% if utente.is_admin %} Le tariffe iniziali sono quelle delle <a href="/impostazioni">impostazioni</a>.{% endif %}</p>
 </section>
 
+
+{% if not utente.is_admin %}
+<section class="scheda">
+  <h2>Confronto attività mese su mese</h2>
+  <p class="nota">Confronto delle ore e dei collaboratori rispetto al mese precedente. Nessun dato economico viene mostrato.</p>
+  <div class="scorri">
+    <table>
+      <thead><tr><th>Mese</th><th class="n">Collaboratori</th><th class="n">Variazione</th><th class="n">Ore</th><th class="n">Variazione ore</th></tr></thead>
+      <tbody>
+      {% for m in confronti_attivita %}
+        <tr><td>{{ m.nome }}</td><td class="n">{{ m.collaboratori }}</td>
+        <td class="n">{% if m.ha_precedente %}{{ "%+d"|format(m.var_collaboratori) }}{% else %}—{% endif %}</td>
+        <td class="n">{{ m.ore|round(2) }}</td>
+        <td class="n">{% if m.ha_precedente %}{{ "%+.2f"|format(m.var_ore) }}{% else %}—{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 {% if utente.is_admin %}
 <div class="testata dashboard-testata">
   <div>
@@ -82,19 +103,21 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
       <tbody>
       {% for m in mesi %}
         <tr>
           <td>{{ m.nome }}</td>
           <td class="n">{{ m.importi|euro }}</td>
+          <td class="n">{% if m.var_importi is not none %}<strong>{{ "%+.2f"|format(m.var_importi) }} €</strong>{% if m.perc_importi is not none %}<small> ({{ "%+.1f"|format(m.perc_importi) }}%)</small>{% endif %}{% else %}—{% endif %}</td>
           <td class="n">{{ m.costi|euro }}</td>
+          <td class="n">{% if m.var_costi is not none %}<strong>{{ "%+.2f"|format(m.var_costi) }} €</strong>{% if m.perc_costi is not none %}<small> ({{ "%+.1f"|format(m.perc_costi) }}%)</small>{% endif %}{% else %}—{% endif %}</td>
           <td class="n"><strong>{{ m.differenza|euro }}</strong></td>
           <td>{% if m.ha_importi and m.ha_costi %}Completa{% elif m.ha_importi %}Solo importi{% elif m.ha_costi %}Solo costi{% else %}Nessun dato{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
-      <tfoot><tr><td>Totale anno</td><td class="n">{{ tot_importi|euro }}</td><td class="n">{{ tot_costi|euro }}</td><td class="n">{{ differenza|euro }}</td><td></td></tr></tfoot>
+      <tfoot><tr><td>Totale anno</td><td class="n">{{ tot_importi|euro }}</td><td></td><td class="n">{{ tot_costi|euro }}</td><td></td><td class="n">{{ differenza|euro }}</td><td></td></tr></tfoot>
     </table>
   </div>
 </section>
