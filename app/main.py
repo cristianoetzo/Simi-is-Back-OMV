@@ -477,7 +477,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             request.session.clear()
             request.session["uid"] = u.id
             request.session["csrf"] = nuovo_token_csrf()
-            return vai("/dashboard" if u.is_admin else "/mesi")
+            return vai("/dashboard")
         if u is None:
             verifica_finta(password)
         lim.registra_fallimento(chiave)
@@ -493,8 +493,10 @@ def create_app(db_url: str | None = None, secret: str | None = None,
     # ------------------------------------------------------------- dashboard
     @app.get("/dashboard")
     def dashboard(request: Request, anno: int | None = None,
-                  u=Depends(solo_admin), db=Depends(get_db)):
-        """Panoramica annuale di importi calcolati e costi caricati."""
+                  u=Depends(utente_corrente), db=Depends(get_db)):
+        """Dashboard: caricamento export per tutti e riepiloghi economici per gli amministratori."""
+        if not u.is_admin:
+            return render(request, "dashboard.html", u)
         mesi_archivio = db.scalars(select(Mese).order_by(Mese.anno, Mese.mese)).all()
         costi_archivio = db.scalars(select(CostoMese).order_by(
             CostoMese.anno, CostoMese.mese)).all()
@@ -616,22 +618,22 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         contenuto = file.file.read(limite + 1)
         if not contenuto:
             flash(request, "Seleziona un file da caricare.", "errore")
-            return vai("/mesi")
+            return vai("/dashboard")
         if len(contenuto) > limite:
             flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
-            return vai("/mesi")
+            return vai("/dashboard")
         try:
             ris = importa_file(db, u, contenuto, file.filename or "file",
                                bool(sostituisci), periodo)
         except calcolo.ErroreFile as ex:
             flash(request, str(ex), "errore")
-            return vai("/mesi")
+            return vai("/dashboard")
         mesi, saltati = ris["mesi"], ris["saltati"]
         if not mesi:
             flash(request, f"Nessun mese caricato: {_elenco_mesi(saltati)} "
                   f"{'è già presente' if len(saltati) == 1 else 'sono già presenti'}. "
                   "Spunta «Sostituisci» per ricaricarli.", "errore")
-            return vai("/mesi")
+            return vai("/dashboard")
         msg = (f"Caricato {_elenco_mesi([(m.anno, m.mese) for m in mesi])}: "
                f"{ris['righe']} righe.")
         if ris["escluse"]:
