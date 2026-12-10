@@ -11,7 +11,7 @@
 <body>
 {% if utente %}
 <aside class="sidebar">
-  <a class="sidebar-brand" href="{{ '/dashboard' if utente.is_admin else '/mesi' }}">
+  <a class="sidebar-brand" href="/dashboard">
     {% if logo_aziendale %}
       <img src="/logo-aziendale" alt="Logo aziendale">
     {% else %}
@@ -22,8 +22,8 @@
 
   <div class="sidebar-sezione">AREA DI LAVORO</div>
   <nav class="menu-principale" aria-label="Navigazione principale">
-    {% if utente.is_admin %}
     <a href="/dashboard" class="menu-link {% if request.url.path == '/dashboard' %}attivo{% endif %}"><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    {% if utente.is_admin %}
     <a href="/report" class="menu-link {% if request.url.path.startswith('/report') %}attivo{% endif %}"><span class="menu-icona">▤</span><span>Report</span></a>
     {% endif %}
     <a href="/mesi" class="menu-link {% if request.url.path.startswith('/mesi') or request.url.path.startswith('/mese') %}attivo{% endif %}"><span class="menu-icona">▣</span><span>Mesi</span></a>
