@@ -13,6 +13,13 @@ def _migra(engine) -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE righe ADD COLUMN tipologia_attivita "
                                   "VARCHAR(100) NOT NULL DEFAULT ''"))
+    if "utenti" in insp.get_table_names():
+        colonne = {c["name"] for c in insp.get_columns("utenti")}
+        if "email" not in colonne:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE utenti ADD COLUMN email VARCHAR(254)"))
+        with engine.begin() as conn:
+            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_utenti_email ON utenti (email)"))
 
 
 def crea_session_factory(url: str, seed_zone: bool = True):
