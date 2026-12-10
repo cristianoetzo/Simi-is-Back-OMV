@@ -180,3 +180,13 @@ input:focus,select:focus { outline:3px solid rgba(40,100,220,.13); border-color:
   .kpi { padding:.85rem; }
   .kpi strong { font-size:1.25rem; }
 }
+
+
+/* Indicatore versione applicazione */
+.sidebar-versione {
+  margin-top:auto; padding:12px 10px 10px; color:#8194b2;
+  border-top:1px solid rgba(255,255,255,.08); font-size:.72rem;
+  letter-spacing:.02em;
+}
+.sidebar-versione strong { color:#c6d5eb; font-weight:700; }
+.sidebar-utente { margin-top:0; }
