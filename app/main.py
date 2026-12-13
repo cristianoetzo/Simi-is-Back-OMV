@@ -1198,7 +1198,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                         v["ha_costo"] = True
             mensili.append(dict(nome=MESI_IT[n], importi=round(imp, 2),
                 costi=round(costo, 2), differenza=round(imp-costo, 2),
-                copertura="Completa" if m and cm else "Solo importi" if m else "Solo costi"))
+                copertura="Completa" if m and cm else "Solo importi" if m else "Solo costi non SIMI"))
             if m and not cm:
                 anomalia("PDF costi mancante", periodo, dettaglio="Manca il PDF dei costi.",
                          url=f"/mesi/{m.id}")
