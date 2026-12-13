@@ -70,9 +70,10 @@
   </div>
   <p class="nota">L'importo calcolato comprende {{ mesi_importi }} mesi; i costi PDF comprendono {{ mesi_costi }} mesi effettivamente caricati.
     Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
-    meno costo PDF. Solo importo: dipendente assente dai PDF. Solo costo: dipendente assente dai riepiloghi attività.</p>
+    meno costo dei soli dipendenti presenti anche nella lista SIMI. I dipendenti non SIMI sono elencati separatamente e non incidono sui totali.</p>
   {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
 </section>
+
 {% if utente.is_admin and confronto and confronto.non_simi %}
 <section class="scheda" id="dipendenti-non-simi">
   <h2>Dipendenti non SIMI</h2>
@@ -84,8 +85,6 @@
     {% endfor %}</tbody>
   </table></div>
 </section>
-{% endif %}
-
 {% endif %}
 
 <section class="scheda" id="ore-mese">
