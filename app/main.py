@@ -879,6 +879,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                        db=Depends(get_db)):
         d = _anno(db, anno, u.is_admin)
         confronto = None
+        costi_anno = []
         if u.is_admin:
             costi_anno = db.scalars(select(CostoMese).where(
                 CostoMese.anno == anno).order_by(CostoMese.mese)).all()
@@ -1083,6 +1084,9 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             costo_totale = round(sum(p["costo"] for p in tutti_periodi), 2)
             importo_totale = float(complessivo.get("Importo totale", 0) or 0)
             complessivo.update(costo_pdf=costo_totale,
+                               costo_non_simi=round(sum(
+                                   float(p.get("costo_non_simi", 0.0) or 0.0)
+                                   for p in tutti_periodi), 2),
                                differenza=round(importo_totale - costo_totale, 2))
         complessivo = pulisci(complessivo)
         gruppi = sorted(g for g, membri in _gruppi_dict(db).items() if nome in membri)
