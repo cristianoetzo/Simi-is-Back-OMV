@@ -109,5 +109,18 @@
     </table>
   </div>
 </section>
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Costi presenti nei PDF ma esclusi dal totale perché il dipendente non compare nella lista SIMI del mese.</p>
+  {% if dipendenti_non_simi %}
+  <div class="scorri"><table>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>{% for r in dipendenti_non_simi %}
+      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ dipendenti_non_simi|sum(attribute='costo')|euro }}</td></tr></tfoot>
+  </table></div>
+  {% else %}<p>Nessun dipendente non SIMI per l'anno selezionato.</p>{% endif %}
+</section>
 {% endif %}
 {% endblock %}
