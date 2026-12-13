@@ -121,6 +121,11 @@ def _carica_mese(db, m: Mese):
     riep, det = calcolo.calcola_mese(m, righe, scelte, zone_mod.mappa_zone(db))
     return riep, det, scelte
 
+def _nomi_simi(db, m: Mese) -> list[str]:
+    """Nomi presenti nell'export SIMI, anche se le righe non generano ore calcolate."""
+    return db.scalars(select(Riga.collaboratore).where(
+        Riga.mese_id == m.id).distinct()).all()
+
 
 def _gruppi_dict(db) -> dict:
     return {g.nome: {x.collaboratore for x in g.membri}
@@ -560,7 +565,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     dettaglio="È presente il riepilogo, ma non il PDF dei costi.",
                     url=f"/mesi/{m.id}"))
             else:
-                confronto_mese = _confronto_costi(riep.to_dict("records"), cm.voci)
+                confronto_mese = _confronto_costi(riep.to_dict("records"), cm.voci, _nomi_simi(db, m))
                 for voce in confronto_mese["righe"]:
                     if voce["stato"] != "OK":
                         anomalie.append(dict(tipo=voce["stato"],
@@ -578,7 +583,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             mese_simi = mesi_per_numero.get(cm.mese)
             if mese_simi is not None:
                 riep_simi, _, _ = _carica_mese(db, mese_simi)
-                confronto_simi = _confronto_costi(riep_simi.to_dict("records"), cm.voci)
+                confronto_simi = _confronto_costi(riep_simi.to_dict("records"), cm.voci, _nomi_simi(db, mese_simi))
             else:
                 confronto_simi = _confronto_costi([], cm.voci)
             dati[cm.mese]["costi"] = confronto_simi["tot_costo"]
@@ -616,7 +621,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     if mese_precedente is not None:
                         riep_prec, _, _ = _carica_mese(db, mese_precedente)
                         costi_precedenti = _confronto_costi(
-                            riep_prec.to_dict("records"), costo_precedente.voci)["tot_costo"]
+                            riep_prec.to_dict("records"), costo_precedente.voci,
+                            _nomi_simi(db, mese_precedente))["tot_costo"]
                     else:
                         costi_precedenti = 0.0
                 else:
@@ -733,7 +739,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         if u.is_admin:
             costo_mese = db.scalar(select(CostoMese).where(
                 CostoMese.anno == m.anno, CostoMese.mese == m.mese))
-            confronto = (_confronto_costi(riep.to_dict("records"), costo_mese.voci)
+            confronto = (_confronto_costi(riep.to_dict("records"), costo_mese.voci, _nomi_simi(db, m))
                          if costo_mese else None)
         tot = calcolo.totali(riep)
         manuali = {(s.collaboratore, s.data, s.citta) for s in scelte}
@@ -891,7 +897,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     Mese.anno == anno, Mese.mese == cm.mese))
                 if mese_simi is not None:
                     riep_mese, _, _ = _carica_mese(db, mese_simi)
-                    confronto_mese = _confronto_costi(riep_mese.to_dict("records"), cm.voci)
+                    confronto_mese = _confronto_costi(riep_mese.to_dict("records"), cm.voci, _nomi_simi(db, mese_simi))
                 else:
                     confronto_mese = _confronto_costi([], cm.voci)
                 for voce in confronto_mese["righe"]:
@@ -1109,7 +1115,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             corpo, headers={"Content-Disposition": f'attachment; filename="Riepilogo_{sicuro}.xlsx"'},
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
-    def _confronto_costi(riep, voci):
+    def _confronto_costi(riep, voci, nomi_simi=None):
         """Confronta i costi PDF con la lista SIMI; gli assenti SIMI sono separati ed esclusi dai totali."""
         calcolati = {}
         for r in riep:
@@ -1118,6 +1124,11 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             if chiave:
                 voce = calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
                 voce["importo"] += float(r.get("Importo totale", 0) or 0)
+        for nome_simi in (nomi_simi or []):
+            nome = str(nome_simi).strip()
+            chiave = calcolo.norm_comune(nome)
+            if chiave:
+                calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
         costi = {}
         for v in voci:
             nome = str(v.nome).strip()
@@ -1181,7 +1192,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                         v["importo"] += float(r.get("Importo totale", 0) or 0)
                         v["ha_importo"] = True
             if cm:
-                confronto_periodo = _confronto_costi(records if m else [], cm.voci)
+                confronto_periodo = _confronto_costi(records if m else [], cm.voci, _nomi_simi(db, m) if m else [])
                 costo = confronto_periodo["tot_costo"]
                 for voce in confronto_periodo["non_simi"]:
                     dipendenti_non_simi.append(dict(
@@ -1206,7 +1217,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 anomalia("Riepilogo ore mancante", periodo, dettaglio="Manca il riepilogo ore.",
                          url=f"/costi/{cm.id}")
             elif m and cm:
-                for r in _confronto_costi(records, cm.voci)["righe"]:
+                for r in _confronto_costi(records, cm.voci, _nomi_simi(db, m))["righe"]:
                     if r["stato"] != "OK":
                         anomalia(r["stato"], periodo, r["nome"],
                             "Dipendente presente solo in uno dei due archivi.", f"/mesi/{m.id}")
@@ -1221,7 +1232,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 trasferte=round(v["trasferte"], 2), importo=imp, costo=cos,
                 differenza=round(imp-cos, 2),
                 stato="OK" if v["ha_importo"] and v["ha_costo"] else
-                      "Solo importo" if v["ha_importo"] else "Solo costo"))
+                      "Solo importo" if v["ha_importo"] else "SIMI senza importi" if v["ha_costo"] else "Solo costo"))
         dipendenti.sort(key=lambda x: x["nome"].casefold())
         dipendenti_non_simi.sort(key=lambda x: (x["periodo"], x["nome"].casefold()))
         ti, tc = round(sum(x["importi"] for x in mensili), 2), round(sum(x["costi"] for x in mensili), 2)
@@ -1393,7 +1404,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 Mese.anno == c.anno, Mese.mese == c.mese))
             if mese_simi is not None:
                 riep_simi, _, _ = _carica_mese(db, mese_simi)
-                confronto_simi = _confronto_costi(riep_simi.to_dict("records"), c.voci)
+                confronto_simi = _confronto_costi(riep_simi.to_dict("records"), c.voci, _nomi_simi(db, mese_simi))
                 totale_simi = confronto_simi["tot_costo"]
             else:
                 totale_simi = 0.0
@@ -1447,7 +1458,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         m = db.scalar(select(Mese).where(Mese.anno == c.anno, Mese.mese == c.mese))
         riep = _carica_mese(db, m)[0] if m else []
         confronto = _confronto_costi(riep.to_dict("records") if hasattr(riep, "to_dict") else [],
-                                     c.voci)
+                                     c.voci, _nomi_simi(db, m) if m else [])
         chiavi_non_simi = {calcolo.norm_comune(x["nome"]) for x in confronto["non_simi"]}
         voci_non_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) in chiavi_non_simi]
         voci_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) not in chiavi_non_simi]
