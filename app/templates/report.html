@@ -65,6 +65,20 @@
   {% else %}<p>Nessun dipendente rilevato.</p>{% endif %}
 </section>
 
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Dipendenti presenti nei PDF dei costi ma assenti dalla lista SIMI del relativo mese. I loro costi sono esclusi dai totali, dal confronto e dalla differenza complessiva.</p>
+  {% if dati.dipendenti_non_simi %}
+  <div class="scorri"><table>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>{% for r in dati.dipendenti_non_simi %}
+      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ dati.dipendenti_non_simi|sum(attribute='costo')|euro }}</td></tr></tfoot>
+  </table></div>
+  {% else %}<p>Nessun dipendente non SIMI nel periodo selezionato.</p>{% endif %}
+</section>
+
 <section class="scheda">
   <h2>Centro notifiche e anomalie</h2>
   {% if dati.anomalie %}
