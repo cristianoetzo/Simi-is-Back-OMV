@@ -68,6 +68,19 @@
 </section>
 {% endif %}
 
+{% if utente.is_admin and confronto and confronto.non_simi %}
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Presenti nel PDF dei costi ma assenti dal riepilogo SIMI del mese. I relativi costi non vengono conteggiati.</p>
+  <div class="scorri"><table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>{% for r in confronto.non_simi %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
 <section class="scheda" id="riepilogo">
   <h2>Riepilogo</h2>
   {% if riep %}
