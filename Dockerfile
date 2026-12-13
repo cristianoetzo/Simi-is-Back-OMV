@@ -15,6 +15,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
+# Validate Python syntax and parse all Jinja templates during the image build.
+RUN python -c 'import ast; from pathlib import Path; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in Path("app").rglob("*.py")]; from jinja2 import Environment, FileSystemLoader; env=Environment(loader=FileSystemLoader("app/templates")); [env.get_template(p.name) for p in Path("app/templates").glob("*.html")]; print("Python and Jinja syntax OK")'
+
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app_predefinita", "--factory", "--host", "0.0.0.0", "--port", "8000"]
