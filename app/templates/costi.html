@@ -24,7 +24,7 @@
   <div class="scorri">
   <table>
     <thead><tr>
-      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti</th><th class="n">Totale G TOTALI GENERALI (€)</th><th>Caricato</th>
+      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti PDF</th><th class="n">Totale PDF (€)</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Non SIMI escluso (€)</th><th>Caricato</th>
     </tr></thead>
     <tbody>
     {% for r in mesi %}
@@ -32,7 +32,9 @@
         <td><a href="/costi/{{ r.c.id }}">{{ r.c.mese|nome_mese }} {{ r.c.anno }}</a></td>
         <td>{{ r.c.ditta }}</td>
         <td class="n">{{ r.n }}</td>
-        <td class="n"><strong>{{ r.totale|euro }}</strong></td>
+        <td class="n">{{ r.totale|euro }}</td>
+        <td class="n"><strong>{{ r.totale_simi|euro }}</strong></td>
+        <td class="n">{{ r.totale_non_simi|euro }}</td>
         <td>{{ r.c.caricato_il|data_ora }} · {{ r.c.caricato_da }}</td>
       </tr>
     {% endfor %}
