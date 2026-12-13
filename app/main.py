@@ -1107,7 +1107,6 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     n_solo_costo=len(non_simi))
 
     def _dati_report(db, anno: int, mese: int | None = None) -> dict:
-    def _dati_report(db, anno: int, mese: int | None = None) -> dict:
         mesi_db = db.scalars(select(Mese).where(Mese.anno == anno).order_by(Mese.mese)).all()
         costi_db = db.scalars(select(CostoMese).where(CostoMese.anno == anno)
                               .order_by(CostoMese.mese)).all()
