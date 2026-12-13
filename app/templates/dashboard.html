@@ -50,7 +50,7 @@
     <small>{{ mesi_importi }} mesi con attività</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Costi</span>
+    <span class="kpi-etichetta">Costi SIMI conteggiati</span>
     <strong>{{ tot_costi|euro }} €</strong>
     <small>{{ mesi_costi }} mesi con costi caricati</small>
   </article>
@@ -71,7 +71,7 @@
     <h2>Andamento mensile · {{ anno }}</h2>
     <div class="dashboard-legenda">
       <span><i class="legenda-importi"></i> Importi calcolati</span>
-      <span><i class="legenda-costi"></i> Costi</span>
+      <span><i class="legenda-costi"></i> Costi SIMI conteggiati</span>
     </div>
   </div>
   <div class="dashboard-grafico">
@@ -91,7 +91,7 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
       <tbody>
       {% for m in mesi %}
         <tr>
