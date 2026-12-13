@@ -93,7 +93,7 @@
   </div>
   {% if utente.is_admin %}
   <p class="nota">Mesi con attività: {{ a.mesi_importi }} · PDF costi caricati: {{ a.mesi_costi }} · Mesi con dipendente presente in entrambi: {{ a.mesi_confrontati }}.
-  Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Non SIMI · escluso» indica un costo presente nel PDF ma senza attività SIMI, quindi escluso dal totale; «PDF non caricato» segnala l'assenza del tabulato.</p>
+  Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Non SIMI · escluso» indica un costo presente nel PDF ma senza attività SIMI, quindi escluso dal totale; «PDF non caricato» segnala l'assenza del tabulato. I relativi importi esclusi sono mostrati separatamente.</p>
   {% endif %}
 </section>
 {% endfor %}
