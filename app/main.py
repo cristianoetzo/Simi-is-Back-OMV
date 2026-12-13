@@ -889,7 +889,11 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         if u.is_admin:
             costi_anno = db.scalars(select(CostoMese).where(
                 CostoMese.anno == anno).order_by(CostoMese.mese)).all()
-            confronto = _confronto_costi(d["riep"].to_dict("records"), [])
+            nomi_simi_anno = []
+            for mese_archivio in db.scalars(select(Mese).where(Mese.anno == anno)).all():
+                nomi_simi_anno.extend(_nomi_simi(db, mese_archivio))
+            confronto = _confronto_costi(
+                d["riep"].to_dict("records"), [], nomi_simi_anno)
             costi_ammessi = {}
             dipendenti_non_simi_anno = []
             for cm in costi_anno:
@@ -985,7 +989,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
             if not r.empty:
                 per_anno.setdefault(m.anno, {})[m.mese] = {
-                    "mese": m, "riep": r, "attivita": True, "costo": 0.0, "costo_non_simi": 0.0,
+                    "mese": m, "riep": r, "attivita": True, "simi_presente": True,
+                    "costo": 0.0, "costo_non_simi": 0.0,
                     "pdf_presente": False, "dipendente_nel_pdf": False}
                 tutti_riepiloghi.append(r)
 
@@ -993,7 +998,12 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             for c in db.scalars(select(CostoMese).order_by(CostoMese.anno, CostoMese.mese)):
                 periodo = per_anno.setdefault(c.anno, {}).get(c.mese)
                 if periodo is None:
-                    periodo = {"mese": None, "riep": None, "attivita": False,
+                    mese_simi = db.scalar(select(Mese).where(
+                        Mese.anno == c.anno, Mese.mese == c.mese))
+                    simi_presente = bool(mese_simi and chiave_nome in {
+                        calcolo.norm_comune(x) for x in _nomi_simi(db, mese_simi)})
+                    periodo = {"mese": mese_simi, "riep": None, "attivita": False,
+                               "simi_presente": simi_presente,
                                "costo": 0.0, "costo_non_simi": 0.0, "pdf_presente": False,
                                "dipendente_nel_pdf": False}
                     per_anno[c.anno][c.mese] = periodo
@@ -1002,7 +1012,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                              if calcolo.norm_comune(v.nome) == chiave_nome), None)
                 if voce is not None:
                     costo_voce = float(voce.totale_cent) / 100
-                    if periodo["attivita"]:
+                    if periodo.get("simi_presente", periodo["attivita"]):
                         periodo["costo"] = costo_voce
                         periodo["dipendente_nel_pdf"] = True
                     else:
@@ -1056,13 +1066,14 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     costo_anno += costo
                     if p["pdf_presente"]:
                         mesi_costi += 1
-                    if attivita and p["dipendente_nel_pdf"]:
+                    simi_presente = p.get("simi_presente", attivita)
+                    if simi_presente and p["dipendente_nel_pdf"]:
                         mesi_confrontati += 1
                     if not p["pdf_presente"]:
                         stato = "PDF non caricato"
-                    elif attivita and p["dipendente_nel_pdf"]:
+                    elif simi_presente and p["dipendente_nel_pdf"]:
                         stato = "OK"
-                    elif attivita:
+                    elif simi_presente:
                         stato = "Solo importo"
                     elif p.get("costo_non_simi", 0) > 0:
                         stato = "Non SIMI · escluso"
