@@ -1239,7 +1239,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         ws.title = "Sintesi"
         ws.append(["Report Simi-is-Back", dati["titolo"]])
         ws.append(["Importi calcolati (€)", dati["tot_importi"]])
-        ws.append(["Costi (€)", dati["tot_costi"]])
+        ws.append(["Costi SIMI conteggiati (€)", dati["tot_costi"]])
         ws.append(["Differenza (€)", dati["differenza"]])
         ws.append([])
         ws.append(["Mese", "Importi calcolati (€)", "Costi (€)", "Differenza (€)", "Copertura"])
