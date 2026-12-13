@@ -38,6 +38,7 @@
 </section>
 
 <section class="scheda" id="costi-dipendenti">
+  <h2>Dipendenti SIMI · costi conteggiati</h2>
   <div class="scorri">
   <table>
     <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">G TOTALI GENERALI (€)</th></tr></thead>
@@ -53,5 +54,19 @@
     <tfoot><tr><td></td><td>Totale ({{ voci|length }} dipendenti)</td><td class="n">{{ totale|euro }}</td></tr></tfoot>
   </table>
   </div>
+</section>
+
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Questi dipendenti non compaiono nel riepilogo SIMI del mese: i loro costi sono esclusi dal confronto e dai totali.</p>
+  {% if voci_non_simi %}
+  <div class="scorri"><table>
+    <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>{% for v in voci_non_simi %}
+      <tr><td>{{ v.codice }}</td><td>{{ v.nome }}</td><td class="n">{{ (v.totale_cent / 100)|euro }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ totale_non_simi|euro }}</td></tr></tfoot>
+  </table></div>
+  {% else %}<p>Nessun dipendente non SIMI per questo mese.</p>{% endif %}
 </section>
 {% endblock %}
