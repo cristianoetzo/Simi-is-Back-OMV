@@ -1029,6 +1029,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             mesi_costi = 0
             mesi_importi = 0
             mesi_confrontati = 0
+            costo_non_simi_anno = 0.0
             for numero in sorted(periodi):
                 p = periodi[numero]
                 m, riep = p["mese"], p["riep"]
@@ -1044,6 +1045,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 record["nome"] = MESI_IT[numero]
                 if con_importi:
                     costo = round(p["costo"], 2)
+                    costo_non_simi_anno += round(p.get("costo_non_simi", 0.0), 2)
                     costo_anno += costo
                     if p["pdf_presente"]:
                         mesi_costi += 1
@@ -1070,6 +1072,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             if con_importi:
                 importo_anno = float(tot.get("Importo totale", 0) or 0)
                 tot.update(costo_pdf=round(costo_anno, 2),
+                           costo_non_simi=round(costo_non_simi_anno, 2),
                            differenza=round(importo_anno - costo_anno, 2))
             anni.append(dict(anno=anno, righe=righe, tot=pulisci(tot),
                              mesi_costi=mesi_costi, mesi_importi=mesi_importi,
@@ -1381,8 +1384,18 @@ def create_app(db_url: str | None = None, secret: str | None = None,
     def elenco_costi(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
         righe = []
         for c in db.scalars(select(CostoMese).order_by(CostoMese.anno.desc(), CostoMese.mese.desc())):
-            totale = sum(v.totale_cent for v in c.voci)
-            righe.append(dict(c=c, n=len(c.voci), totale=totale / 100))
+            totale_pdf = sum(v.totale_cent for v in c.voci) / 100
+            mese_simi = db.scalar(select(Mese).where(
+                Mese.anno == c.anno, Mese.mese == c.mese))
+            if mese_simi is not None:
+                riep_simi, _, _ = _carica_mese(db, mese_simi)
+                confronto_simi = _confronto_costi(riep_simi.to_dict("records"), c.voci)
+                totale_simi = confronto_simi["tot_costo"]
+            else:
+                totale_simi = 0.0
+            totale_non_simi = round(totale_pdf - totale_simi, 2)
+            righe.append(dict(c=c, n=len(c.voci), totale=totale_pdf,
+                              totale_simi=totale_simi, totale_non_simi=totale_non_simi))
         return render(request, "costi.html", u, mesi=righe)
 
     @app.post("/costi/carica")
