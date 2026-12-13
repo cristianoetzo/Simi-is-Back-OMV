@@ -882,9 +882,36 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         if u.is_admin:
             costi_anno = db.scalars(select(CostoMese).where(
                 CostoMese.anno == anno).order_by(CostoMese.mese)).all()
-            confronto = _confronto_costi(
-                d["riep"].to_dict("records"),
-                [v for cm in costi_anno for v in cm.voci])
+            confronto = _confronto_costi(d["riep"].to_dict("records"), [])
+            costi_ammessi = {}
+            dipendenti_non_simi_anno = []
+            for cm in costi_anno:
+                mese_simi = db.scalar(select(Mese).where(
+                    Mese.anno == anno, Mese.mese == cm.mese))
+                if mese_simi is not None:
+                    riep_mese, _, _ = _carica_mese(db, mese_simi)
+                    confronto_mese = _confronto_costi(riep_mese.to_dict("records"), cm.voci)
+                else:
+                    confronto_mese = _confronto_costi([], cm.voci)
+                for voce in confronto_mese["righe"]:
+                    if voce["stato"] == "OK":
+                        chiave = calcolo.norm_comune(voce["nome"])
+                        costi_ammessi[chiave] = costi_ammessi.get(chiave, 0.0) + voce["costo"]
+                for voce in confronto_mese["non_simi"]:
+                    dipendenti_non_simi_anno.append(dict(
+                        periodo=f"{MESI_IT[cm.mese]} {anno}",
+                        nome=voce["nome"], costo=voce["costo"]))
+            for voce in confronto["righe"]:
+                chiave = calcolo.norm_comune(voce["nome"])
+                voce["costo"] = round(costi_ammessi.get(chiave, 0.0), 2)
+                voce["differenza"] = round(voce["importo"] - voce["costo"], 2)
+                voce["stato"] = "OK" if chiave in costi_ammessi else "Solo importo"
+            confronto["tot_costo"] = round(sum(x["costo"] for x in confronto["righe"]), 2)
+            confronto["tot_importo"] = round(sum(x["importo"] for x in confronto["righe"]), 2)
+            confronto["differenza"] = round(
+                confronto["tot_importo"] - confronto["tot_costo"], 2)
+            confronto["non_simi"] = sorted(dipendenti_non_simi_anno,
+                key=lambda x: (x["periodo"], x["nome"].casefold()))
         return render(request, "anno.html", u, anno=anno, righe_mesi=d["righe_mesi"],
                       tot=d["tot"], riep=d["riep"].to_dict("records"),
                       gruppi=d["gruppi"].to_dict("records"),
@@ -951,7 +978,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
             if not r.empty:
                 per_anno.setdefault(m.anno, {})[m.mese] = {
-                    "mese": m, "riep": r, "attivita": True, "costo": 0.0,
+                    "mese": m, "riep": r, "attivita": True, "costo": 0.0, "costo_non_simi": 0.0,
                     "pdf_presente": False, "dipendente_nel_pdf": False}
                 tutti_riepiloghi.append(r)
 
@@ -960,15 +987,19 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                 periodo = per_anno.setdefault(c.anno, {}).get(c.mese)
                 if periodo is None:
                     periodo = {"mese": None, "riep": None, "attivita": False,
-                               "costo": 0.0, "pdf_presente": False,
+                               "costo": 0.0, "costo_non_simi": 0.0, "pdf_presente": False,
                                "dipendente_nel_pdf": False}
                     per_anno[c.anno][c.mese] = periodo
                 periodo["pdf_presente"] = True
                 voce = next((v for v in c.voci
                              if calcolo.norm_comune(v.nome) == chiave_nome), None)
                 if voce is not None:
-                    periodo["costo"] = float(voce.totale_cent) / 100
-                    periodo["dipendente_nel_pdf"] = True
+                    costo_voce = float(voce.totale_cent) / 100
+                    if periodo["attivita"]:
+                        periodo["costo"] = costo_voce
+                        periodo["dipendente_nel_pdf"] = True
+                    else:
+                        periodo["costo_non_simi"] = costo_voce
 
         if not nome or not per_anno:
             raise HTTPException(404, "Lavoratore non trovato.")
@@ -1024,9 +1055,12 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                         stato = "OK"
                     elif attivita:
                         stato = "Solo importo"
+                    elif p.get("costo_non_simi", 0) > 0:
+                        stato = "Non SIMI · escluso"
                     else:
-                        stato = "Solo costo"
+                        stato = "Assente da SIMI"
                     record.update(costo_pdf=costo,
+                                  costo_non_simi=round(p.get("costo_non_simi", 0.0), 2),
                                   differenza=round(float(record.get("Importo totale", 0) or 0) - costo, 2),
                                   stato_confronto=stato)
                 righe.append(pulisci(record))
