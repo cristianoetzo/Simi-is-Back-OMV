@@ -54,7 +54,7 @@
   </div>
 </aside>
 {% endif %}
-<main class="contenuto-principale {% if not utente %}contenuto-senza-menu{% endif %}">
+<main class="contenuto-principale {% if not utente %}contenuto-senza-menu{% endif %} {% if request.url.path == '/login' %}pagina-login{% endif %}">
   {% for tipo, testo in messaggi %}
     <div class="msg {{ tipo }}" role="status">{{ testo }}</div>
   {% endfor %}
