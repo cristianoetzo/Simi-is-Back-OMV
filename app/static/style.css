@@ -200,3 +200,52 @@ input:focus,select:focus { outline:3px solid rgba(40,100,220,.13); border-color:
   max-height:327px;
   margin:0 auto;
 }
+
+
+/* Pagina di accesso: dimensioni stabili e centratura su ogni schermo. */
+.pagina-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px);
+}
+.pagina-login > .login-card {
+  width: min(100%, 440px);
+  max-width: 440px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 36px);
+}
+.login-card h1 {
+  margin: 0 0 24px;
+  font-size: clamp(1.65rem, 4vw, 2rem);
+  line-height: 1.2;
+}
+.login-card form,
+.login-card label {
+  width: 100%;
+}
+.login-card input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+}
+.login-card button {
+  width: 100%;
+  min-height: 46px;
+}
+.login-card p {
+  margin: 20px 0 0;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .pagina-login {
+    padding: 16px;
+  }
+  .pagina-login > .login-card {
+    padding: 22px 18px;
+  }
+}
