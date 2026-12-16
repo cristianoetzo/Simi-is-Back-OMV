@@ -93,6 +93,8 @@ def dati(tmp_path_factory):
 def _normalizza(html: str) -> str:
     html = re.sub(r'name="csrf" value="[^"]+"', 'name="csrf" value="X"', html)
     html = re.sub(r'content="[A-Za-z0-9_-]{30,}"', 'content="X"', html)
+    # Il numero di versione cambia a ogni rilascio: non fa parte della fotografia.
+    html = re.sub(r"Versione <strong>[^<]+</strong>", "Versione <strong>X</strong>", html)
     return html
 
 
