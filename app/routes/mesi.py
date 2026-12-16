@@ -7,7 +7,8 @@ from sqlalchemy import delete, select
 
 from .. import calcolo, config, zone as zone_mod
 from ..models import CostoMese, Mese, Riga, SceltaTrasferta
-from ..servizi import (aggregati, calcola_mese, confronto_costi, descrivi_periodi,
+from ..confronto import confronto_costi
+from ..servizi import (aggregati, calcola_mese, descrivi_periodi,
     formazione_esclusa, mese_o_404, nomi_simi, tariffe_da_form, importa_file)
 from ..web import (MESI_IT, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
     vai)

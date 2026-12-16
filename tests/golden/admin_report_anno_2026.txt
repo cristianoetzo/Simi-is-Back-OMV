@@ -80,7 +80,7 @@
   <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>2.314,37 €</strong></article>
   <article class="kpi"><span class="kpi-etichetta">Costi</span><strong>0,00 €</strong></article>
   <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>2.314,37 €</strong></article>
-  <article class="kpi kpi-negativa"><span class="kpi-etichetta">Anomalie rilevate</span><strong>7</strong></article>
+  <article class="kpi kpi-negativa"><span class="kpi-etichetta">Anomalie rilevate</span><strong>8</strong></article>
 </section>
 
 <section class="scheda">
@@ -105,6 +105,8 @@
       <tr><td>Ottobre</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td>Completa</td></tr>
     
       <tr><td>Novembre</td><td class="n">405,00</td><td class="n">0,00</td><td class="n">405,00</td><td>Solo importi</td></tr>
+    
+      <tr><td>Dicembre</td><td class="n">0,00</td><td class="n">0,00</td><td class="n">0,00</td><td>Solo costi non SIMI</td></tr>
     </tbody>
     <tfoot><tr><td>Totale</td><td class="n">2.314,37</td><td class="n">0,00</td><td class="n">2.314,37</td><td></td></tr></tfoot>
   </table></div>
@@ -136,6 +138,8 @@
   <div class="scorri"><table>
     <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
     <tbody>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+    
       <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
     
       <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
@@ -146,7 +150,7 @@
     
       <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
     </tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">5.104,10</td></tr></tfoot>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">6.304,10</td></tr></tfoot>
   </table></div>
   
 </section>
@@ -169,7 +173,9 @@
     
       <tr><td><strong>Solo importo</strong></td><td>Ottobre 2026</td><td>Paolo Neri</td><td>Dipendente presente solo in uno dei due archivi.</td><td><a href="/mesi/2">Apri</a></td></tr>
     
-      <tr><td><strong>PDF costi mancante</strong></td><td>Novembre 2026</td><td>—</td><td>Manca il PDF dei costi.</td><td><a href="/mesi/3">Apri</a></td></tr>
+      <tr><td><strong>PDF costi mancante</strong></td><td>Novembre 2026</td><td>—</td><td>È presente il riepilogo, ma non il PDF dei costi.</td><td><a href="/mesi/3">Apri</a></td></tr>
+    
+      <tr><td><strong>Riepilogo ore mancante</strong></td><td>Dicembre 2026</td><td>—</td><td>È presente il PDF dei costi, ma non il riepilogo mensile.</td><td><a href="/costi/3">Apri</a></td></tr>
     </tbody>
   </table></div>
   

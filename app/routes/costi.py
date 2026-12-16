@@ -7,8 +7,8 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from .. import calcolo, config, costi as costi_mod
-from ..models import CostoDipendente, CostoMese, Mese
-from ..servizi import calcola_mese, confronto_costi, nomi_simi
+from ..models import CostoDipendente, CostoMese
+from ..confronto import Archivio
 from ..web import MESI_IT, euro, controlla_csrf, flash, get_db, render, solo_admin, vai
 
 router = APIRouter()
@@ -24,20 +24,14 @@ def _costo_o_404(db, cid: int) -> CostoMese:
 
 @router.get("/costi")
 def elenco_costi(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
+    archivio = Archivio(db)
     righe = []
-    for c in db.scalars(select(CostoMese).order_by(CostoMese.anno.desc(), CostoMese.mese.desc())):
+    for c in reversed(archivio.costi()):
         totale_pdf = sum(v.totale_cent for v in c.voci) / 100
-        mese_simi = db.scalar(select(Mese).where(
-            Mese.anno == c.anno, Mese.mese == c.mese))
-        if mese_simi is not None:
-            riep_simi, _, _ = calcola_mese(db, mese_simi)
-            confronto_simi = confronto_costi(riep_simi.to_dict("records"), c.voci, nomi_simi(db, mese_simi))
-            totale_simi = confronto_simi["tot_costo"]
-        else:
-            totale_simi = 0.0
-        totale_non_simi = round(totale_pdf - totale_simi, 2)
-        righe.append(dict(c=c, n=len(c.voci), totale=totale_pdf,
-                          totale_simi=totale_simi, totale_non_simi=totale_non_simi))
+        totale_simi = (archivio.confronto(c.anno, c.mese)["tot_costo"]
+                       if archivio.mese(c.anno, c.mese) is not None else 0.0)
+        righe.append(dict(c=c, n=len(c.voci), totale=totale_pdf, totale_simi=totale_simi,
+                          totale_non_simi=round(totale_pdf - totale_simi, 2)))
     return render(request, "costi.html", u, mesi=righe)
 
 @router.post("/costi/carica")
@@ -82,10 +76,8 @@ def carica_costi(request: Request, file: UploadFile = File(...), csrf: str = For
 @router.get("/costi/{cid}")
 def dettaglio_costi(cid: int, request: Request, u=Depends(solo_admin), db=Depends(get_db)):
     c = _costo_o_404(db, cid)
-    m = db.scalar(select(Mese).where(Mese.anno == c.anno, Mese.mese == c.mese))
-    riep = calcola_mese(db, m)[0] if m else []
-    confronto = confronto_costi(riep.to_dict("records") if hasattr(riep, "to_dict") else [],
-                                 c.voci, nomi_simi(db, m) if m else [])
+    archivio = Archivio(db)
+    confronto = archivio.confronto(c.anno, c.mese)
     chiavi_non_simi = {calcolo.norm_comune(x["nome"]) for x in confronto["non_simi"]}
     voci_non_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) in chiavi_non_simi]
     voci_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) not in chiavi_non_simi]

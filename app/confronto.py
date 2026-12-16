@@ -1,0 +1,153 @@
+"""Confronto tra costi dei tabulati PDF e importi calcolati dagli export SIMI.
+
+Un solo punto per dashboard, report, riepilogo annuale, costi e dettaglio mese.
+`Archivio` carica mesi e costi una volta e memorizza riepiloghi e confronti per la
+durata di una richiesta, così lo stesso mese non viene ricalcolato più volte.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import pandas as pd
+from sqlalchemy import select
+
+from . import calcolo
+from .models import CostoMese, Mese
+from .web import MESI_IT, euro
+
+
+def confronto_costi(riep, voci, nomi_simi=None):
+    """Confronta i costi PDF con la lista SIMI; gli assenti SIMI sono separati ed esclusi dai totali."""
+    calcolati = {}
+    for r in riep:
+        nome = str(r.get("Collaboratore", "")).strip()
+        chiave = calcolo.norm_comune(nome)
+        if chiave:
+            voce = calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
+            voce["importo"] += float(r.get("Importo totale", 0) or 0)
+    for nome_simi in (nomi_simi or []):
+        nome = str(nome_simi).strip()
+        chiave = calcolo.norm_comune(nome)
+        if chiave:
+            calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
+    costi = {}
+    for v in voci:
+        nome = str(v.nome).strip()
+        chiave = calcolo.norm_comune(nome)
+        if chiave:
+            voce = costi.setdefault(chiave, {"nome": nome, "costo": 0.0})
+            voce["costo"] += float(v.totale_cent) / 100
+    righe = []
+    for chiave, a in calcolati.items():
+        c = costi.get(chiave)
+        importo = round(a["importo"], 2)
+        costo = round(c["costo"], 2) if c else 0.0
+        righe.append(dict(nome=a["nome"], importo=importo, costo=costo,
+                          differenza=round(importo - costo, 2),
+                          stato="OK" if c else "Solo importo"))
+    non_simi = [
+        dict(nome=c["nome"], costo=round(c["costo"], 2))
+        for chiave, c in costi.items() if chiave not in calcolati
+    ]
+    righe.sort(key=lambda x: x["nome"].casefold())
+    non_simi.sort(key=lambda x: x["nome"].casefold())
+    tot_importo = round(sum(x["importo"] for x in righe), 2)
+    tot_costo = round(sum(x["costo"] for x in righe), 2)
+    return dict(righe=righe, non_simi=non_simi,
+                tot_importo=tot_importo, tot_costo=tot_costo,
+                differenza=round(tot_importo - tot_costo, 2),
+                n_solo_importo=sum(x["stato"] == "Solo importo" for x in righe),
+                n_solo_costo=len(non_simi))
+
+
+@dataclass
+class Archivio:
+    db: object
+    _mesi: dict = field(default=None, init=False, repr=False)
+    _costi: dict = field(default=None, init=False, repr=False)
+    _riepiloghi: dict = field(default_factory=dict, init=False, repr=False)
+    _nomi: dict = field(default_factory=dict, init=False, repr=False)
+    _confronti: dict = field(default_factory=dict, init=False, repr=False)
+
+    # ------------------------------------------------------------ caricamento
+    def _carica(self) -> None:
+        if self._mesi is None:
+            self._mesi = {(m.anno, m.mese): m for m in self.db.scalars(select(Mese))}
+            self._costi = {(c.anno, c.mese): c for c in self.db.scalars(select(CostoMese))}
+
+    def mesi(self, anno: int | None = None) -> list[Mese]:
+        self._carica()
+        return [self._mesi[k] for k in sorted(self._mesi) if anno is None or k[0] == anno]
+
+    def costi(self, anno: int | None = None) -> list[CostoMese]:
+        self._carica()
+        return [self._costi[k] for k in sorted(self._costi) if anno is None or k[0] == anno]
+
+    def mese(self, anno: int, n: int) -> Mese | None:
+        self._carica()
+        return self._mesi.get((anno, n))
+
+    def costo(self, anno: int, n: int) -> CostoMese | None:
+        self._carica()
+        return self._costi.get((anno, n))
+
+    def periodi(self, anno: int, mese: int | None = None) -> list[int]:
+        """Numeri dei mesi dell'anno con un export SIMI o un PDF costi."""
+        self._carica()
+        numeri = {k[1] for k in (*self._mesi, *self._costi) if k[0] == anno}
+        return sorted(n for n in numeri if mese is None or n == mese)
+
+    # --------------------------------------------------------------- calcoli
+    def riepilogo(self, m: Mese) -> pd.DataFrame:
+        if m.id not in self._riepiloghi:
+            from .servizi import calcola_mese
+            self._riepiloghi[m.id] = calcola_mese(self.db, m)[0]
+        return self._riepiloghi[m.id]
+
+    def nomi_simi(self, m: Mese) -> list[str]:
+        if m.id not in self._nomi:
+            from .servizi import nomi_simi
+            self._nomi[m.id] = nomi_simi(self.db, m)
+        return self._nomi[m.id]
+
+    def confronto(self, anno: int, n: int) -> dict | None:
+        """Confronto del periodo, o None se manca il PDF dei costi."""
+        cm = self.costo(anno, n)
+        if cm is None:
+            return None
+        if (anno, n) not in self._confronti:
+            m = self.mese(anno, n)
+            if m is None:
+                self._confronti[(anno, n)] = confronto_costi([], cm.voci)
+            else:
+                self._confronti[(anno, n)] = confronto_costi(
+                    self.riepilogo(m).to_dict("records"), cm.voci, self.nomi_simi(m))
+        return self._confronti[(anno, n)]
+
+    def anomalie(self, anno: int, n: int) -> list[dict]:
+        """Archivi mancanti e differenze per dipendente nel periodo."""
+        m, cm = self.mese(anno, n), self.costo(anno, n)
+        periodo = f"{MESI_IT[n]} {anno}"
+
+        def voce(tipo, dettaglio, url, dipendente=""):
+            return dict(tipo=tipo, periodo=periodo, dipendente=dipendente,
+                        dettaglio=dettaglio, url=url)
+
+        if m is not None and cm is None:
+            return [voce("PDF costi mancante",
+                         "È presente il riepilogo, ma non il PDF dei costi.", f"/mesi/{m.id}")]
+        if cm is not None and m is None:
+            return [voce("Riepilogo ore mancante",
+                         "È presente il PDF dei costi, ma non il riepilogo mensile.",
+                         f"/costi/{cm.id}")]
+        if m is None:
+            return []
+        out = []
+        for r in self.confronto(anno, n)["righe"]:
+            if r["stato"] != "OK":
+                out.append(voce(r["stato"], "Dipendente presente solo in uno dei due archivi.",
+                                f"/mesi/{m.id}", r["nome"]))
+            elif abs(r["differenza"]) > 0.01:
+                out.append(voce("Differenza importi", f"Scostamento: € {euro(r['differenza'])}.",
+                                f"/mesi/{m.id}", r["nome"]))
+        return out

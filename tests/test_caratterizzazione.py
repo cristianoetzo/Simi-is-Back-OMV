@@ -42,6 +42,7 @@ COSTI = {
     9: [("001", "ROSSI MARIO", 152_345), ("002", "BIANCHI ANNA", 98_010),
         ("009", "SECCHI GIOVANNI", 50_000)],
     10: [("001", "Rossi Mario", 140_000), ("003", "Neri Paolo", 70_055)],
+    12: [("001", "Rossi Mario", 120_000)],          # PDF senza export SIMI
 }
 
 

@@ -5,8 +5,9 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from .. import calcolo, zone as zone_mod
-from ..models import CostoMese, Mese, Riga, SceltaTrasferta
-from ..servizi import calcola_mese, confronto_costi, gruppi_dict, nomi_simi
+from ..models import Mese, Riga, SceltaTrasferta
+from ..confronto import Archivio, confronto_costi
+from ..servizi import gruppi_dict
 from ..web import MESI_IT, get_db, render, utente_corrente
 
 router = APIRouter()
@@ -49,23 +50,15 @@ def riepilogo_anno(anno: int, request: Request, u=Depends(utente_corrente),
     confronto = None
     costi_anno = []
     if u.is_admin:
-        costi_anno = db.scalars(select(CostoMese).where(
-            CostoMese.anno == anno).order_by(CostoMese.mese)).all()
-        nomi_simi_anno = []
-        for mese_archivio in db.scalars(select(Mese).where(Mese.anno == anno)).all():
-            nomi_simi_anno.extend(nomi_simi(db, mese_archivio))
-        confronto = confronto_costi(
-            d["riep"].to_dict("records"), [], nomi_simi_anno)
+        archivio = Archivio(db)
+        costi_anno = archivio.costi(anno)
+        nomi_simi_anno = [n for m in archivio.mesi(anno) for n in archivio.nomi_simi(m)]
+        confronto = confronto_costi(d["riep"].to_dict("records"), [], nomi_simi_anno)
+        # Costi annuali: somma dei soli dipendenti riconosciuti in SIMI mese per mese.
         costi_ammessi = {}
         dipendenti_non_simi_anno = []
         for cm in costi_anno:
-            mese_simi = db.scalar(select(Mese).where(
-                Mese.anno == anno, Mese.mese == cm.mese))
-            if mese_simi is not None:
-                riep_mese, _, _ = calcola_mese(db, mese_simi)
-                confronto_mese = confronto_costi(riep_mese.to_dict("records"), cm.voci, nomi_simi(db, mese_simi))
-            else:
-                confronto_mese = confronto_costi([], cm.voci)
+            confronto_mese = archivio.confronto(anno, cm.mese)
             for voce in confronto_mese["righe"]:
                 if voce["stato"] == "OK":
                     chiave = calcolo.norm_comune(voce["nome"])

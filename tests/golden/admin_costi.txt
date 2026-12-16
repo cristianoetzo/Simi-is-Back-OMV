@@ -83,6 +83,16 @@
     <tbody>
     
       <tr>
+        <td><a href="/costi/3">Dicembre 2026</a></td>
+        <td>Ditta di prova</td>
+        <td class="n">1</td>
+        <td class="n">1.200,00</td>
+        <td class="n"><strong>0,00</strong></td>
+        <td class="n">1.200,00</td>
+        <td>01/12/2026 09:30 · admin</td>
+      </tr>
+    
+      <tr>
         <td><a href="/costi/2">Ottobre 2026</a></td>
         <td>Ditta di prova</td>
         <td class="n">2</td>

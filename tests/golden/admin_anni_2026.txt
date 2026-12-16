@@ -155,7 +155,7 @@
       <td class="n">2.314,37</td><td class="n">2.314,37</td><td></td></tr></tfoot>
   </table>
   </div>
-  <p class="nota">L'importo calcolato comprende 3 mesi; i costi PDF comprendono 2 mesi effettivamente caricati.
+  <p class="nota">L'importo calcolato comprende 3 mesi; i costi PDF comprendono 3 mesi effettivamente caricati.
     Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
     meno costo dei soli dipendenti presenti anche nella lista SIMI. I dipendenti non SIMI sono elencati separatamente e non incidono sui totali.</p>
   
@@ -168,6 +168,8 @@
   <div class="scorri"><table>
     <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
     <tbody>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+    
       <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
     
       <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>

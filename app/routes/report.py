@@ -8,78 +8,51 @@ from sqlalchemy import select
 
 from .. import calcolo, config
 from ..models import CostoMese, Mese
-from ..servizi import calcola_mese, confronto_costi, nomi_simi
+from ..confronto import Archivio
 from ..web import MESI_IT, euro, get_db, render, solo_admin
 
 router = APIRouter()
 
 
 def _dati_report(db, anno: int, mese: int | None = None) -> dict:
-    mesi_db = db.scalars(select(Mese).where(Mese.anno == anno).order_by(Mese.mese)).all()
-    costi_db = db.scalars(select(CostoMese).where(CostoMese.anno == anno)
-                          .order_by(CostoMese.mese)).all()
-    if mese is not None:
-        mesi_db = [m for m in mesi_db if m.mese == mese]
-        costi_db = [c for c in costi_db if c.mese == mese]
-    mm, cc = {m.mese: m for m in mesi_db}, {c.mese: c for c in costi_db}
-    dip, mensili, anomalie = {}, [], []
-    dipendenti_non_simi = []
+    archivio = Archivio(db)
+    dip, mensili, anomalie, dipendenti_non_simi = {}, [], [], []
 
-    def anomalia(tipo, periodo, nome="", dettaglio="", url=""):
-        anomalie.append(dict(tipo=tipo, periodo=periodo, dipendente=nome,
-                             dettaglio=dettaglio, url=url))
+    def dipendente(nome):
+        return dip.setdefault(calcolo.norm_comune(nome), dict(
+            nome=nome, sede=0.0, trasferte=0.0, importo=0.0, costo=0.0,
+            ha_importo=False, ha_costo=False))
 
-    for n in sorted(set(mm) | set(cc)):
-        m, cm = mm.get(n), cc.get(n)
+    for n in archivio.periodi(anno, mese):
+        m, cm = archivio.mese(anno, n), archivio.costo(anno, n)
         periodo = f"{MESI_IT[n]} {anno}"
-        records, imp, costo = [], 0.0, 0.0
+        imp, costo = 0.0, 0.0
         if m:
-            df = calcola_mese(db, m)[0]
-            records = df.to_dict("records")
+            df = archivio.riepilogo(m)
             imp = float(calcolo.totali(df).get("totale", 0) or 0)
-            for r in records:
+            for r in df.to_dict("records"):
                 nome = str(r.get("Collaboratore", "")).strip()
-                key = calcolo.norm_comune(nome)
-                if key:
-                    v = dip.setdefault(key, dict(nome=nome, sede=0.0, trasferte=0.0,
-                        importo=0.0, costo=0.0, ha_importo=False, ha_costo=False))
+                if calcolo.norm_comune(nome):
+                    v = dipendente(nome)
                     v["sede"] += float(r.get("Importo sede", 0) or 0)
                     v["trasferte"] += float(r.get("Importo trasferta", 0) or 0)
                     v["importo"] += float(r.get("Importo totale", 0) or 0)
                     v["ha_importo"] = True
         if cm:
-            confronto_periodo = confronto_costi(records if m else [], cm.voci, nomi_simi(db, m) if m else [])
-            costo = confronto_periodo["tot_costo"]
-            for voce in confronto_periodo["non_simi"]:
+            confronto = archivio.confronto(anno, n)
+            costo = confronto["tot_costo"]
+            for voce in confronto["non_simi"]:
                 dipendenti_non_simi.append(dict(
                     periodo=periodo, nome=voce["nome"], costo=voce["costo"]))
-            for r_confronto in confronto_periodo["righe"]:
-                if r_confronto["stato"] != "OK":
-                    continue
-                key = calcolo.norm_comune(r_confronto["nome"])
-                if key:
-                    v = dip.setdefault(key, dict(nome=r_confronto["nome"], sede=0.0,
-                        trasferte=0.0, importo=0.0, costo=0.0,
-                        ha_importo=False, ha_costo=False))
-                    v["costo"] += r_confronto["costo"]
+            for r in confronto["righe"]:
+                if r["stato"] == "OK" and calcolo.norm_comune(r["nome"]):
+                    v = dipendente(r["nome"])
+                    v["costo"] += r["costo"]
                     v["ha_costo"] = True
         mensili.append(dict(nome=MESI_IT[n], importi=round(imp, 2),
             costi=round(costo, 2), differenza=round(imp-costo, 2),
             copertura="Completa" if m and cm else "Solo importi" if m else "Solo costi non SIMI"))
-        if m and not cm:
-            anomalia("PDF costi mancante", periodo, dettaglio="Manca il PDF dei costi.",
-                     url=f"/mesi/{m.id}")
-        elif cm and not m:
-            anomalia("Riepilogo ore mancante", periodo, dettaglio="Manca il riepilogo ore.",
-                     url=f"/costi/{cm.id}")
-        elif m and cm:
-            for r in confronto_costi(records, cm.voci, nomi_simi(db, m))["righe"]:
-                if r["stato"] != "OK":
-                    anomalia(r["stato"], periodo, r["nome"],
-                        "Dipendente presente solo in uno dei due archivi.", f"/mesi/{m.id}")
-                elif abs(r["differenza"]) > 0.01:
-                    anomalia("Differenza importi", periodo, r["nome"],
-                        f"Scostamento: € {euro(r['differenza'])}.", f"/mesi/{m.id}")
+        anomalie.extend(archivio.anomalie(anno, n))
 
     dipendenti = []
     for v in dip.values():
@@ -96,6 +69,7 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
         dipendenti_non_simi=dipendenti_non_simi,
         anomalie=anomalie, tot_importi=ti, tot_costi=tc, differenza=round(ti-tc, 2),
         titolo=f"{MESI_IT[mese]} {anno}" if mese else f"Anno {anno}")
+
 
 def _excel_report(dati):
     from openpyxl import Workbook

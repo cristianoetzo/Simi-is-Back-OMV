@@ -88,7 +88,7 @@
   <article class="kpi">
     <span class="kpi-etichetta">Costi SIMI conteggiati</span>
     <strong>0,00 €</strong>
-    <small>2 mesi con costi caricati</small>
+    <small>3 mesi con costi caricati</small>
   </article>
   <article class="kpi kpi-positiva">
     <span class="kpi-etichetta">Differenza complessiva</span>
@@ -291,7 +291,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
-          <td>Nessun dato</td>
+          <td>Solo costi non SIMI</td>
         </tr>
       
       </tbody>
@@ -306,6 +306,8 @@
   <div class="scorri"><table>
     <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
     <tbody>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+    
       <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
     
       <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
@@ -316,7 +318,7 @@
     
       <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
     </tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">5.104,10</td></tr></tfoot>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">6.304,10</td></tr></tfoot>
   </table></div>
   
 </section>

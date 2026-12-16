@@ -161,6 +161,23 @@
         
       </tr>
     
+      <tr>
+        <td>Dicembre</td>
+        <td class="n">0,00</td>
+        <td class="n">0:00</td>
+        <td class="n">0,00</td>
+        <td class="n">0,00</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        
+        <td class="n">0,00</td>
+        <td class="n">0,00</td>
+        <td class="n"><strong>0,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>0,00</strong></td>
+        <td>Assente da SIMI</td>
+        
+      </tr>
+    
     </tbody>
     <tfoot><tr>
       <td>Totale 2026</td>
@@ -180,7 +197,7 @@
   </table>
   </div>
   
-  <p class="nota">Mesi con attività: 3 · PDF costi caricati: 2 · Mesi con dipendente presente in entrambi: 0.
+  <p class="nota">Mesi con attività: 3 · PDF costi caricati: 3 · Mesi con dipendente presente in entrambi: 0.
   Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Non SIMI · escluso» indica un costo presente nel PDF ma senza attività SIMI, quindi escluso dal totale; «PDF non caricato» segnala l'assenza del tabulato. I relativi importi esclusi sono mostrati separatamente.</p>
   
 </section>
