@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy import select
 
+from .. import calcolo
 from ..models import Gruppo, GruppoMembro
 from ..servizi import collaboratori_noti, nome_gruppo_valido
 from ..web import controlla_csrf, flash, get_db, render, solo_admin, utente_corrente, vai
@@ -39,8 +40,12 @@ def _gruppo_o_404(db, gid: int) -> Gruppo:
 @router.get("/gruppi/{gid}")
 def modifica_gruppo(gid: int, request: Request, u=Depends(solo_admin), db=Depends(get_db)):
     g = _gruppo_o_404(db, gid)
-    attuali = {x.collaboratore for x in g.membri}
-    noti = sorted(set(collaboratori_noti(db)) | attuali, key=str.casefold)
+    # Una voce per lavoratore: la grafia presente negli export, altrimenti quella salvata.
+    per_chiave = {x.collaboratore_norm: x.collaboratore for x in g.membri}
+    per_chiave.update({calcolo.norm_comune(n): n for n in collaboratori_noti(db)})
+    chiavi_attuali = {x.collaboratore_norm for x in g.membri}
+    noti = sorted(per_chiave.values(), key=str.casefold)
+    attuali = {n for k, n in per_chiave.items() if k in chiavi_attuali}
     return render(request, "gruppo.html", u, g=g, noti=noti, attuali=attuali)
 
 @router.post("/gruppi/{gid}")
@@ -55,7 +60,11 @@ def salva_gruppo(gid: int, request: Request, csrf: str = Form(""), nome: str = F
         flash(request, str(ex), "errore")
         return vai(f"/gruppi/{g.id}")
     ammessi = set(collaboratori_noti(db)) | {x.collaboratore for x in g.membri}
-    scelti = sorted({x for x in membri if x in ammessi})
+    scelti = {}
+    for x in membri:                # una sola grafia per lavoratore
+        if x in ammessi:
+            scelti.setdefault(calcolo.norm_comune(x), x)
+    scelti = sorted(scelti.values(), key=str.casefold)
     g.membri.clear()
     db.flush()
     g.membri.extend(GruppoMembro(collaboratore=x) for x in scelti)

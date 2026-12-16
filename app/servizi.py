@@ -30,7 +30,8 @@ def nomi_simi(db, m: Mese) -> list[str]:
 
 
 def gruppi_dict(db) -> dict:
-    return {g.nome: {x.collaboratore for x in g.membri}
+    """{nome gruppo: {nomi normalizzati dei membri}} (vedi calcolo.norm_comune)."""
+    return {g.nome: {x.collaboratore_norm for x in g.membri}
             for g in db.scalars(select(Gruppo).order_by(Gruppo.nome))}
 
 

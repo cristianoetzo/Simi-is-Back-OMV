@@ -8,12 +8,22 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
+from sqlalchemy import create_engine
+from sqlalchemy.exc import DBAPIError
 
-from .. import backup_service, config
+from .. import backup_service, config, migrazioni
 from ..models import Base
 from ..web import controlla_csrf, flash, get_db, render, solo_admin, vai
 
 router = APIRouter()
+
+
+def _versione_backup(conn) -> int | None:
+    tabelle = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if "schema_versione" not in tabelle:
+        return None
+    riga = conn.execute("SELECT versione FROM schema_versione").fetchone()
+    return riga[0] if riga else None
 
 
 # ------------------------------------------------------ backup database
@@ -108,6 +118,22 @@ def ripristina_database(request: Request, file: UploadFile = File(...),
             esito = controllo.execute("PRAGMA integrity_check").fetchone()
             if not esito or esito[0] != "ok":
                 raise ValueError("Il controllo di integrità SQLite non è riuscito.")
+            versione_db = _versione_backup(controllo)
+            if versione_db is not None and versione_db > migrazioni.VERSIONE_ATTUALE:
+                raise ValueError("Il backup viene da una versione più recente dell'app.")
+            if "utenti" not in {r[0] for r in controllo.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}:
+                raise ValueError("Database non compatibile: mancano tabelle obbligatorie.")
+        finally:
+            controllo.close()
+        # Un backup di una versione precedente viene aggiornato prima dei controlli.
+        motore = create_engine(f"sqlite:///{temporaneo}")
+        try:
+            migrazioni.aggiorna(motore, Base.metadata, copia=False)
+        finally:
+            motore.dispose()
+        controllo = sqlite3.connect(temporaneo)
+        try:
             tabelle = {r[0] for r in controllo.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             if set(Base.metadata.tables) - tabelle:
@@ -157,7 +183,7 @@ def ripristina_database(request: Request, file: UploadFile = File(...),
         request.session.clear()
         request.session["flash"] = [["ok", "Database ripristinato. Accedi con le credenziali presenti nel database importato."]]
         return vai("/login")
-    except (sqlite3.DatabaseError, OSError, ValueError) as ex:
+    except (sqlite3.DatabaseError, OSError, ValueError, RuntimeError, DBAPIError) as ex:
         flash(request, f"Ripristino non eseguito: {ex}", "errore")
         return vai("/backup-database")
     finally:

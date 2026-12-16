@@ -56,6 +56,14 @@ guasto del disco, monta una cartella di un altro disco o di una condivisione e i
 Durante un ripristino da backup l'app attende la fine delle operazioni in corso e risponde
 503 alle nuove richieste per qualche secondo.
 
+## Aggiornamenti del database
+
+Lo schema del database ha un numero di versione (tabella `schema_versione`). All'avvio
+l'app applica da sola le migrazioni mancanti; prima di farlo salva una copia verificata
+in `backups` (file `simi-is-back_pre-migrazione_…`). Anche un backup di una versione
+precedente può essere ripristinato: viene aggiornato prima dei controlli. Non si può
+invece usare un database creato da una versione più recente dell'app.
+
 ## Email (SMTP)
 
 La configurazione SMTP si fa da **Impostazioni** e vale sia per il recupero password sia per
