@@ -62,3 +62,20 @@ def test_esportazioni_senza_formule(admin):
         testi = _testi_xlsx(r.content)
         assert not any(t.startswith("=") for t in testi), url
         assert any("Rossi" in t for t in testi), url
+
+
+def test_solo_admin_sostituisce_i_mesi(app, admin):
+    importa(admin)
+    operatore = accedi(app, "operatore")
+    assert 'name="sostituisci"' not in operatore.get("/import").text
+    assert 'name="sostituisci"' in admin.get("/import").text
+    r = operatore.post("/mesi/carica", data={"csrf": operatore.csrf, "sostituisci": "on"},
+                       files={"file": ("export.csv", CSV.encode(), "text/csv")})
+    assert r.status_code == 403
+    # Senza «Sostituisci» l'operatore può caricare: i mesi esistenti restano invariati.
+    r = operatore.post("/mesi/carica", data={"csrf": operatore.csrf},
+                       files={"file": ("export.csv", CSV.encode(), "text/csv")})
+    assert r.status_code == 303
+    r = admin.post("/mesi/carica", data={"csrf": admin.csrf, "sostituisci": "on"},
+                   files={"file": ("export.csv", CSV.encode(), "text/csv")})
+    assert r.status_code == 303

@@ -703,6 +703,9 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     sostituisci: str | None = Form(None), periodo: str = Form(""),
                     u=Depends(utente_corrente), db=Depends(get_db)):
         controlla_csrf(request, csrf)
+        if sostituisci and not u.is_admin:
+            # La sostituzione cancella righe e scelte trasferta: solo per gli amministratori.
+            raise HTTPException(403, "Solo un amministratore può sostituire i mesi già presenti.")
         limite = config.max_upload_bytes()
         contenuto = file.file.read(limite + 1)
         if not contenuto:
@@ -721,15 +724,17 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         if not mesi:
             flash(request, f"Nessun mese caricato: {_elenco_mesi(saltati)} "
                   f"{'è già presente' if len(saltati) == 1 else 'sono già presenti'}. "
-                  "Spunta «Sostituisci» per ricaricarli.", "errore")
+                  + ("Spunta «Sostituisci» per ricaricarli." if u.is_admin else
+                     "Per ricaricarli serve un amministratore."), "errore")
             return vai("/dashboard")
         msg = (f"Caricato {_elenco_mesi([(m.anno, m.mese) for m in mesi])}: "
                f"{ris['righe']} righe.")
         if ris["escluse"]:
             msg += f" {ris['escluse']} righe escluse (orario non valido o di altri mesi)."
         if saltati:
-            msg += (f" Già presenti e lasciati invariati: {_elenco_mesi(saltati)} "
-                    "(spunta «Sostituisci» per ricaricarli).")
+            msg += (f" Già presenti e lasciati invariati: {_elenco_mesi(saltati)}"
+                    + (" (spunta «Sostituisci» per ricaricarli)." if u.is_admin else
+                       " (per ricaricarli serve un amministratore)."))
         flash(request, msg)
         if len(mesi) == 1:
             return vai(f"/mesi/{mesi[0].id}")
