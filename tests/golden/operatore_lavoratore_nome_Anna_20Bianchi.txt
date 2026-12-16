@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Anna Bianchi · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link attivo"><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">O</div>
+    <div class="utente-dati"><strong>operatore</strong><small>Operatore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<p><a href="/lavoratori">← Lavoratori</a></p>
+<div class="testata">
+  <div>
+    <h1>Anna Bianchi</h1>
+    <p class="nota">
+      2 mesi in 1 anno
+      · Gruppi: nessuno
+    </p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/lavoratore/esporta.xlsx?nome=Anna%20Bianchi">Esporta Excel</a>
+  </div>
+</div>
+
+<section class="scheda" id="totale-lavoratore">
+  <h2>Totale complessivo</h2>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody><tr>
+      <td class="n">21,25</td><td class="n">21:15</td>
+      <td class="n">4,25</td><td class="n">17,00</td>
+      <td class="n">3</td><td class="n">2</td>
+      
+    </tr></tbody>
+  </table>
+  </div>
+</section>
+
+
+<section class="scheda" id="anno-2026">
+  <div class="testata">
+    <h2>Anno 2026</h2>
+    <a class="bottone" href="/anni/2026">Riepilogo dell'anno</a>
+  </div>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/mesi/1">Settembre</a></td>
+        <td class="n">9,00</td>
+        <td class="n">9:00</td>
+        <td class="n">0,00</td>
+        <td class="n">9,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/2">Ottobre</a></td>
+        <td class="n">12,25</td>
+        <td class="n">12:15</td>
+        <td class="n">4,25</td>
+        <td class="n">8,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+    </tbody>
+    <tfoot><tr>
+      <td>Totale 2026</td>
+      <td class="n">21,25</td>
+      <td class="n">21:15</td>
+      <td class="n">4,25</td>
+      <td class="n">17,00</td>
+      <td class="n">3</td>
+      <td class="n">2</td>
+      
+    </tr></tfoot>
+  </table>
+  </div>
+  
+</section>
+
+<p class="nota">Le ore rispettano l'opzione sulle ore di viaggio di ciascun mese; gli importi usano le tariffe e le zone di ciascun mese.</p>
+
+</main>
+</body>
+</html>

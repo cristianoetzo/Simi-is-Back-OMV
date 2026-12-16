@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Anno 2026 · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">O</div>
+    <div class="utente-dati"><strong>operatore</strong><small>Operatore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<p><a href="/mesi">← Storico mesi</a></p>
+<div class="testata">
+  <div>
+    <h1>Riepilogo annuale 2026</h1>
+    <p class="nota">3 mesi caricati. Ore e giorni sono la somma dei mesi; gli importi
+    sommano quelli di ogni mese, ciascuno con le tariffe e le scelte di quel mese.</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/anni/2026/esporta.xlsx">Esporta Excel</a>
+  </div>
+</div>
+
+<section class="scheda" id="mesi-anno">
+  <h2>Totali per mese</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/mesi/1">Settembre</a></td>
+        <td class="n">3</td>
+        <td class="n">29,50</td>
+        <td class="n">4</td>
+        <td class="n">2</td>
+        
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/2">Ottobre</a></td>
+        <td class="n">3</td>
+        <td class="n">31,75</td>
+        <td class="n">4</td>
+        <td class="n">3</td>
+        
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/3">Novembre</a></td>
+        <td class="n">2</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+    </tbody>
+    <tfoot><tr>
+      <td>Anno 2026</td>
+      <td class="n">4</td>
+      <td class="n">74,25</td>
+      <td class="n">10</td>
+      <td class="n">6</td>
+      
+    </tr></tfoot>
+  </table>
+  </div>
+</section>
+
+
+
+<section class="scheda" id="ore-mese">
+  <h2>Ore lavorate per collaboratore e mese</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th>
+      <th class="n">Gen</th><th class="n">Feb</th><th class="n">Mar</th><th class="n">Apr</th><th class="n">Mag</th><th class="n">Giu</th><th class="n">Lug</th><th class="n">Ago</th><th class="n">Set</th><th class="n">Ott</th><th class="n">Nov</th><th class="n">Dic</th>
+      <th class="n">Totale</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Anna Bianchi</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">9,00</td>
+        
+          
+          <td class="n">12,25</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+        <td class="n"><strong>21,25</strong></td>
+      </tr>
+    
+      <tr>
+        <td>Luca Verdi</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">6,00</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">9,00</td>
+        
+          
+          <td class="n">–</td>
+        
+        <td class="n"><strong>15,00</strong></td>
+      </tr>
+    
+      <tr>
+        <td>Mario Rossi</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">14,50</td>
+        
+          
+          <td class="n">8,00</td>
+        
+          
+          <td class="n">4,00</td>
+        
+          
+          <td class="n">–</td>
+        
+        <td class="n"><strong>26,50</strong></td>
+      </tr>
+    
+      <tr>
+        <td>Paolo Neri</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">11,50</td>
+        
+          
+          <td class="n">–</td>
+        
+          
+          <td class="n">–</td>
+        
+        <td class="n"><strong>11,50</strong></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">Le ore rispettano l'opzione sulle ore di viaggio di ciascun mese. «–» = nessuna attività nel mese.</p>
+</section>
+
+<section class="scheda" id="collaboratori-anno">
+  <h2>Per collaboratore</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Anna Bianchi</td>
+        <td class="n">21,25</td>
+        <td class="n">21:15</td>
+        <td class="n">4,25</td>
+        <td class="n">17,00</td>
+        <td class="n">3</td>
+        <td class="n">2</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Luca Verdi</td>
+        <td class="n">15,00</td>
+        <td class="n">15:00</td>
+        <td class="n">6,00</td>
+        <td class="n">9,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Mario Rossi</td>
+        <td class="n">26,50</td>
+        <td class="n">26:30</td>
+        <td class="n">12,50</td>
+        <td class="n">14,00</td>
+        <td class="n">4</td>
+        <td class="n">2</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Paolo Neri</td>
+        <td class="n">11,50</td>
+        <td class="n">11:30</td>
+        <td class="n">0,00</td>
+        <td class="n">11,50</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="scheda" id="gruppi-anno">
+  <div class="testata">
+    <h2>Per gruppo</h2>
+    
+  </div>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Gruppo</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Sud</td>
+        <td class="n">2</td>
+        <td class="n">41,50</td>
+        <td class="n">41:30</td>
+        <td class="n">18,50</td>
+        <td class="n">23,00</td>
+        <td class="n">6</td>
+        <td class="n">3</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Senza gruppo</td>
+        <td class="n">2</td>
+        <td class="n">32,75</td>
+        <td class="n">32:45</td>
+        <td class="n">4,25</td>
+        <td class="n">28,50</td>
+        <td class="n">4</td>
+        <td class="n">3</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I gruppi sono quelli definiti oggi, applicati a tutti i mesi. «Collaboratori» = membri attivi
+  nell'anno. Un lavoratore in più gruppi compare in ciascuno, quindi i gruppi non si sommano tra loro.</p>
+  
+</section>
+
+</main>
+</body>
+</html>

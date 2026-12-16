@@ -1,0 +1,4 @@
+Collaboratore;Ore lavorate;Ore in sede;Ore trasferta;di cui viaggio;Giorni lavorati;Giorni di trasferta
+Anna Bianchi;9,0;0,0;9,0;0,0;1;1
+Luca Verdi;6,0;6,0;0,0;0,0;1;0
+Mario Rossi;14,5;8,5;6,0;2,0;2;1

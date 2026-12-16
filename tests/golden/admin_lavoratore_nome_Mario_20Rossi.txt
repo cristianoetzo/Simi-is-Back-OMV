@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Mario Rossi · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/report" class="menu-link "><span class="menu-icona">▤</span><span>Report</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link attivo"><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link "><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
+    <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">A</div>
+    <div class="utente-dati"><strong>admin</strong><small>Amministratore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<p><a href="/lavoratori">← Lavoratori</a></p>
+<div class="testata">
+  <div>
+    <h1>Mario Rossi</h1>
+    <p class="nota">
+      3 mesi in 1 anno
+      · Gruppi: Sud
+    </p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/lavoratore/esporta.xlsx?nome=Mario%20Rossi">Esporta Excel</a>
+  </div>
+</div>
+
+<section class="scheda" id="totale-lavoratore">
+  <h2>Totale complessivo</h2>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      <th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Costo non SIMI escluso (€)</th><th class="n">Differenza (€)</th>
+    </tr></thead>
+    <tbody><tr>
+      <td class="n">26,50</td><td class="n">26:30</td>
+      <td class="n">12,50</td><td class="n">14,00</td>
+      <td class="n">4</td><td class="n">2</td>
+      
+      <td class="n">281,25</td><td class="n">490,00</td>
+      <td class="n"><strong>771,25</strong></td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>771,25</strong></td>
+      
+    </tr></tbody>
+  </table>
+  </div>
+</section>
+
+
+<section class="scheda" id="anno-2026">
+  <div class="testata">
+    <h2>Anno 2026</h2>
+    <a class="bottone" href="/anni/2026">Riepilogo dell'anno</a>
+  </div>
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
+      <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      <th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Costo non SIMI escluso (€)</th><th class="n">Differenza (€)</th><th>Confronto</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/mesi/1">Settembre</a></td>
+        <td class="n">14,50</td>
+        <td class="n">14:30</td>
+        <td class="n">8,50</td>
+        <td class="n">6,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+        <td class="n">191,25</td>
+        <td class="n">210,00</td>
+        <td class="n"><strong>401,25</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>401,25</strong></td>
+        <td>Solo importo</td>
+        
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/2">Ottobre</a></td>
+        <td class="n">8,00</td>
+        <td class="n">8:00</td>
+        <td class="n">0,00</td>
+        <td class="n">8,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+        <td class="n">0,00</td>
+        <td class="n">280,00</td>
+        <td class="n"><strong>280,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>280,00</strong></td>
+        <td>Solo importo</td>
+        
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/3">Novembre</a></td>
+        <td class="n">4,00</td>
+        <td class="n">4:00</td>
+        <td class="n">4,00</td>
+        <td class="n">0,00</td>
+        <td class="n">1</td>
+        <td class="n">0</td>
+        
+        <td class="n">90,00</td>
+        <td class="n">0,00</td>
+        <td class="n"><strong>90,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>90,00</strong></td>
+        <td>PDF non caricato</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Dicembre</td>
+        <td class="n">0,00</td>
+        <td class="n">0:00</td>
+        <td class="n">0,00</td>
+        <td class="n">0,00</td>
+        <td class="n">0</td>
+        <td class="n">0</td>
+        
+        <td class="n">0,00</td>
+        <td class="n">0,00</td>
+        <td class="n"><strong>0,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>0,00</strong></td>
+        <td>Assente da SIMI</td>
+        
+      </tr>
+    
+    </tbody>
+    <tfoot><tr>
+      <td>Totale 2026</td>
+      <td class="n">26,50</td>
+      <td class="n">26:30</td>
+      <td class="n">12,50</td>
+      <td class="n">14,00</td>
+      <td class="n">4</td>
+      <td class="n">2</td>
+      
+      <td class="n">281,25</td>
+      <td class="n">490,00</td>
+      <td class="n">771,25</td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n">771,25</td><td></td>
+      
+    </tr></tfoot>
+  </table>
+  </div>
+  
+  <p class="nota">Mesi con attività: 3 · PDF costi caricati: 3 · Mesi con dipendente presente in entrambi: 0.
+  Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Non SIMI · escluso» indica un costo presente nel PDF ma senza attività SIMI, quindi escluso dal totale; «PDF non caricato» segnala l'assenza del tabulato. I relativi importi esclusi sono mostrati separatamente.</p>
+  
+</section>
+
+<p class="nota">Le ore rispettano l'opzione sulle ore di viaggio di ciascun mese; gli importi usano le tariffe e le zone di ciascun mese.</p>
+
+</main>
+</body>
+</html>

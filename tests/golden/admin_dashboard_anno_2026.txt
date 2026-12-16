@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Dashboard · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link attivo"><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/report" class="menu-link "><span class="menu-icona">▤</span><span>Report</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link "><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
+    <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">A</div>
+    <div class="utente-dati"><strong>admin</strong><small>Amministratore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<section class="dashboard-importa">
+  <a class="bottone primario" href="/import">Importa export</a>
+</section>
+
+
+
+
+
+<div class="testata dashboard-testata">
+  <div>
+    <h1>Dashboard generale</h1>
+    <p class="nota">Panoramica di importi calcolati e costi dei dipendenti.</p>
+  </div>
+  <form method="get" action="/dashboard" class="riga">
+    <label>Anno
+      <select name="anno">
+        <option value="2026" selected>2026</option>
+      </select>
+    </label>
+    <button class="primario">Visualizza</button>
+  </form>
+  <a class="bottone primario" href="/report?anno=2026">Report ed esportazioni</a>
+</div>
+
+<section class="dashboard-kpi">
+  <article class="kpi">
+    <span class="kpi-etichetta">Importi calcolati</span>
+    <strong>2.314,37 €</strong>
+    <small>3 mesi con attività</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Costi SIMI conteggiati</span>
+    <strong>0,00 €</strong>
+    <small>3 mesi con costi caricati</small>
+  </article>
+  <article class="kpi kpi-positiva">
+    <span class="kpi-etichetta">Differenza complessiva</span>
+    <strong>2.314,37 €</strong>
+    <small>Importi calcolati meno costi PDF</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Dipendenti rilevati</span>
+    <strong>4</strong>
+    <small>Nei riepiloghi dell'anno</small>
+  </article>
+</section>
+
+<section class="scheda">
+  <div class="testata">
+    <h2>Andamento mensile · 2026</h2>
+    <div class="dashboard-legenda">
+      <span><i class="legenda-importi"></i> Importi calcolati</span>
+      <span><i class="legenda-costi"></i> Costi SIMI conteggiati</span>
+    </div>
+  </div>
+  <div class="dashboard-grafico">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi PDF">
+      <line x1="25" y1="180" x2="700" y2="180" class="grafico-asse"/>
+      
+        <rect x="34" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="53" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="51" y="205" text-anchor="middle" class="grafico-etichetta">Gen</text>
+      
+        <rect x="89" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="108" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="106" y="205" text-anchor="middle" class="grafico-etichetta">Feb</text>
+      
+        <rect x="144" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="163" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="161" y="205" text-anchor="middle" class="grafico-etichetta">Mar</text>
+      
+        <rect x="199" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="218" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="216" y="205" text-anchor="middle" class="grafico-etichetta">Apr</text>
+      
+        <rect x="254" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="273" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="271" y="205" text-anchor="middle" class="grafico-etichetta">Mag</text>
+      
+        <rect x="309" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="328" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="326" y="205" text-anchor="middle" class="grafico-etichetta">Giu</text>
+      
+        <rect x="364" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="383" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="381" y="205" text-anchor="middle" class="grafico-etichetta">Lug</text>
+      
+        <rect x="419" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="438" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="436" y="205" text-anchor="middle" class="grafico-etichetta">Ago</text>
+      
+        <rect x="474" y="59" width="16" height="121" rx="2" class="barra-importi"/>
+        <rect x="493" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="491" y="205" text-anchor="middle" class="grafico-etichetta">Set</text>
+      
+        <rect x="529" y="30" width="16" height="150" rx="2" class="barra-importi"/>
+        <rect x="548" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="546" y="205" text-anchor="middle" class="grafico-etichetta">Ott</text>
+      
+        <rect x="584" y="123" width="16" height="57" rx="2" class="barra-importi"/>
+        <rect x="603" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="601" y="205" text-anchor="middle" class="grafico-etichetta">Nov</text>
+      
+        <rect x="639" y="180" width="16" height="0" rx="2" class="barra-importi"/>
+        <rect x="658" y="180" width="16" height="0" rx="2" class="barra-costi"/>
+        <text x="656" y="205" text-anchor="middle" class="grafico-etichetta">Dic</text>
+      
+    </svg>
+  </div>
+  <p class="nota">I mesi senza dati sono mostrati a zero. Il confronto è indicativo se non sono stati caricati tutti i PDF dell'anno.</p>
+</section>
+
+<section class="scheda">
+  <h2>Dettaglio mensile</h2>
+  <div class="scorri">
+    <table>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <tbody>
+      
+        <tr>
+          <td>Gennaio</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Febbraio</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Marzo</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Aprile</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Maggio</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Giugno</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Luglio</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Agosto</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Nessun dato</td>
+        </tr>
+      
+        <tr>
+          <td>Settembre</td>
+          <td class="n">851,25</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>851,25</strong></td>
+          <td>Completa</td>
+        </tr>
+      
+        <tr>
+          <td>Ottobre</td>
+          <td class="n">1.058,12</td>
+          <td class="n"><strong>+206.87 €</strong><small> (+24.3%)</small></td>
+          <td class="n">0,00</td>
+          <td class="n"><strong>+0.00 €</strong></td>
+          <td class="n"><strong>1.058,12</strong></td>
+          <td>Completa</td>
+        </tr>
+      
+        <tr>
+          <td>Novembre</td>
+          <td class="n">405,00</td>
+          <td class="n"><strong>-653.12 €</strong><small> (-61.7%)</small></td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>405,00</strong></td>
+          <td>Solo importi</td>
+        </tr>
+      
+        <tr>
+          <td>Dicembre</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n">0,00</td>
+          <td class="n">—</td>
+          <td class="n"><strong>0,00</strong></td>
+          <td>Solo costi non SIMI</td>
+        </tr>
+      
+      </tbody>
+      <tfoot><tr><td>Totale anno</td><td class="n">2.314,37</td><td></td><td class="n">0,00</td><td></td><td class="n">2.314,37</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Costi presenti nei PDF ma esclusi dal totale perché il dipendente non compare nella lista SIMI del mese.</p>
+  
+  <div class="scorri"><table>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+    
+      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
+    
+      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
+    
+      <tr><td>Settembre 2026</td><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
+    
+      <tr><td>Settembre 2026</td><td>ROSSI MARIO</td><td class="n">1.523,45</td></tr>
+    
+      <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
+    </tbody>
+    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">6.304,10</td></tr></tfoot>
+  </table></div>
+  
+</section>
+
+
+</main>
+</body>
+</html>

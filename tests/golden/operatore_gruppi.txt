@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Gruppi · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link attivo"><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">O</div>
+    <div class="utente-dati"><strong>operatore</strong><small>Operatore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<h1>Gruppi di lavoratori</h1>
+
+
+
+<section class="scheda">
+  
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Gruppo</th><th class="n">Lavoratori</th><th>Membri</th></tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Sud</td>
+        <td class="n">2</td>
+        <td class="elenco">Luca Verdi, Mario Rossi</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I totali di ore e giorni di ogni gruppo compaiono nella pagina di ciascun mese.
+  Un lavoratore può far parte di più gruppi.</p>
+  
+</section>
+
+</main>
+</body>
+</html>
