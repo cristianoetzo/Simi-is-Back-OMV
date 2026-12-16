@@ -24,6 +24,41 @@ La porta predefinita è **18082**. Se è occupata, cambia il valore di `SIMI_POR
 ```bash
 docker compose up -d --build
 docker compose logs -f web
+# creare o reimpostare un utente (con l'utente del container, non root)
+docker compose exec -u 1000:100 web python -m app.cli crea-utente mario --admin
+docker compose exec -u 1000:100 web python -m app.cli reimposta-password mario
 ```
 
-Se l'app è pubblicata dietro un proxy HTTPS, imposta `RIEPILOGHI_HTTPS_ONLY=1`.
+## Utente e permessi dei file
+
+Il container non gira più come root. All'avvio sistema il proprietario di `./data` e poi
+passa all'utente indicato da `PUID`/`PGID` (predefiniti `1000`/`100`, cioè il primo utente
+di OpenMediaVault e il gruppo `users`). Se la tua condivisione usa un altro utente,
+imposta `PUID` e `PGID` nello stack con i valori restituiti da `id nomeutente`.
+Le installazioni esistenti, con file creati da root, vengono convertite al primo avvio.
+
+## Reverse proxy e HTTPS
+
+- Se l'app è pubblicata dietro un proxy HTTPS, imposta `RIEPILOGHI_HTTPS_ONLY=1`.
+- Imposta `FORWARDED_ALLOW_IPS` con l'IP del reverse proxy (ad esempio l'IP del container
+  Nginx Proxy Manager o della rete Docker). Così l'app vede l'IP reale dei client e il
+  limite ai tentativi di accesso vale per singolo client, non per tutti insieme.
+  Non usare `*` se la porta dell'app è raggiungibile anche senza passare dal proxy.
+
+## Stato del container
+
+Docker controlla ogni 30 secondi l'indirizzo `/healthz`: lo stack mostra `healthy` quando
+l'app risponde e il database è raggiungibile. I log del container sono limitati a 3 file
+da 10 MB.
+
+## Sviluppo e test
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest -q
+ruff check app tests
+```
+
+Le versioni delle dipendenze sono fissate in `requirements.txt`. La CI esegue lint e test
+a ogni push e pull request, e pubblica l'immagine su GHCR solo se passano.

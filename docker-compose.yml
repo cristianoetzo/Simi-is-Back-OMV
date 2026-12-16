@@ -7,7 +7,13 @@ services:
       - "${SIMI_PORT:-18082}:8000"
     environment:
       RIEPILOGHI_DATA: /app/data
+      # Proprietario dei file in ./data (OpenMediaVault: primo utente 1000, gruppo "users" 100).
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-100}"
+      # Metti 1 quando l'app è raggiungibile solo in HTTPS (reverse proxy con certificato).
       RIEPILOGHI_HTTPS_ONLY: "${RIEPILOGHI_HTTPS_ONLY:-0}"
+      # IP del reverse proxy di cui fidarsi per gli header X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
       RIEPILOGHI_MAX_UPLOAD_MB: "${RIEPILOGHI_MAX_UPLOAD_MB:-25}"
       RIEPILOGHI_PUBLIC_URL: "${RIEPILOGHI_PUBLIC_URL:-}"
       RIEPILOGHI_SMTP_HOST: "${RIEPILOGHI_SMTP_HOST:-smtps.aruba.it}"
@@ -17,3 +23,8 @@ services:
       RIEPILOGHI_SMTP_PASSWORD: "${RIEPILOGHI_SMTP_PASSWORD:-}"
     volumes:
       - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
