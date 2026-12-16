@@ -16,6 +16,12 @@ if [ "$(id -u)" = "0" ]; then
         echo "Imposto il proprietario di $DATA a $PUID:$PGID"
         chown -R "$PUID:$PGID" "$DATA"
     fi
+    # Cartella dei backup su un altro disco (facoltativa): solo i file creati da root.
+    if [ -n "${RIEPILOGHI_BACKUP_DIR:-}" ]; then
+        mkdir -p "$RIEPILOGHI_BACKUP_DIR"
+        chown "$PUID:$PGID" "$RIEPILOGHI_BACKUP_DIR"
+        find "$RIEPILOGHI_BACKUP_DIR" -user 0 -exec chown "$PUID:$PGID" {} +
+    fi
     exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups "$@"
 fi
 

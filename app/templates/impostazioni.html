@@ -3,7 +3,14 @@
 {% block corpo %}
 <section class="scheda stretta">
   <h2>Invio report via email</h2>
-  <p class="nota">Configura qui il server SMTP usato per spedire i report. La password viene salvata cifrata nel database e non viene mai mostrata dopo il salvataggio.</p>
+  <p class="nota">Configura qui il server SMTP usato per le email di recupero password e per i report. La password viene salvata cifrata nel database e non viene mai mostrata dopo il salvataggio.</p>
+  {% if email_origine == "impostazioni" %}
+  <p class="nota">In uso: la configurazione salvata in questa pagina.</p>
+  {% elif email_origine == "ambiente" %}
+  <p class="nota">In uso: le variabili d'ambiente del container (RIEPILOGHI_SMTP_*). Se salvi una configurazione qui, avrà la precedenza.</p>
+  {% else %}
+  <p class="nota">Nessuna configurazione SMTP completa: il recupero password via email non funziona.</p>
+  {% endif %}
   <form method="post" action="/impostazioni/email" class="colonna">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <fieldset>

@@ -45,6 +45,25 @@ Le installazioni esistenti, con file creati da root, vengono convertite al primo
   limite ai tentativi di accesso vale per singolo client, non per tutti insieme.
   Non usare `*` se la porta dell'app è raggiungibile anche senza passare dal proxy.
 
+## Backup
+
+L'app crea ogni giorno un backup verificato del database (variabili
+`RIEPILOGHI_BACKUP_INTERVAL_HOURS` e `RIEPILOGHI_BACKUP_RETENTION`). Per default i backup
+stanno in `./data/backups`, cioè sullo stesso disco del database. Per proteggerti da un
+guasto del disco, monta una cartella di un altro disco o di una condivisione e imposta
+`RIEPILOGHI_BACKUP_DIR` (vedi le righe commentate nel compose).
+
+Durante un ripristino da backup l'app attende la fine delle operazioni in corso e risponde
+503 alle nuove richieste per qualche secondo.
+
+## Email (SMTP)
+
+La configurazione SMTP si fa da **Impostazioni** e vale sia per il recupero password sia per
+le email di prova. Le variabili `RIEPILOGHI_SMTP_*` restano come riserva se in Impostazioni non
+c'è una configurazione completa. La password è cifrata con una chiave dedicata
+(`RIEPILOGHI_SMTP_KEY` oppure `data/smtp.key`): se cambi `secret.key` non va persa. Se sposti
+i dati su un altro server, copia anche `data/smtp.key`.
+
 ## Stato del container
 
 Docker controlla ogni 30 secondi l'indirizzo `/healthz`: lo stack mostra `healthy` quando

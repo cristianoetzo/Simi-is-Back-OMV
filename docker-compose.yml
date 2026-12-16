@@ -21,8 +21,14 @@ services:
       RIEPILOGHI_SMTP_USER: "${RIEPILOGHI_SMTP_USER:-info@ntsardegna.it}"
       RIEPILOGHI_SMTP_FROM: "${RIEPILOGHI_SMTP_FROM:-info@ntsardegna.it}"
       RIEPILOGHI_SMTP_PASSWORD: "${RIEPILOGHI_SMTP_PASSWORD:-}"
+      # Backup su un altro disco: monta la cartella e decommenta le due righe con /backups.
+      # RIEPILOGHI_BACKUP_DIR: /backups
+      RIEPILOGHI_BACKUP_RETENTION: "${RIEPILOGHI_BACKUP_RETENTION:-14}"
+      # Chiave dedicata per cifrare la password SMTP (facoltativa: altrimenti data/smtp.key).
+      RIEPILOGHI_SMTP_KEY: "${RIEPILOGHI_SMTP_KEY:-}"
     volumes:
       - ./data:/app/data
+      # - /srv/dev-disk-by-uuid-ALTRO-DISCO/backup/simi:/backups
     logging:
       driver: json-file
       options:
