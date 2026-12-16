@@ -1,0 +1,5 @@
+# Strumenti per sviluppo e test: non finiscono nell'immagine Docker.
+-r requirements.txt
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.15.12

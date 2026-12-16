@@ -5,7 +5,10 @@
 
 <section class="scheda">
   <h2>Backup automatici</h2>
-  <p>L'applicazione crea una copia verificata del database ogni {{ backup_interval_hours }} ore. Vengono conservate le ultime {{ backup_retention }} copie. I file sono salvati nella cartella persistente <code>data/backups</code>.</p>
+  <p>L'applicazione crea una copia verificata del database ogni {{ backup_interval_hours }} ore. Vengono conservate le ultime {{ backup_retention }} copie. I file sono salvati nella cartella <code>{{ cartella_backup }}</code>.</p>
+  {% if not backup_esterni %}
+  <p class="nota">I backup sono sullo stesso disco del database: se il disco si guasta si perdono entrambi. Imposta <code>RIEPILOGHI_BACKUP_DIR</code> su un altro disco o su una condivisione del NAS.</p>
+  {% endif %}
   <form method="post" action="/backup-database/crea" class="riga">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <button class="bottone primario" type="submit">Crea backup adesso</button>

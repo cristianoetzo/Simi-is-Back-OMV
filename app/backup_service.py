@@ -11,7 +11,13 @@ PREFIX = "simi-is-back_"
 
 
 def backup_directory(data_directory: Path) -> Path:
-    directory = Path(data_directory) / "backups"
+    """Cartella dei backup: RIEPILOGHI_BACKUP_DIR se impostata, altrimenti data/backups.
+
+    Conviene puntarla a un disco o a una condivisione diversa da quella del database,
+    così un guasto del disco dati non porta via anche i backup.
+    """
+    esterna = os.environ.get("RIEPILOGHI_BACKUP_DIR", "").strip()
+    directory = Path(esterna) if esterna else Path(data_directory) / "backups"
     directory.mkdir(parents=True, exist_ok=True)
     return directory
 

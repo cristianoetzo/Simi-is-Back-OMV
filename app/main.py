@@ -6,8 +6,11 @@ import os
 import re
 import sqlite3
 import tempfile
+import threading
+import time
 import hashlib
 import secrets
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -16,21 +19,19 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import backup_service, calcolo, config, costi as costi_mod, zone as zone_mod
+from . import backup_service, calcolo, config, smtp, costi as costi_mod, zone as zone_mod
 from .version import VERSION
 from .db import crea_session_factory
 from .models import (Base, Comune, CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni,
                      Mese, Riga, SceltaTrasferta, TokenRecupero, Utente, AuditEvento)
 from .email_reset import invia_recupero_password
-from .email_reports import invia_email_smtp
-from cryptography.fernet import Fernet
 from .security import (LimiteTentativi, controlla_password_nuova, csrf_valido,
-                       hash_password, nuovo_token_csrf, verifica_finta,
-                       verifica_password)
+                       hash_da_aggiornare, hash_password, impronta_sessione,
+                       nuovo_token_csrf, verifica_finta, verifica_password)
 
 BASE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE / "templates"))
@@ -72,10 +73,20 @@ def get_db(request: Request):
 def utente_corrente(request: Request, db=Depends(get_db)) -> Utente:
     uid = request.session.get("uid")
     u = db.get(Utente, uid) if uid else None
-    if u is None or not u.attivo:
+    # L'impronta cambia con la password: un cambio o una reimpostazione chiude
+    # le sessioni aperte su altri dispositivi.
+    if (u is None or not u.attivo
+            or not csrf_valido(request.session.get("pwd"), impronta_sessione(u.password_hash))):
         request.session.clear()
         raise NonAutenticato()
     return u
+
+
+def avvia_sessione(request: Request, u: Utente) -> None:
+    request.session.clear()
+    request.session["uid"] = u.id
+    request.session["pwd"] = impronta_sessione(u.password_hash)
+    request.session["csrf"] = nuovo_token_csrf()
 
 
 def solo_admin(u: Utente = Depends(utente_corrente)) -> Utente:
@@ -171,19 +182,6 @@ def _formazione_esclusa(db, mese_id: int) -> tuple[int, float]:
         .where(Riga.mese_id == mese_id, ~_non_formazione_ricevuta())).one()
     return int(n), float(ore)
 
-
-
-def _chiave_smtp() -> bytes:
-    return __import__("base64").urlsafe_b64encode(
-        hashlib.sha256(config.secret_key().encode("utf-8")).digest())
-
-
-def _cifra_password_smtp(password: str) -> str:
-    return Fernet(_chiave_smtp()).encrypt(password.encode("utf-8")).decode("ascii")
-
-
-def _decifra_password_smtp(valore: str) -> str:
-    return Fernet(_chiave_smtp()).decrypt(valore.encode("ascii")).decode("utf-8")
 
 
 def _tariffe_da_form(sede, g, ca, ss, pred):
@@ -283,12 +281,39 @@ def _elenco_mesi(coppie: list[tuple[int, int]]) -> str:
     return f"{nomi[0]} … {nomi[-1]} ({len(nomi)} mesi)"
 
 
+async def _backup_periodico(app: FastAPI) -> None:
+    """Backup automatico del database SQLite, controllato ogni ora."""
+    while True:
+        try:
+            bind = app.state.Session.kw["bind"]
+            percorso_db = bind.url.database
+            if bind.dialect.name == "sqlite" and percorso_db and percorso_db != ":memory:":
+                await asyncio.to_thread(backup_service.backup_if_due,
+                                        Path(percorso_db).resolve(), config.data_dir())
+        except Exception:
+            logging.getLogger(__name__).exception("Backup automatico non riuscito")
+        await asyncio.sleep(3600)
+
+
 # ------------------------------------------------------------------------ app
 def create_app(db_url: str | None = None, secret: str | None = None,
                https: bool | None = None, seed_zone: bool = True) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.backup_task = asyncio.create_task(_backup_periodico(app))
+        try:
+            yield
+        finally:
+            app.state.backup_task.cancel()
+            try:
+                await app.state.backup_task
+            except asyncio.CancelledError:
+                pass
+
     app = FastAPI(title="Riepilogo ore e trasferte", docs_url=None, redoc_url=None,
-                  openapi_url=None)
+                  openapi_url=None, lifespan=lifespan)
     app.state.Session = crea_session_factory(db_url or config.db_url(), seed_zone)
+    smtp.migra_password_salvata(app.state.Session)
     app.state.limite = LimiteTentativi()
     app.state.limite_recupero = LimiteTentativi()
     app.add_middleware(
@@ -297,54 +322,38 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         https_only=config.https_only() if https is None else https)
     app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 
+    # Ripristino del database: le richieste in corso finiscono, le nuove ricevono 503.
+    app.state.attivita = {"in_corso": 0, "ripristino": False, "lock": threading.Lock()}
 
-    # --------------------------------------------------- backup automatici
-    @app.on_event("startup")
-    async def avvia_backup_automatici():
-        async def esegui_backup_periodico():
-            while True:
-                try:
-                    bind = app.state.Session.kw["bind"]
-                    percorso_db = bind.url.database
-                    if bind.dialect.name == "sqlite" and percorso_db and percorso_db != ":memory:":
-                        await asyncio.to_thread(
-                            backup_service.backup_if_due,
-                            Path(percorso_db).resolve(),
-                            config.data_dir(),
-                        )
-                except Exception:
-                    logging.getLogger(__name__).exception("Backup automatico non riuscito")
-                await asyncio.sleep(3600)
+    @app.middleware("http")
+    async def blocco_ripristino(request: Request, call_next):
+        stato = request.app.state.attivita
+        if request.url.path.startswith("/static/"):
+            return await call_next(request)
+        with stato["lock"]:
+            if stato["ripristino"]:
+                return Response("Ripristino del database in corso: riprova tra qualche secondo.",
+                                status_code=503, headers={"Retry-After": "10"},
+                                media_type="text/plain; charset=utf-8")
+            stato["in_corso"] += 1
+        try:
+            return await call_next(request)
+        finally:
+            with stato["lock"]:
+                stato["in_corso"] -= 1
 
-        app.state.backup_task = asyncio.create_task(esegui_backup_periodico())
-
-    @app.on_event("shutdown")
-    async def arresta_backup_automatici():
-        task = getattr(app.state, "backup_task", None)
-        if task is not None:
-            task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
-
-
-    # Aggiungi router per autenticazione JWT
-    
-    # Aggiungi router amministrativi protetti con JWT (prefix /api/admin)
-    
-    # Aggiungi router amministrativi (solo per utenti admin)
-    @app.get("/admin")
-    def admin_home(u=Depends(utente_corrente), db=Depends(get_db)):
-        """Pagina home dell'area amministrativa."""
-        return render(request, "admin.html", u, titolo="Area Amministrativa")
+    @app.get("/healthz", include_in_schema=False)
+    def healthz(db=Depends(get_db)):
+        """Controllo di salute per Docker: risponde 200 se il database è raggiungibile."""
+        db.execute(text("SELECT 1"))
+        return {"stato": "ok"}
 
     @app.middleware("http")
     async def intestazioni_sicurezza(request: Request, call_next):
         risposta = await call_next(request)
         # Registra le operazioni concluse degli utenti autenticati, senza salvare
         # password, token, contenuti dei moduli o indirizzi IP.
-        uid = request.session.get("uid") if hasattr(request, "session") else None
+        uid = request.scope.get("session", {}).get("uid")
         if (request.method == "POST" and risposta.status_code < 400 and uid
                 and request.url.path not in ("/login", "/logout", "/recupera-password")):
             try:
@@ -414,11 +423,10 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     try:
                         if not base_url.startswith("https://"):
                             raise RuntimeError("Configurare RIEPILOGHI_PUBLIC_URL con URL HTTPS pubblico.")
-                        invia_recupero_password(u.email, f"{base_url}/reimposta-password?token={quote(token)}")
+                        invia_recupero_password(smtp.configurazione(db), u.email, f"{base_url}/reimposta-password?token={quote(token)}")
                     except Exception:
                         db.delete(record)
                         db.commit()
-                        import logging
                         logging.getLogger(__name__).exception("Invio email recupero password non riuscito")
             limite.registra_fallimento(chiave)
         return render(request, "password_inviata.html")
@@ -474,14 +482,12 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         u = db.scalar(select(Utente).where(Utente.username == username))
         if u is not None and u.attivo and verifica_password(password, u.password_hash):
             # Migrazione automatica degli hash legacy SHA-256 a PBKDF2.
-            if not u.password_hash.startswith("pbkdf2_sha256$"):
+            if hash_da_aggiornare(u.password_hash):
                 u.password_hash = hash_password(password)
                 db.commit()
 
             lim.azzera(chiave)
-            request.session.clear()
-            request.session["uid"] = u.id
-            request.session["csrf"] = nuovo_token_csrf()
+            avvia_sessione(request, u)
             return vai("/dashboard")
         if u is None:
             verifica_finta(password)
@@ -697,6 +703,9 @@ def create_app(db_url: str | None = None, secret: str | None = None,
                     sostituisci: str | None = Form(None), periodo: str = Form(""),
                     u=Depends(utente_corrente), db=Depends(get_db)):
         controlla_csrf(request, csrf)
+        if sostituisci and not u.is_admin:
+            # La sostituzione cancella righe e scelte trasferta: solo per gli amministratori.
+            raise HTTPException(403, "Solo un amministratore può sostituire i mesi già presenti.")
         limite = config.max_upload_bytes()
         contenuto = file.file.read(limite + 1)
         if not contenuto:
@@ -715,15 +724,17 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         if not mesi:
             flash(request, f"Nessun mese caricato: {_elenco_mesi(saltati)} "
                   f"{'è già presente' if len(saltati) == 1 else 'sono già presenti'}. "
-                  "Spunta «Sostituisci» per ricaricarli.", "errore")
+                  + ("Spunta «Sostituisci» per ricaricarli." if u.is_admin else
+                     "Per ricaricarli serve un amministratore."), "errore")
             return vai("/dashboard")
         msg = (f"Caricato {_elenco_mesi([(m.anno, m.mese) for m in mesi])}: "
                f"{ris['righe']} righe.")
         if ris["escluse"]:
             msg += f" {ris['escluse']} righe escluse (orario non valido o di altri mesi)."
         if saltati:
-            msg += (f" Già presenti e lasciati invariati: {_elenco_mesi(saltati)} "
-                    "(spunta «Sostituisci» per ricaricarli).")
+            msg += (f" Già presenti e lasciati invariati: {_elenco_mesi(saltati)}"
+                    + (" (spunta «Sostituisci» per ricaricarli)." if u.is_admin else
+                       " (per ricaricarli serve un amministratore)."))
         flash(request, msg)
         if len(mesi) == 1:
             return vai(f"/mesi/{mesi[0].id}")
@@ -1283,6 +1294,11 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         for r in dati["anomalie"]:
             an.append([r["tipo"], r["periodo"], r["dipendente"], r["dettaglio"]])
         for sh in wb.worksheets:
+            # Nomi e testi vengono dai file importati: niente formule eseguibili in Excel.
+            for row in sh.iter_rows():
+                for c in row:
+                    if isinstance(c.value, str):
+                        c.value = calcolo._sicuro(c.value)
             sh.auto_filter.ref = sh.dimensions if sh.max_row > 1 else "A1"
             for c in sh[1]:
                 c.font = Font(bold=True, color="FFFFFF")
@@ -1764,7 +1780,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         imp = db.get(Impostazioni, 1)
         return render(request, "impostazioni.html", u, imp=imp,
                       tariffe=calcolo.TARIFFE_TRASF,
-                      email_configurata=bool(imp.smtp_password_encrypted))
+                      email_configurata=bool(imp.smtp_password_encrypted),
+                      email_origine=getattr(smtp.configurazione(db), "origine", None))
 
     @app.post("/impostazioni")
     def salva_impostazioni(request: Request, csrf: str = Form(""), sede: str = Form(""),
@@ -1818,7 +1835,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             imp.smtp_security = smtp_security
             imp.smtp_username, imp.smtp_from = username, mittente
             if smtp_password:
-                imp.smtp_password_encrypted = _cifra_password_smtp(smtp_password)
+                imp.smtp_password_encrypted = smtp.cifra(smtp_password)
             db.commit()
             flash(request, "Configurazione email salvata in modo protetto.")
         return vai("/impostazioni")
@@ -1830,24 +1847,17 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         u=Depends(solo_admin), db=Depends(get_db)
     ):
         controlla_csrf(request, csrf)
-        imp = db.get(Impostazioni, 1)
         destinatario = destinatario.strip()
-        if not all((imp.smtp_host, imp.smtp_port, imp.smtp_username,
-                    imp.smtp_from, imp.smtp_password_encrypted)):
+        cfg = smtp.configurazione(db)
+        if cfg is None:
             flash(request, "Completa prima la configurazione SMTP e salvala.", "errore")
         elif not destinatario or "@" not in destinatario or " " in destinatario:
             flash(request, "Inserisci un indirizzo email destinatario valido.", "errore")
         else:
             try:
-                password = _decifra_password_smtp(imp.smtp_password_encrypted)
-                invia_email_smtp(
-                    host=imp.smtp_host, port=imp.smtp_port,
-                    sicurezza=imp.smtp_security, username=imp.smtp_username,
-                    password=password, mittente=imp.smtp_from,
-                    destinatari=[destinatario],
-                    oggetto="Test invio email - NT Sardegna",
-                    testo="Configurazione SMTP corretta. L'applicazione Riepiloghi SIMI riesce a inviare email."
-                )
+                smtp.invia(cfg, [destinatario], "Test invio email - NT Sardegna",
+                           "Configurazione SMTP corretta. L'applicazione Riepiloghi SIMI "
+                           "riesce a inviare email.")
                 flash(request, f"Email di prova inviata a {destinatario}.")
             except Exception:
                 logging.exception("Test configurazione SMTP non riuscito")
@@ -1871,6 +1881,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             backups=backup_service.list_backups(config.data_dir()),
             backup_interval_hours=backup_service.backup_interval_hours(),
             backup_retention=backup_service.backup_retention(),
+            cartella_backup=backup_service.backup_directory(config.data_dir()),
+            backup_esterni=bool(os.environ.get("RIEPILOGHI_BACKUP_DIR", "").strip()),
         )
 
     @app.post("/backup-database/crea")
@@ -1932,6 +1944,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
 
         percorso = _percorso_database(request)
         percorso.parent.mkdir(parents=True, exist_ok=True)
+        bloccato = False
         fd, temporaneo = tempfile.mkstemp(prefix=".ripristino-", suffix=".db",
                                            dir=str(percorso.parent))
         os.close(fd)
@@ -1961,6 +1974,21 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             finally:
                 controllo.close()
 
+            # Blocca le nuove richieste e attende (max 30 s) che finiscano quelle in corso.
+            stato = request.app.state.attivita
+            with stato["lock"]:
+                if stato["ripristino"]:
+                    raise ValueError("C'è già un ripristino in corso.")
+                stato["ripristino"] = True
+            bloccato = True
+            scadenza = time.monotonic() + 30
+            while time.monotonic() < scadenza:
+                with stato["lock"]:
+                    if stato["in_corso"] <= 1:      # solo questa richiesta
+                        break
+                time.sleep(0.1)
+            else:
+                raise ValueError("Ci sono ancora operazioni in corso: riprova tra poco.")
             # Prima di sostituire il database, salva automaticamente lo stato corrente.
             backup_service.create_sqlite_backup(
                 percorso, config.data_dir(), "pre-ripristino")
@@ -1981,6 +2009,9 @@ def create_app(db_url: str | None = None, secret: str | None = None,
             flash(request, f"Ripristino non eseguito: {ex}", "errore")
             return vai("/backup-database")
         finally:
+            if bloccato:
+                with request.app.state.attivita["lock"]:
+                    request.app.state.attivita["ripristino"] = False
             if temporaneo and os.path.exists(temporaneo):
                 os.unlink(temporaneo)
 
@@ -2082,6 +2113,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         else:
             bersaglio.password_hash = hash_password(password)
             db.commit()
+            if bersaglio.id == u.id:    # la propria sessione resta aperta
+                request.session["pwd"] = impronta_sessione(bersaglio.password_hash)
             flash(request, f"Password di «{bersaglio.username}» reimpostata.")
         return vai("/utenti")
 
@@ -2101,6 +2134,7 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         else:
             u.password_hash = hash_password(nuova)
             db.commit()
+            request.session["pwd"] = impronta_sessione(u.password_hash)
             flash(request, "Password aggiornata.")
         return vai("/account")
 

@@ -14,9 +14,11 @@
     <label>Solo questo mese <small>(facoltativo)</small>
       <input type="month" name="periodo">
     </label>
+    {% if utente.is_admin %}
     <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci i mesi già presenti</label>
+    {% endif %}
     <button class="primario">Carica export</button>
   </form>
-  <p class="nota">I mesi vengono riconosciuti dalle date del file: un file con un anno intero viene diviso in un mese per ciascuno. I mesi già presenti restano invariati, a meno che spunti «Sostituisci». Indica «Solo questo mese» per caricarne uno soltanto.{% if utente.is_admin %} Le tariffe iniziali sono quelle delle <a href="/impostazioni">impostazioni</a>.{% endif %}</p>
+  <p class="nota">I mesi vengono riconosciuti dalle date del file: un file con un anno intero viene diviso in un mese per ciascuno. I mesi già presenti restano invariati{% if utente.is_admin %}, a meno che spunti «Sostituisci»{% else %}: per sostituirli serve un amministratore{% endif %}. Indica «Solo questo mese» per caricarne uno soltanto.{% if utente.is_admin %} Le tariffe iniziali sono quelle delle <a href="/impostazioni">impostazioni</a>.{% endif %}</p>
 </section>
 {% endblock %}

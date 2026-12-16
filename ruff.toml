@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+# Errori veri (pyflakes) e import inutilizzati; lo stile resta libero per ora.
+select = ["F", "E9"]
