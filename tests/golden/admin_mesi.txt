@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Mesi · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/report" class="menu-link "><span class="menu-icona">▤</span><span>Report</span></a>
+    
+    <a href="/mesi" class="menu-link attivo"><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link "><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
+    <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">A</div>
+    <div class="utente-dati"><strong>admin</strong><small>Amministratore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<h1>Storico mesi</h1>
+
+
+<section class="scheda">
+  <h2>Riepilogo annuale</h2>
+  <div class="azioni">
+    <a class="bottone" href="/anni/2026">Anno 2026</a>
+  </div>
+</section>
+
+
+<section class="scheda">
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th class="n">Collaboratori</th><th class="n">Ore</th>
+      <th class="n">Giorni lavorati</th>
+      <th class="n">Giorni trasferta</th>
+      <th class="n">Importo sede (€)</th>
+      <th class="n">Importo trasferta (€)</th><th class="n">Totale (€)</th><th>Caricato</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/mesi/3">Novembre 2026</a></td>
+        <td class="n">2</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+        <td class="n">90,00</td>
+        <td class="n">315,00</td>
+        <td class="n"><strong>405,00</strong></td>
+        
+        <td>01/12/2026 09:30 · admin</td>
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/2">Ottobre 2026</a></td>
+        <td class="n">3</td>
+        <td class="n">31,75</td>
+        <td class="n">4</td>
+        <td class="n">3</td>
+        
+        <td class="n">95,62</td>
+        <td class="n">962,50</td>
+        <td class="n"><strong>1.058,12</strong></td>
+        
+        <td>01/12/2026 09:30 · admin</td>
+      </tr>
+    
+      <tr>
+        <td><a href="/mesi/1">Settembre 2026</a></td>
+        <td class="n">3</td>
+        <td class="n">29,50</td>
+        <td class="n">4</td>
+        <td class="n">2</td>
+        
+        <td class="n">326,25</td>
+        <td class="n">525,00</td>
+        <td class="n"><strong>851,25</strong></td>
+        
+        <td>01/12/2026 09:30 · admin</td>
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  
+</section>
+
+</main>
+</body>
+</html>

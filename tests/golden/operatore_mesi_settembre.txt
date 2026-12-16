@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Settembre 2026 · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/mesi" class="menu-link attivo"><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">O</div>
+    <div class="utente-dati"><strong>operatore</strong><small>Operatore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<p><a href="/mesi">← Storico mesi</a></p>
+<div class="testata">
+  <div>
+    <h1>Settembre 2026</h1>
+    <p class="nota">File «export.csv» caricato il 01/12/2026 09:30 da admin</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/mesi/1/esporta.xlsx">Esporta Excel</a>
+    <a class="bottone" href="/mesi/1/esporta.csv">Esporta CSV</a>
+    
+  </div>
+</div>
+
+<section class="scheda">
+  <h2>Parametri di calcolo</h2>
+  
+  <p>Sede: <strong>Cagliari</strong> · Ore di viaggio:
+     <strong>escluse</strong> nel totale delle ore lavorate.</p>
+  <p class="nota">Trasferta = giorno in una città diversa dalla sede. I parametri li modifica un amministratore.</p>
+  
+</section>
+
+
+
+
+
+<section class="scheda" id="riepilogo">
+  <h2>Riepilogo</h2>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Anna Bianchi</td>
+        <td class="n">9,00</td>
+        <td class="n">9:00</td>
+        <td class="n">0,00</td>
+        <td class="n">9,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Luca Verdi</td>
+        <td class="n">6,00</td>
+        <td class="n">6:00</td>
+        <td class="n">6,00</td>
+        <td class="n">0,00</td>
+        <td class="n">1</td>
+        <td class="n">0</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Mario Rossi</td>
+        <td class="n">14,50</td>
+        <td class="n">14:30</td>
+        <td class="n">8,50</td>
+        <td class="n">6,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+    </tbody>
+    <tfoot><tr>
+      <td>Totale (3)</td>
+      <td class="n">29,50</td><td class="n">29:30</td><td></td><td></td>
+      <td class="n">4</td><td class="n">2</td>
+      
+    </tr></tfoot>
+  </table>
+  </div>
+  
+  
+  <p class="nota">Non contate: 1 righe di «Formazione ricevuta» (4,00 ore).
+  Non sono ore lavorate, giorni lavorati né di trasferta e non hanno importo.</p>
+  
+</section>
+
+<section class="scheda" id="gruppi">
+  <div class="testata">
+    <h2>Per gruppo</h2>
+    
+  </div>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Gruppo</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Sud</td>
+        <td class="n">2</td>
+        <td class="n">20,50</td>
+        <td class="n">20:30</td>
+        <td class="n">14,50</td>
+        <td class="n">6,00</td>
+        <td class="n">3</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+      <tr>
+        <td>Senza gruppo</td>
+        <td class="n">1</td>
+        <td class="n">9,00</td>
+        <td class="n">9:00</td>
+        <td class="n">0,00</td>
+        <td class="n">9,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I giorni lavorati sono la somma dei giorni di ciascun lavoratore. Un lavoratore in più
+  gruppi compare in ciascuno, quindi i gruppi non si sommano tra loro.</p>
+  
+</section>
+
+<section class="scheda" id="trasferte">
+  <div class="testata">
+    <h2>Dettaglio trasferte</h2>
+    
+  </div>
+  
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th>Data</th><th>Città</th><th class="n">Ore attività</th>
+      <th class="n">Ore viaggio</th>
+      
+    </tr></thead>
+    <tbody>
+    
+      <tr class="">
+        <td>Anna Bianchi</td>
+        <td>03/09/2026</td>
+        <td>Sassari</td>
+        <td class="n">9,00</td>
+        <td class="n">0,00</td>
+        
+      </tr>
+    
+      <tr class="">
+        <td>Mario Rossi</td>
+        <td>02/09/2026</td>
+        <td>Oristano</td>
+        <td class="n">6,00</td>
+        <td class="n">2,00</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  
+</section>
+
+</main>
+</body>
+</html>

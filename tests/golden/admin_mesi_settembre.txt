@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Settembre 2026 · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/report" class="menu-link "><span class="menu-icona">▤</span><span>Report</span></a>
+    
+    <a href="/mesi" class="menu-link attivo"><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link "><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
+    <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">A</div>
+    <div class="utente-dati"><strong>admin</strong><small>Amministratore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<p><a href="/mesi">← Storico mesi</a></p>
+<div class="testata">
+  <div>
+    <h1>Settembre 2026</h1>
+    <p class="nota">File «export.csv» caricato il 01/12/2026 09:30 da admin</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/mesi/1/esporta.xlsx">Esporta Excel</a>
+    <a class="bottone" href="/mesi/1/esporta.csv">Esporta CSV</a>
+    
+    <form method="post" action="/mesi/1/elimina" class="inline"
+          data-conferma="Eliminare definitivamente questo mese e le sue scelte?">
+      <input type="hidden" name="csrf" value="X">
+      <button class="pericolo">Elimina mese</button>
+    </form>
+    
+  </div>
+</div>
+
+<section class="scheda">
+  <h2>Parametri di calcolo</h2>
+  
+  <form method="post" action="/mesi/1/parametri" class="griglia">
+    <input type="hidden" name="csrf" value="X">
+    <label>Sede <input name="sede" value="Cagliari" required></label>
+    <label>Tariffa giornaliera (€) <input name="tariffa_giornaliera" inputmode="decimal" value="180,00" required></label>
+    <label>Trasferta CA-OR (€/giornata) <input name="tariffa_ca_or" inputmode="decimal" value="280,00" required></label>
+    <label>Trasferta SS-NU (€/giornata) <input name="tariffa_ss_nu" inputmode="decimal" value="330,00" required></label>
+    <label>Tariffa trasferta predefinita
+      <select name="tariffa_predefinita">
+        <option value="CA-OR" selected>CA-OR</option><option value="SS-NU" >SS-NU</option>
+      </select>
+    </label>
+    <label class="spunta"><input type="checkbox" name="includi_viaggio" > Includi ore di viaggio nel totale</label>
+    <button class="primario">Salva e ricalcola</button>
+  </form>
+  <p class="nota">Giornata = 8 ore. Trasferta = giorno in una città diversa dalla sede. La tariffa di
+  trasferta segue la zona del comune (<a href="/zone">pagina Zone</a>); la «predefinita» vale solo per le città
+  senza zona.</p>
+  
+</section>
+
+
+<section class="scheda" id="confronto-costi">
+  <h2>Confronto costi e importi · Settembre 2026</h2>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <tbody>
+      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">315,00</td>
+      <td class="n"><strong>315,00</strong></td><td>Solo importo</td></tr>
+    
+      <tr><td>Luca Verdi</td><td class="n">0,00</td><td class="n">135,00</td>
+      <td class="n"><strong>135,00</strong></td><td>Solo importo</td></tr>
+    
+      <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">401,25</td>
+      <td class="n"><strong>401,25</strong></td><td>Solo importo</td></tr>
+    </tbody>
+    <tfoot><tr><td>Totale</td><td class="n">0,00</td>
+      <td class="n">851,25</td><td class="n">851,25</td><td></td></tr></tfoot>
+  </table>
+  </div>
+  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
+    Solo importo: dipendente presente in SIMI ma assente dal PDF. I dipendenti non SIMI sono elencati separatamente e non incidono sul totale.</p>
+  
+</section>
+
+
+
+<section class="scheda" id="dipendenti-non-simi">
+  <h2>Dipendenti non SIMI</h2>
+  <p class="nota">Presenti nel PDF dei costi ma assenti dal riepilogo SIMI del mese. I relativi costi non vengono conteggiati.</p>
+  <div class="scorri"><table>
+    <thead><tr><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <tbody>
+      <tr><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
+    
+      <tr><td>ROSSI MARIO</td><td class="n">1.523,45</td></tr>
+    
+      <tr><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+
+<section class="scheda" id="riepilogo">
+  <h2>Riepilogo</h2>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      <th class="n">Importo sede (€)</th>
+      <th class="n">Importo trasferta (€)</th><th class="n">Importo totale (€)</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Anna Bianchi</td>
+        <td class="n">9,00</td>
+        <td class="n">9:00</td>
+        <td class="n">0,00</td>
+        <td class="n">9,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+        <td class="n">0,00</td>
+        <td class="n">315,00</td>
+        <td class="n"><strong>315,00</strong></td>
+        
+      </tr>
+    
+      <tr>
+        <td>Luca Verdi</td>
+        <td class="n">6,00</td>
+        <td class="n">6:00</td>
+        <td class="n">6,00</td>
+        <td class="n">0,00</td>
+        <td class="n">1</td>
+        <td class="n">0</td>
+        
+        <td class="n">135,00</td>
+        <td class="n">0,00</td>
+        <td class="n"><strong>135,00</strong></td>
+        
+      </tr>
+    
+      <tr>
+        <td>Mario Rossi</td>
+        <td class="n">14,50</td>
+        <td class="n">14:30</td>
+        <td class="n">8,50</td>
+        <td class="n">6,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        
+        <td class="n">191,25</td>
+        <td class="n">210,00</td>
+        <td class="n"><strong>401,25</strong></td>
+        
+      </tr>
+    
+    </tbody>
+    <tfoot><tr>
+      <td>Totale (3)</td>
+      <td class="n">29,50</td><td class="n">29:30</td><td></td><td></td>
+      <td class="n">4</td><td class="n">2</td>
+      
+      <td class="n">326,25</td><td class="n">525,00</td>
+      <td class="n">851,25</td>
+      
+    </tr></tfoot>
+  </table>
+  </div>
+  
+  
+  <p class="nota">Non contate: 1 righe di «Formazione ricevuta» (4,00 ore).
+  Non sono ore lavorate, giorni lavorati né di trasferta e non hanno importo.</p>
+  
+</section>
+
+<section class="scheda" id="gruppi">
+  <div class="testata">
+    <h2>Per gruppo</h2>
+    <a class="bottone" href="/gruppi">Gestisci gruppi</a>
+  </div>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Gruppo</th><th class="n">Collaboratori</th><th class="n">Ore lavorate</th><th class="n">h:mm</th>
+      <th class="n">Ore in sede</th><th class="n">Ore trasferta</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      <th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
+      <th class="n">Importo totale (€)</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td>Sud</td>
+        <td class="n">2</td>
+        <td class="n">20,50</td>
+        <td class="n">20:30</td>
+        <td class="n">14,50</td>
+        <td class="n">6,00</td>
+        <td class="n">3</td>
+        <td class="n">1</td>
+        
+        <td class="n">326,25</td>
+        <td class="n">210,00</td>
+        <td class="n"><strong>536,25</strong></td>
+        
+      </tr>
+    
+      <tr>
+        <td>Senza gruppo</td>
+        <td class="n">1</td>
+        <td class="n">9,00</td>
+        <td class="n">9:00</td>
+        <td class="n">0,00</td>
+        <td class="n">9,00</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        
+        <td class="n">0,00</td>
+        <td class="n">315,00</td>
+        <td class="n"><strong>315,00</strong></td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">I giorni lavorati sono la somma dei giorni di ciascun lavoratore. Un lavoratore in più
+  gruppi compare in ciascuno, quindi i gruppi non si sommano tra loro.</p>
+  
+</section>
+
+<section class="scheda" id="trasferte">
+  <div class="testata">
+    <h2>Dettaglio trasferte</h2>
+    
+  </div>
+  
+  
+  
+  <div class="msg errore">2 trasferte sono in città senza zona e usano la tariffa predefinita
+  (CA-OR): <a href="/zone">assegna la zona</a>.</div>
+  
+  <p class="nota">La tariffa è assegnata in automatico dalla zona del comune; puoi cambiarla per una singola
+  trasferta dal menu e il riepilogo si aggiorna subito. Le righe evidenziate hanno una scelta manuale.
+  Accanto al menu: <em>zona</em> = automatica, <em>manuale</em> = scelta a mano, <em>predefinita</em> = città senza zona.</p>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Collaboratore</th><th>Data</th><th>Città</th><th class="n">Ore attività</th>
+      <th class="n">Ore viaggio</th>
+      <th>Tariffa</th><th class="n">Importo (€)</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr class="">
+        <td>Anna Bianchi</td>
+        <td>03/09/2026</td>
+        <td>Sassari</td>
+        <td class="n">9,00</td>
+        <td class="n">0,00</td>
+        
+        <td>
+          <form method="post" action="/mesi/1/trasferta" class="inline">
+            <input type="hidden" name="csrf" value="X">
+            <input type="hidden" name="collaboratore" value="Anna Bianchi">
+            <input type="hidden" name="data" value="2026-09-03">
+            <input type="hidden" name="citta" value="Sassari">
+            <select name="tariffa" data-autosubmit aria-label="Tariffa della trasferta">
+              <option value="CA-OR" selected>CA-OR</option><option value="SS-NU" >SS-NU</option>
+            </select>
+            <noscript><button>OK</button></noscript>
+          </form>
+          <span class="origine">predefinita</span>
+        </td>
+        <td class="n">315,00</td>
+        
+      </tr>
+    
+      <tr class="">
+        <td>Mario Rossi</td>
+        <td>02/09/2026</td>
+        <td>Oristano</td>
+        <td class="n">6,00</td>
+        <td class="n">2,00</td>
+        
+        <td>
+          <form method="post" action="/mesi/1/trasferta" class="inline">
+            <input type="hidden" name="csrf" value="X">
+            <input type="hidden" name="collaboratore" value="Mario Rossi">
+            <input type="hidden" name="data" value="2026-09-02">
+            <input type="hidden" name="citta" value="Oristano">
+            <select name="tariffa" data-autosubmit aria-label="Tariffa della trasferta">
+              <option value="CA-OR" selected>CA-OR</option><option value="SS-NU" >SS-NU</option>
+            </select>
+            <noscript><button>OK</button></noscript>
+          </form>
+          <span class="origine">predefinita</span>
+        </td>
+        <td class="n">210,00</td>
+        
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  
+</section>
+
+</main>
+</body>
+</html>

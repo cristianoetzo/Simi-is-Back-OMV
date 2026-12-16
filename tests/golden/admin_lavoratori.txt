@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Lavoratori · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link "><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/report" class="menu-link "><span class="menu-icona">▤</span><span>Report</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link attivo"><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+    <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
+    <a href="/costi" class="menu-link "><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
+    <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
+    <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
+    <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">A</div>
+    <div class="utente-dati"><strong>admin</strong><small>Amministratore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<h1>Lavoratori</h1>
+
+<section class="scheda">
+  <form method="get" action="/lavoratori" class="riga">
+    <label>Cerca per nome <input name="q" value="" maxlength="100"></label>
+    <label>Anno
+      <select name="anno">
+        <option value="">Tutti gli anni</option>
+        <option value="2026" >2026</option>
+      </select>
+    </label>
+    <button class="bottone">Filtra</button>
+  </form>
+</section>
+
+<section class="scheda" id="lista-lavoratori">
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Lavoratore</th><th>Gruppi</th><th class="n">Mesi</th><th class="n">Ore lavorate</th>
+      <th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
+      <th class="n">Importo totale (€)</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=Anna%20Bianchi">Anna Bianchi</a></td>
+        <td class="elenco"></td>
+        <td class="n">2</td>
+        <td class="n">21,25</td>
+        <td class="n">3</td>
+        <td class="n">2</td>
+        <td class="n"><strong>690,62</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=Luca%20Verdi">Luca Verdi</a></td>
+        <td class="elenco">Sud</td>
+        <td class="n">2</td>
+        <td class="n">15,00</td>
+        <td class="n">2</td>
+        <td class="n">1</td>
+        <td class="n"><strong>450,00</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=Mario%20Rossi">Mario Rossi</a></td>
+        <td class="elenco">Sud</td>
+        <td class="n">3</td>
+        <td class="n">26,50</td>
+        <td class="n">4</td>
+        <td class="n">2</td>
+        <td class="n"><strong>771,25</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=Paolo%20Neri">Paolo Neri</a></td>
+        <td class="elenco"></td>
+        <td class="n">1</td>
+        <td class="n">11,50</td>
+        <td class="n">1</td>
+        <td class="n">1</td>
+        <td class="n"><strong>402,50</strong></td>
+      </tr>
+    
+    </tbody>
+  </table>
+  </div>
+  <p class="nota">4 lavoratori. Apri un nome per il riepilogo per anno e per mese.</p>
+  
+</section>
+
+</main>
+</body>
+</html>

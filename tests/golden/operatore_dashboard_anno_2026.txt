@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c33">
+  <title>Dashboard · Riepilogo ore e trasferte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <a class="sidebar-brand" href="/dashboard">
+    
+      <span class="brand-mark">NT</span>
+      <span class="brand-copy"><strong>NT Sardegna</strong><small>Riepiloghi SIMI</small></span>
+    
+  </a>
+
+  <div class="sidebar-sezione">AREA DI LAVORO</div>
+  <nav class="menu-principale" aria-label="Navigazione principale">
+    <a href="/dashboard" class="menu-link attivo"><span class="menu-icona">▦</span><span>Dashboard</span></a>
+    
+    <a href="/mesi" class="menu-link "><span class="menu-icona">▣</span><span>Mesi</span></a>
+    <a href="/lavoratori" class="menu-link "><span class="menu-icona">♙</span><span>Lavoratori</span></a>
+    <a href="/gruppi" class="menu-link "><span class="menu-icona">♧</span><span>Gruppi</span></a>
+
+    
+  </nav>
+
+  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+
+  <div class="sidebar-utente">
+    <div class="utente-avatar">O</div>
+    <div class="utente-dati"><strong>operatore</strong><small>Operatore</small></div>
+    <a class="utente-account" href="/account" title="Account" aria-label="Account">⚙</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="X">
+      <button class="logout-button" title="Esci" aria-label="Esci">↗</button>
+    </form>
+  </div>
+</aside>
+
+<main class="contenuto-principale  ">
+  
+  
+<section class="dashboard-importa">
+  <a class="bottone primario" href="/import">Importa export</a>
+</section>
+
+
+
+<section class="scheda">
+  <h2>Confronto attività mese su mese</h2>
+  <p class="nota">Confronto delle ore e dei collaboratori rispetto al mese precedente. Nessun dato economico viene mostrato.</p>
+  <div class="scorri">
+    <table>
+      <thead><tr><th>Mese</th><th class="n">Collaboratori</th><th class="n">Variazione</th><th class="n">Ore</th><th class="n">Variazione ore</th></tr></thead>
+      <tbody>
+      
+        <tr><td>Settembre 2026</td><td class="n">3</td>
+        <td class="n">—</td>
+        <td class="n">29.5</td>
+        <td class="n">—</td></tr>
+      
+        <tr><td>Ottobre 2026</td><td class="n">3</td>
+        <td class="n">+0</td>
+        <td class="n">31.75</td>
+        <td class="n">+2.25</td></tr>
+      
+        <tr><td>Novembre 2026</td><td class="n">2</td>
+        <td class="n">-1</td>
+        <td class="n">13.0</td>
+        <td class="n">-18.75</td></tr>
+      
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
+
+
+</main>
+</body>
+</html>
