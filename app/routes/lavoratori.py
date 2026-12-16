@@ -48,7 +48,8 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
         if qn and qn not in calcolo.norm_comune(nome):
             continue
         r["Mesi"] = mesi_n.get(nome, 0)
-        r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items() if nome in membri))
+        r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items()
+                                       if calcolo.norm_comune(nome) in membri))
         righe.append(r if u.is_admin else _senza_importi_dict(r))
     return render(request, "lavoratori.html", u, lavoratori=righe, anni=anni, anno=sel,
                   q=q[:100])
@@ -179,7 +180,8 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
                                for p in tutti_periodi), 2),
                            differenza=round(importo_totale - costo_totale, 2))
     complessivo = pulisci(complessivo)
-    gruppi = sorted(g for g, membri in gruppi_dict(db).items() if nome in membri)
+    gruppi = sorted(g for g, membri in gruppi_dict(db).items()
+                    if calcolo.norm_comune(nome) in membri)
     return dict(anni=anni, complessivo=complessivo, gruppi=gruppi,
                 n_mesi=sum(1 for p in tutti_periodi if p["attivita"]))
 

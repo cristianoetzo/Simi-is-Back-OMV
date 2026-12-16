@@ -6,6 +6,17 @@ from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Integer, Str
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
+def _euro_in_centesimi(colonna: str) -> property:
+    """Espone in euro (float) un importo salvato in centesimi interi."""
+    def leggi(self):
+        valore = getattr(self, colonna)
+        return None if valore is None else valore / 100
+
+    def scrivi(self, euro):
+        setattr(self, colonna, None if euro is None else int(round(float(euro) * 100)))
+    return property(leggi, scrivi)
+
+
 class Base(DeclarativeBase):
     pass
 
@@ -41,9 +52,13 @@ class Impostazioni(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     sede: Mapped[str] = mapped_column(String(100), default="Cagliari")
     includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
-    tariffa_giornaliera: Mapped[float] = mapped_column(Float, default=180.0)
-    tariffa_ca_or: Mapped[float] = mapped_column(Float, default=280.0)
-    tariffa_ss_nu: Mapped[float] = mapped_column(Float, default=330.0)
+    # Tariffe in centesimi interi; le proprietà senza _cent le espongono in euro.
+    tariffa_giornaliera_cent: Mapped[int] = mapped_column(Integer, default=18000)
+    tariffa_ca_or_cent: Mapped[int] = mapped_column(Integer, default=28000)
+    tariffa_ss_nu_cent: Mapped[int] = mapped_column(Integer, default=33000)
+    tariffa_giornaliera = _euro_in_centesimi("tariffa_giornaliera_cent")
+    tariffa_ca_or = _euro_in_centesimi("tariffa_ca_or_cent")
+    tariffa_ss_nu = _euro_in_centesimi("tariffa_ss_nu_cent")
     tariffa_predefinita: Mapped[str] = mapped_column(String(10), default="CA-OR")
     smtp_host: Mapped[str | None] = mapped_column(String(255), nullable=True)
     smtp_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -65,9 +80,12 @@ class Mese(Base):
     # parametri di calcolo propri del mese
     sede: Mapped[str] = mapped_column(String(100))
     includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
-    tariffa_giornaliera: Mapped[float] = mapped_column(Float)
-    tariffa_ca_or: Mapped[float] = mapped_column(Float)
-    tariffa_ss_nu: Mapped[float] = mapped_column(Float)
+    tariffa_giornaliera_cent: Mapped[int] = mapped_column(Integer)
+    tariffa_ca_or_cent: Mapped[int] = mapped_column(Integer)
+    tariffa_ss_nu_cent: Mapped[int] = mapped_column(Integer)
+    tariffa_giornaliera = _euro_in_centesimi("tariffa_giornaliera_cent")
+    tariffa_ca_or = _euro_in_centesimi("tariffa_ca_or_cent")
+    tariffa_ss_nu = _euro_in_centesimi("tariffa_ss_nu_cent")
     tariffa_predefinita: Mapped[str] = mapped_column(String(10), default="CA-OR")
 
     righe: Mapped[list["Riga"]] = relationship(
@@ -104,12 +122,22 @@ class Gruppo(Base):
 
 
 class GruppoMembro(Base):
+    """Membro di un gruppo. Il collegamento ai dati SIMI usa `collaboratore_norm`
+    (nome senza maiuscole, accenti e punteggiatura), così «ROSSI Mario» e «Rossi Mario»
+    restano lo stesso lavoratore anche se l'export cambia la grafia."""
     __tablename__ = "gruppi_membri"
-    __table_args__ = (UniqueConstraint("gruppo_id", "collaboratore"),)
+    __table_args__ = (UniqueConstraint("gruppo_id", "collaboratore_norm"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    gruppo_id: Mapped[int] = mapped_column(ForeignKey("gruppi.id"), index=True)
+    gruppo_id: Mapped[int] = mapped_column(ForeignKey("gruppi.id", ondelete="CASCADE"), index=True)
     collaboratore: Mapped[str] = mapped_column(String(200))
+    collaboratore_norm: Mapped[str] = mapped_column(String(200), index=True)
     gruppo: Mapped["Gruppo"] = relationship(back_populates="membri")
+
+    def __init__(self, **kw):
+        if "collaboratore" in kw and "collaboratore_norm" not in kw:
+            from .calcolo import norm_comune
+            kw["collaboratore_norm"] = norm_comune(kw["collaboratore"])
+        super().__init__(**kw)
 
 
 class Comune(Base):

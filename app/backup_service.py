@@ -47,7 +47,7 @@ def create_sqlite_backup(database_path: Path, directory: Path, kind: str = "manu
     """Crea una copia coerente tramite SQLite Online Backup API."""
     source_path = _database_path(database_path)
     target_dir = backup_directory(directory)
-    safe_kind = kind if kind in {"automatico", "manuale", "pre-ripristino"} else "manuale"
+    safe_kind = kind if kind in {"automatico", "manuale", "pre-ripristino", "pre-migrazione"} else "manuale"
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     destination = target_dir / f"{PREFIX}{safe_kind}_{stamp}.db"
     fd, temporary_name = tempfile.mkstemp(prefix=".backup-", suffix=".tmp", dir=target_dir)

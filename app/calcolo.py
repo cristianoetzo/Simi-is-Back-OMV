@@ -264,17 +264,18 @@ def aggrega(df: pd.DataFrame, colonna: str, sede: str, includi_viaggio: bool = F
 
 def aggrega_gruppi(df: pd.DataFrame, gruppi: dict, sede: str,
                    includi_viaggio: bool = False) -> pd.DataFrame:
-    """`gruppi`: {nome: {collaboratori}}. Un collaboratore può stare in più gruppi."""
+    """`gruppi`: {nome: {nomi normalizzati}}. Un collaboratore può stare in più gruppi."""
     if not gruppi:
         return pd.DataFrame(columns=["Gruppo"] + COL_AGGREGATO)
     parti, assegnati = [], set()
+    chiavi_nomi = df["Collaboratore"].map(norm_comune)
     for nome, membri in gruppi.items():
         assegnati |= set(membri)
-        sub = df[df["Collaboratore"].isin(membri)]
+        sub = df[chiavi_nomi.isin(membri)]
         if not sub.empty:
             parti.append(sub.assign(Gruppo=nome))
     chiavi = sorted(gruppi)
-    resto = df[~df["Collaboratore"].isin(assegnati)]
+    resto = df[~chiavi_nomi.isin(assegnati)]
     if not resto.empty:
         parti.append(resto.assign(Gruppo=SENZA_GRUPPO))
         chiavi.append(SENZA_GRUPPO)
@@ -425,7 +426,10 @@ def somma_riepiloghi(lista: list) -> pd.DataFrame:
 
 
 def somma_gruppi(lista: list, gruppi: dict, collaboratori_anno: set) -> pd.DataFrame:
-    """Totali annuali per gruppo (somma dei mesi). «Collaboratori» = membri attivi nell'anno."""
+    """Totali annuali per gruppo (somma dei mesi). «Collaboratori» = membri attivi nell'anno.
+
+    `gruppi` ha i nomi normalizzati; `collaboratori_anno` i nomi come nell'export."""
+    collaboratori_anno = {norm_comune(n) for n in collaboratori_anno}
     parti = [g for g in lista if not g.empty]
     if not gruppi or not parti:
         return pd.DataFrame(columns=["Gruppo"] + COL_AGGREGATO)
