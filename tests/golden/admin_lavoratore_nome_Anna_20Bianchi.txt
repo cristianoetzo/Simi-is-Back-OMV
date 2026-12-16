@@ -39,7 +39,7 @@
     
   </nav>
 
-  <div class="sidebar-versione">Versione <strong>1.1.0</strong></div>
+  <div class="sidebar-versione">Versione <strong>X</strong></div>
 
   <div class="sidebar-utente">
     <div class="utente-avatar">A</div>
