@@ -10,7 +10,7 @@ Edizione indipendente di Simi-is-Back predisposta per OpenMediaVault e Docker Co
 4. In OpenMediaVault apri Compose e crea uno stack usando il file `docker-compose.yml`.
 5. Avvia lo stack con la build dell'immagine.
 
-La porta predefinita è **18082**. Se è occupata, cambia il valore di `SIMI_PORT` nel file Compose.
+La porta predefinita è **18082**. Se è occupata, cambia solo il primo numero della riga `"18082:8000"` nel file Compose: il secondo (8000) è la porta interna dell'app.
 
 ## Dati e aggiornamenti
 
