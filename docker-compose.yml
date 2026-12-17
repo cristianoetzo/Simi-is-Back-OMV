@@ -4,7 +4,7 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "${SIMI_PORT:-18082}:8000"
+      - "18082:18082"
     environment:
       RIEPILOGHI_DATA: /app/data
       # Proprietario dei file in ./data (OpenMediaVault: primo utente 1000, gruppo "users" 100).
