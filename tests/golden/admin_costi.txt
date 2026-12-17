@@ -31,6 +31,7 @@
     
     <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
     <a href="/costi" class="menu-link attivo"><span class="menu-icona">€</span><span>Costi</span></a>
+    <a href="/spese" class="menu-link "><span class="menu-icona">✎</span><span>Note spese</span></a>
     <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
     <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
     <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>

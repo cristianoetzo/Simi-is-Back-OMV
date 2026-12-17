@@ -56,6 +56,15 @@ guasto del disco, monta una cartella di un altro disco o di una condivisione e i
 Durante un ripristino da backup l'app attende la fine delle operazioni in corso e risponde
 503 alle nuove richieste per qualche secondo.
 
+## Note spese
+
+Da **Note spese** (solo amministratori) si carica il file Excel mensile delle spese, con un
+foglio per dipendente e le tabelle «Rimborsi spese» e «Rimborsi chilometrici». Per ogni voce
+si salvano dipendente, matricola, categoria, descrizione, data, km, costo e costo rimborsabile.
+Con rimborsabile a 0 la spesa è pagata dall'azienda; altrimenti è anticipata dal dipendente e
+rimborsata in busta paga. IBAN e codice fiscale non vengono salvati. Il mese si ricava dal nome
+del file («… - Novembre 2026.xlsx») o dalle date; i totali scritti nel file vengono verificati.
+
 ## Aggiornamenti del database
 
 Lo schema del database ha un numero di versione (tabella `schema_versione`). All'avvio

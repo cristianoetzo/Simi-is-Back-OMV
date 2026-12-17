@@ -20,7 +20,7 @@ from . import backup_service, config, smtp
 from .db import crea_session_factory
 from .models import AuditEvento, Utente
 from .routes import (accesso, anni, backup, costi, dashboard, gruppi, impostazioni, lavoratori,
-                     mesi, report, utenti, zone)
+                     mesi, report, spese, utenti, zone)
 from .security import LimiteTentativi
 from .web import BASE, NonAutenticato, get_db, render, vai
 
@@ -139,8 +139,8 @@ def create_app(db_url: str | None = None, secret: str | None = None,
         return render(request, "errore.html", utente, exc.status_code,
                       codice=exc.status_code, dettaglio=exc.detail)
 
-    for modulo in (accesso, dashboard, mesi, anni, lavoratori, report, costi, zone, gruppi,
-                   impostazioni, backup, utenti):
+    for modulo in (accesso, dashboard, mesi, anni, lavoratori, report, costi, spese, zone,
+                   gruppi, impostazioni, backup, utenti):
         app.include_router(modulo.router)
     return app
 

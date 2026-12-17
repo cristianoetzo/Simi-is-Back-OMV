@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titolo %}Note spese{% endblock %}
+{% block corpo %}
+<h1>Note spese</h1>
+
+<section class="scheda">
+  <h2>Carica il file mensile delle spese</h2>
+  <form method="post" action="/spese/carica" enctype="multipart/form-data" class="riga">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>File Excel
+      <input type="file" name="file" accept=".xlsx,.xlsm" required>
+    </label>
+    <label class="spunta"><input type="checkbox" name="sostituisci"> Sostituisci il mese se già presente</label>
+    <button class="primario">Carica</button>
+  </form>
+  <p class="nota">Un foglio per dipendente, con le tabelle «Rimborsi spese» e «Rimborsi chilometrici».
+  Per ogni voce si leggono dipendente, matricola, categoria, descrizione, data, costo e costo rimborsabile.
+  <strong>Rimborsabile a 0</strong>: spesa pagata dall'azienda. <strong>Rimborsabile maggiore di 0</strong>:
+  spesa anticipata dal dipendente e rimborsata in busta paga. Il mese si ricava dal nome del file
+  (ad esempio «Novembre 2026»), altrimenti dalle date. IBAN e codice fiscale non vengono salvati.
+  Se il totale rimborsabile scritto nel file non coincide con la somma delle voci, non viene importato nulla.</p>
+</section>
+
+<section class="scheda">
+  {% if mesi %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti</th><th class="n">Voci</th><th class="n">Totale (€)</th>
+      <th class="n">Pagato dall'azienda (€)</th><th class="n">Rimborsi in busta paga (€)</th><th>Caricato</th>
+    </tr></thead>
+    <tbody>
+    {% for r in mesi %}
+      <tr>
+        <td><a href="/spese/{{ r.s.id }}">{{ r.s.mese|nome_mese }} {{ r.s.anno }}</a></td>
+        <td>{{ r.s.ditta }}</td>
+        <td class="n">{{ r.dipendenti }}</td>
+        <td class="n">{{ r.n }}</td>
+        <td class="n"><strong>{{ r.costo|euro }}</strong></td>
+        <td class="n">{{ r.azienda|euro }}</td>
+        <td class="n">{{ r.rimborsato|euro }}</td>
+        <td>{{ r.s.caricato_il|data_ora }} · {{ r.s.caricato_da }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>Nessun mese caricato: inizia con un file qui sopra.</p>
+  {% endif %}
+</section>
+{% endblock %}

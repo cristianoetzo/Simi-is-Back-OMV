@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titolo %}Spese {{ s.mese|nome_mese }} {{ s.anno }}{% endblock %}
+{% block corpo %}
+<p><a href="/spese">← Note spese</a></p>
+<div class="testata">
+  <div>
+    <h1>Spese {{ s.mese|nome_mese }} {{ s.anno }}</h1>
+    <p class="nota">{{ s.ditta }} · file «{{ s.nome_file }}» caricato il {{ s.caricato_il|data_ora }} da {{ s.caricato_da }}</p>
+  </div>
+  <div class="azioni">
+    <a class="bottone" href="/spese/{{ s.id }}/esporta.xlsx">Esporta Excel</a>
+    <form method="post" action="/spese/{{ s.id }}/elimina" class="inline"
+          data-conferma="Eliminare le spese di questo mese?">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="pericolo">Elimina</button>
+    </form>
+  </div>
+</div>
+
+<section class="scheda">
+  <h2>Totali del mese</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr><th class="n">Voci</th><th class="n">Totale (€)</th><th class="n">Pagato dall'azienda (€)</th><th class="n">Rimborsi in busta paga (€)</th></tr></thead>
+    <tbody><tr><td class="n">{{ totali.n }}</td><td class="n"><strong>{{ totali.costo|euro }}</strong></td>
+      <td class="n">{{ totali.azienda|euro }}</td><td class="n">{{ totali.rimborsato|euro }}</td></tr></tbody>
+  </table>
+  </div>
+</section>
+
+{% for titolo, righe, etichetta in [("Per dipendente", per_dipendente, "Dipendente"), ("Per categoria di spesa", per_categoria, "Categoria")] %}
+<section class="scheda">
+  <h2>{{ titolo }}</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr><th>{{ etichetta }}</th><th class="n">Voci</th><th class="n">Totale (€)</th><th class="n">Pagato dall'azienda (€)</th><th class="n">Rimborsi in busta paga (€)</th></tr></thead>
+    <tbody>{% for r in righe %}
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.n }}</td><td class="n"><strong>{{ r.costo|euro }}</strong></td>
+        <td class="n">{{ r.azienda|euro }}</td><td class="n">{{ r.rimborsato|euro }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+
+<section class="scheda">
+  <h2>Tutte le voci</h2>
+  <div class="scorri">
+  <table>
+    <thead><tr><th>Dipendente</th><th>Data</th><th>Categoria</th><th>Descrizione</th><th class="n">KM</th>
+      <th class="n">Costo (€)</th><th class="n">Rimborsabile (€)</th><th>Pagata da</th></tr></thead>
+    <tbody>{% for v in s.voci %}
+      <tr><td>{{ v.dipendente }}</td><td>{{ v.data|data_it }}</td><td>{{ v.categoria }}</td>
+        <td>{{ v.descrizione }}{% if v.viaggio %}<br><span class="nota">{{ v.viaggio }}</span>{% endif %}</td>
+        <td class="n">{{ v.km|int if v.km is not none else "" }}</td>
+        <td class="n">{{ v.costo|euro }}</td><td class="n">{{ v.rimborsabile|euro }}</td><td>{{ v.pagata_da }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
