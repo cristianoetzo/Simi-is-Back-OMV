@@ -61,7 +61,7 @@ def carica_spese(request: Request, file: UploadFile = File(...), csrf: str = For
         flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
         return vai("/spese")
     if not nome_file.lower().endswith((".xlsx", ".xlsm")):
-        flash(request, "Formato non supportato: carica il file .xlsx delle note spese.", "errore")
+        flash(request, "Formato non supportato: carica il file .xlsx dei costi.", "errore")
         return vai("/spese")
     try:
         est = spese_mod.leggi_excel(contenuto, nome_file)
@@ -72,7 +72,7 @@ def carica_spese(request: Request, file: UploadFile = File(...), csrf: str = For
     esistente = db.scalar(select(SpeseMese).where(SpeseMese.anno == est["anno"],
                                                    SpeseMese.mese == est["mese"]))
     if esistente and not sostituisci:
-        flash(request, f"Le spese di {etichetta} sono già presenti: spunta «Sostituisci» "
+        flash(request, f"I costi di {etichetta} sono già presenti: spunta «Sostituisci» "
                        "per ricaricarle.", "errore")
         return vai("/spese")
     if esistente:
@@ -85,7 +85,7 @@ def carica_spese(request: Request, file: UploadFile = File(...), csrf: str = For
     db.add(nuovo)
     db.commit()
     t = _totali(nuovo.voci)
-    flash(request, f"Caricate le spese di {etichetta}: {t['n']} voci, totale € {euro(t['costo'])} "
+    flash(request, f"Caricati i costi di {etichetta}: {t['n']} voci, totale € {euro(t['costo'])} "
                    f"(azienda € {euro(t['azienda'])}, rimborsi in busta paga € {euro(t['rimborsato'])}).")
     return vai(f"/spese/{nuovo.id}")
 
@@ -141,5 +141,5 @@ def elimina_spese(sid: int, request: Request, csrf: str = Form(""),
     etichetta = f"{MESI_IT[s.mese]} {s.anno}"
     db.delete(s)
     db.commit()
-    flash(request, f"Spese di {etichetta} eliminate.")
+    flash(request, f"Costi di {etichetta} eliminati.")
     return vai("/spese")

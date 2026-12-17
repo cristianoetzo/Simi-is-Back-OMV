@@ -32,8 +32,8 @@
 
     {% if utente.is_admin %}
     <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
-    <a href="/costi" class="menu-link {% if request.url.path.startswith('/costi') %}attivo{% endif %}"><span class="menu-icona">€</span><span>Costi</span></a>
-    <a href="/spese" class="menu-link {% if request.url.path.startswith('/spese') %}attivo{% endif %}"><span class="menu-icona">✎</span><span>Note spese</span></a>
+    <a href="/costi" class="menu-link {% if request.url.path.startswith('/costi') %}attivo{% endif %}"><span class="menu-icona">€</span><span>Costi del personale</span></a>
+    <a href="/spese" class="menu-link {% if request.url.path.startswith('/spese') %}attivo{% endif %}"><span class="menu-icona">✎</span><span>Costi</span></a>
     <a href="/zone" class="menu-link {% if request.url.path.startswith('/zone') %}attivo{% endif %}"><span class="menu-icona">⌖</span><span>Zone</span></a>
     <a href="/impostazioni" class="menu-link {% if request.url.path.startswith('/impostazioni') %}attivo{% endif %}"><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
     <a href="/backup-database" class="menu-link {% if request.url.path.startswith('/backup-database') %}attivo{% endif %}"><span class="menu-icona">⤓</span><span>Backup database</span></a>

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block titolo %}Spese {{ s.mese|nome_mese }} {{ s.anno }}{% endblock %}
+{% block titolo %}Costi {{ s.mese|nome_mese }} {{ s.anno }}{% endblock %}
 {% block corpo %}
-<p><a href="/spese">← Note spese</a></p>
+<p><a href="/spese">← Costi</a></p>
 <div class="testata">
   <div>
-    <h1>Spese {{ s.mese|nome_mese }} {{ s.anno }}</h1>
+    <h1>Costi {{ s.mese|nome_mese }} {{ s.anno }}</h1>
     <p class="nota">{{ s.ditta }} · file «{{ s.nome_file }}» caricato il {{ s.caricato_il|data_ora }} da {{ s.caricato_da }}</p>
   </div>
   <div class="azioni">
     <a class="bottone" href="/spese/{{ s.id }}/esporta.xlsx">Esporta Excel</a>
     <form method="post" action="/spese/{{ s.id }}/elimina" class="inline"
-          data-conferma="Eliminare le spese di questo mese?">
+          data-conferma="Eliminare i costi di questo mese?">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <button class="pericolo">Elimina</button>
     </form>

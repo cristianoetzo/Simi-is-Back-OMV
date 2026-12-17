@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101c33">
-  <title>Costo dipendenti · Riepilogo ore e trasferte</title>
+  <title>Costi del personale · Riepilogo ore e trasferte</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
@@ -30,8 +30,8 @@
 
     
     <div class="sidebar-sezione sidebar-sezione-spazio">GESTIONE</div>
-    <a href="/costi" class="menu-link attivo"><span class="menu-icona">€</span><span>Costi</span></a>
-    <a href="/spese" class="menu-link "><span class="menu-icona">✎</span><span>Note spese</span></a>
+    <a href="/costi" class="menu-link attivo"><span class="menu-icona">€</span><span>Costi del personale</span></a>
+    <a href="/spese" class="menu-link "><span class="menu-icona">✎</span><span>Costi</span></a>
     <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
     <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
     <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
@@ -56,7 +56,7 @@
 <main class="contenuto-principale  ">
   
   
-<h1>Costo dipendenti</h1>
+<h1>Costi del personale</h1>
 
 <section class="scheda">
   <h2>Carica un tabulato PDF</h2>

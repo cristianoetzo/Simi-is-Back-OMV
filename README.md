@@ -56,9 +56,9 @@ guasto del disco, monta una cartella di un altro disco o di una condivisione e i
 Durante un ripristino da backup l'app attende la fine delle operazioni in corso e risponde
 503 alle nuove richieste per qualche secondo.
 
-## Note spese
+## Costi (note spese)
 
-Da **Note spese** (solo amministratori) si carica il file Excel mensile delle spese, con un
+Dalla sezione **Costi** (solo amministratori) si carica il file Excel mensile delle spese, con un
 foglio per dipendente e le tabelle «Rimborsi spese» e «Rimborsi chilometrici». Per ogni voce
 si salvano dipendente, matricola, categoria, descrizione, data, km, costo e costo rimborsabile.
 Con rimborsabile a 0 la spesa è pagata dall'azienda; altrimenti è anticipata dal dipendente e
