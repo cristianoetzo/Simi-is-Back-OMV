@@ -18,7 +18,7 @@ La porta predefinita è **18082**. Se è occupata, cambia solo il primo numero d
 - Database SQLite e file caricati sono conservati in `./data`.
 - Non cancellare la cartella `data` durante gli aggiornamenti.
 - Per aggiornare: Pull e poi Up nella pagina Compose (`docker compose pull && docker compose up -d`).
-- Per una versione precisa usa il tag, ad esempio `ghcr.io/cristianoetzo/simi-is-back-omv:1.3.0`.
+- Dopo un rilascio (tag `vX.Y.Z`) puoi fissare una versione precisa, ad esempio `ghcr.io/cristianoetzo/simi-is-back-omv:1.3.0`.
 - Questa installazione è indipendente da ZimaOS e dalle altre installazioni.
 
 ## Comandi utili
