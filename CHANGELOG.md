@@ -1,0 +1,67 @@
+# Changelog
+
+Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
+[Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/) e le versioni seguono
+[Semantic Versioning](https://semver.org/lang/it/): MAJOR per modifiche incompatibili
+(dati o configurazione), MINOR per nuove funzioni, PATCH per correzioni.
+
+## [Non rilasciato]
+
+### Aggiunto
+- Test sui casi limite del calcolo: trasferte, viaggi, formazione ricevuta, cambio di sede,
+  export a cavallo di due mesi, turni oltre la mezzanotte.
+- Test sui costi del personale con tabulati PDF generati al volo (nessun dato reale), su
+  backup e ripristino, gruppi e zone.
+- Soglie di copertura nella CI: 80% complessivo, 90% su `calcolo.py` e `costi.py`.
+- Dependabot: PR settimanali per le dipendenze Python, mensili per GitHub Actions e
+  immagine Docker.
+- Rilasci: un tag `vX.Y.Z` deve coincidere con `app/version.py`; la CI pubblica l'immagine
+  con i tag `X.Y.Z` e crea il rilascio GitHub con le note di questo file.
+
+## [1.3.0] - 2026-12-17
+
+### Aggiunto
+- Sezione **Costi**: import del file Excel mensile delle note spese (un foglio per
+  dipendente), riepiloghi per dipendente e per categoria, esportazione Excel.
+  Rimborsabile 0 = spesa pagata dall'azienda; altrimenti anticipata dal dipendente e
+  rimborsata in busta paga. IBAN e codice fiscale non vengono salvati.
+
+### Modificato
+- La sezione dei tabulati PDF si chiama ora **Costi del personale**.
+- CI di nuovo sui runner GitHub `ubuntu-latest`.
+
+## [1.2.0] - 2026-12-16
+
+### Modificato
+- `main.py` diviso in router per area; un solo confronto costi PDF / importi SIMI.
+- Migrazioni dello schema versionate (tabella `schema_versione`) con backup automatico
+  prima di ogni aggiornamento; i backup di versioni precedenti vengono aggiornati al
+  ripristino.
+- Tariffe salvate in centesimi.
+- Membri dei gruppi abbinati per nome normalizzato (maiuscole, accenti e spazi non
+  contano più).
+
+## [1.1.0] - 2026-12-16
+
+### Sicurezza
+- Sessioni revocate al cambio o alla reimpostazione della password.
+- Report Excel protetto dall'iniezione di formule.
+- Password SMTP cifrata con una chiave dedicata.
+- Container eseguito come utente non root (PUID/PGID).
+
+### Modificato
+- Un'unica configurazione SMTP per riepiloghi e recupero password.
+- Solo gli amministratori possono sostituire un mese già importato.
+- Backup in una cartella configurabile (`RIEPILOGHI_BACKUP_DIR`) con rotazione; durante il
+  ripristino le altre richieste ricevono 503.
+- Dipendenze fissate, HEALTHCHECK, proxy headers, log a rotazione.
+
+### Rimosso
+- Codice mai eseguito (JWT, Alembic, PostgreSQL, rotta `/admin`) e documentazione obsoleta.
+
+## [1.0.7] - 2026-12-13
+
+Ultima versione prima della revisione del codice.
+
+[Non rilasciato]: https://github.com/cristianoetzo/Simi-is-Back-OMV/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/cristianoetzo/Simi-is-Back-OMV/releases/tag/v1.3.0
