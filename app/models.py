@@ -200,3 +200,52 @@ class AuditEvento(Base):
     azione: Mapped[str] = mapped_column(String(20), default="")
     dettagli: Mapped[str] = mapped_column(String(300), default="")
     creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+
+class SpeseMese(Base):
+    """Note spese di un mese, lette dall'export Excel (un foglio per dipendente)."""
+    __tablename__ = "spese_mesi"
+    __table_args__ = (UniqueConstraint("anno", "mese"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    anno: Mapped[int] = mapped_column(Integer)
+    mese: Mapped[int] = mapped_column(Integer)
+    ditta: Mapped[str] = mapped_column(String(200), default="")
+    nome_file: Mapped[str] = mapped_column(String(255), default="")
+    caricato_da: Mapped[str] = mapped_column(String(64), default="")
+    caricato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    voci: Mapped[list["SpesaVoce"]] = relationship(
+        back_populates="mese_rel", cascade="all, delete-orphan",
+        order_by="(SpesaVoce.dipendente, SpesaVoce.data, SpesaVoce.id)")
+
+
+class SpesaVoce(Base):
+    """Una spesa. `rimborsabile_cent` = 0: pagata dall'azienda; altrimenti anticipata dal
+    dipendente e rimborsata in busta paga. IBAN e codice fiscale non vengono salvati."""
+    __tablename__ = "spese_voci"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    spese_mese_id: Mapped[int] = mapped_column(
+        ForeignKey("spese_mesi.id", ondelete="CASCADE"), index=True)
+    dipendente: Mapped[str] = mapped_column(String(200))
+    dipendente_norm: Mapped[str] = mapped_column(String(200), index=True)
+    matricola: Mapped[str] = mapped_column(String(30), default="")
+    tipo: Mapped[str] = mapped_column(String(20), default="spesa")   # spesa | chilometrico
+    categoria: Mapped[str] = mapped_column(String(100))
+    descrizione: Mapped[str] = mapped_column(String(300), default="")
+    viaggio: Mapped[str] = mapped_column(String(300), default="")
+    data: Mapped[date] = mapped_column(Date)
+    km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    costo_cent: Mapped[int] = mapped_column(Integer)
+    rimborsabile_cent: Mapped[int] = mapped_column(Integer, default=0)
+    mese_rel: Mapped["SpeseMese"] = relationship(back_populates="voci")
+
+    @property
+    def costo(self) -> float:
+        return self.costo_cent / 100
+
+    @property
+    def rimborsabile(self) -> float:
+        return self.rimborsabile_cent / 100
+
+    @property
+    def pagata_da(self) -> str:
+        return "Dipendente (rimborso in busta paga)" if self.rimborsabile_cent else "Azienda"

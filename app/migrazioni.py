@@ -88,10 +88,46 @@ def m003_gruppi_per_nome_normalizzato(conn: Connection) -> None:
     conn.execute(text("DROP TABLE gruppi_membri_vecchia"))
 
 
+def m004_note_spese(conn: Connection) -> None:
+    """Tabelle delle note spese mensili."""
+    if "spese_mesi" in _tabelle(conn):
+        return
+    conn.execute(text("""
+        CREATE TABLE spese_mesi (
+            id INTEGER NOT NULL PRIMARY KEY,
+            anno INTEGER NOT NULL,
+            mese INTEGER NOT NULL,
+            ditta VARCHAR(200) NOT NULL,
+            nome_file VARCHAR(255) NOT NULL,
+            caricato_da VARCHAR(64) NOT NULL,
+            caricato_il DATETIME NOT NULL,
+            UNIQUE (anno, mese)
+        )"""))
+    conn.execute(text("""
+        CREATE TABLE spese_voci (
+            id INTEGER NOT NULL PRIMARY KEY,
+            spese_mese_id INTEGER NOT NULL REFERENCES spese_mesi (id) ON DELETE CASCADE,
+            dipendente VARCHAR(200) NOT NULL,
+            dipendente_norm VARCHAR(200) NOT NULL,
+            matricola VARCHAR(30) NOT NULL,
+            tipo VARCHAR(20) NOT NULL,
+            categoria VARCHAR(100) NOT NULL,
+            descrizione VARCHAR(300) NOT NULL,
+            viaggio VARCHAR(300) NOT NULL,
+            data DATE NOT NULL,
+            km FLOAT,
+            costo_cent INTEGER NOT NULL,
+            rimborsabile_cent INTEGER NOT NULL
+        )"""))
+    conn.execute(text("CREATE INDEX ix_spese_voci_spese_mese_id ON spese_voci (spese_mese_id)"))
+    conn.execute(text("CREATE INDEX ix_spese_voci_dipendente_norm ON spese_voci (dipendente_norm)"))
+
+
 MIGRAZIONI = [
     (1, m001_colonne_storiche),
     (2, m002_tariffe_in_centesimi),
     (3, m003_gruppi_per_nome_normalizzato),
+    (4, m004_note_spese),
 ]
 VERSIONE_ATTUALE = MIGRAZIONI[-1][0]
 

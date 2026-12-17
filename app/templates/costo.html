@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block titolo %}Costo dipendenti {{ c.mese|nome_mese }} {{ c.anno }}{% endblock %}
+{% block titolo %}Costi del personale {{ c.mese|nome_mese }} {{ c.anno }}{% endblock %}
 {% block corpo %}
-<p><a href="/costi">← Costo dipendenti</a></p>
+<p><a href="/costi">← Costi del personale</a></p>
 <div class="testata">
   <div>
     <h1>{{ c.mese|nome_mese }} {{ c.anno }}</h1>

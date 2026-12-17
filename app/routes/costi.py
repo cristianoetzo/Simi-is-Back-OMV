@@ -1,4 +1,4 @@
-"""Costo dipendenti letto dai tabulati PDF."""
+"""Costi del personale letto dai tabulati PDF."""
 import io
 import os
 
@@ -104,8 +104,8 @@ def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_
         df.loc[len(df)] = ["", "Totale", round(df["G TOTALI GENERALI"].sum(), 2)]
         buf = io.BytesIO()
         with pd.ExcelWriter(buf, engine="openpyxl") as w:
-            df.to_excel(w, sheet_name="Costo dipendenti", index=False)
-            ws = w.book["Costo dipendenti"]
+            df.to_excel(w, sheet_name="Costi del personale", index=False)
+            ws = w.book["Costi del personale"]
             for col in ws.columns:
                 ws.column_dimensions[col[0].column_letter].width = (
                     max(len(str(x.value or "")) for x in col) + 3)
@@ -124,5 +124,5 @@ def elimina_costi(cid: int, request: Request, csrf: str = Form(""),
     etichetta = f"{MESI_IT[c.mese]} {c.anno}"
     db.delete(c)
     db.commit()
-    flash(request, f"Costi di {etichetta} eliminati.")
+    flash(request, f"Costi del personale di {etichetta} eliminati.")
     return vai("/costi")
