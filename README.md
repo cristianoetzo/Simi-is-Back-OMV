@@ -6,23 +6,25 @@ Edizione indipendente di Simi-is-Back predisposta per OpenMediaVault e Docker Co
 
 1. Installa Docker e il plugin Compose (openmediavault-compose).
 2. Crea una cartella dedicata ai file dell'applicazione, ad esempio `/srv/dev-disk-by-uuid-XXXX/appdata/simi-is-back-omv`.
-3. Clona questa repository o copia al suo interno i file del progetto.
-4. In OpenMediaVault apri Compose e crea uno stack usando il file `docker-compose.yml`.
-5. Avvia lo stack con la build dell'immagine.
+3. In OpenMediaVault apri Compose e crea uno stack incollando il file `docker-compose.yml`
+   (usa l'immagine già pronta `ghcr.io/cristianoetzo/simi-is-back-omv:latest`).
+   Se lo stack è in un'altra cartella, metti in `volumes` il percorso assoluto di `data`.
+4. Premi Pull e poi Up.
 
-La porta predefinita è **18082**. Se è occupata, cambia il valore di `SIMI_PORT` nel file Compose.
+La porta predefinita è **18082**. Se è occupata, cambia solo il primo numero della riga `"18082:8000"` nel file Compose: il secondo (8000) è la porta interna dell'app.
 
 ## Dati e aggiornamenti
 
 - Database SQLite e file caricati sono conservati in `./data`.
 - Non cancellare la cartella `data` durante gli aggiornamenti.
-- Per aggiornare: aggiorna i file della repository e ricrea lo stack con build.
+- Per aggiornare: Pull e poi Up nella pagina Compose (`docker compose pull && docker compose up -d`).
+- Dopo un rilascio (tag `vX.Y.Z`) puoi fissare una versione precisa, ad esempio `ghcr.io/cristianoetzo/simi-is-back-omv:1.3.0`.
 - Questa installazione è indipendente da ZimaOS e dalle altre installazioni.
 
 ## Comandi utili
 
 ```bash
-docker compose up -d --build
+docker compose pull && docker compose up -d
 docker compose logs -f web
 # creare o reimpostare un utente (con l'utente del container, non root)
 docker compose exec -u 1000:100 web python -m app.cli crea-utente mario --admin

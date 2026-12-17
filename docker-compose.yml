@@ -1,10 +1,14 @@
 services:
   web:
+    # Immagine pubblicata dalla CI a ogni modifica di main: per aggiornare basta Pull + Up.
+    # Per costruirla sul NAS dal codice clonato, commenta «image» e usa «build: .».
+    image: ghcr.io/cristianoetzo/simi-is-back-omv:latest
+    # build: .
     container_name: simi-is-back-omv
-    build: .
     restart: unless-stopped
     ports:
-      - "18082:18082"
+      # porta del NAS : porta interna dell'app (8000, non cambiarla)
+      - "18082:8000"
     environment:
       RIEPILOGHI_DATA: /app/data
       # Proprietario dei file in ./data (OpenMediaVault: primo utente 1000, gruppo "users" 100).
