@@ -23,8 +23,21 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - name: Il tag coincide con app/version.py
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          versione=$(python -c "from app.version import VERSION; print(VERSION)")
+          if [ "${GITHUB_REF_NAME}" != "v${versione}" ]; then
+            echo "::error::Il tag ${GITHUB_REF_NAME} non coincide con app/version.py (${versione})"
+            exit 1
+          fi
+          grep -q "^## \[${versione}\]" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md non ha la sezione [${versione}]"; exit 1; }
       - run: ruff check app tests
-      - run: pytest -q
+      - name: Test con copertura (minimo 80% in totale)
+        run: pytest -q --cov --cov-report=term
+      - name: Copertura dei calcoli (minimo 90% su calcolo.py e costi.py)
+        run: coverage report --include="app/calcolo.py,app/costi.py" --fail-under=90
 
   build-and-push:
     needs: test
@@ -56,3 +69,28 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  rilascio:
+    # Su un tag vX.Y.Z, dopo la pubblicazione dell'immagine: rilascio GitHub con le note
+    # della sezione corrispondente di CHANGELOG.md.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Note dal CHANGELOG
+        run: |
+          versione="${GITHUB_REF_NAME#v}"
+          awk -v v="$versione" '
+            $0 ~ "^## \\[" v "\\]" { dentro = 1; next }
+            dentro && /^## / { exit }
+            dentro { print }' CHANGELOG.md > note.md
+          cat note.md
+      - name: Crea il rilascio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file note.md \
+            --verify-tag

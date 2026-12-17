@@ -92,9 +92,19 @@ da 10 MB.
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest -q
+pytest -q --cov                 # test con copertura (minimo 80%)
 ruff check app tests
 ```
 
-Le versioni delle dipendenze sono fissate in `requirements.txt`. La CI esegue lint e test
-a ogni push e pull request, e pubblica l'immagine su GHCR solo se passano.
+Le versioni delle dipendenze sono fissate in `requirements.txt` e Dependabot apre una PR
+quando ne esce una nuova. La CI esegue lint, test e copertura (80% in totale, 90% su
+`calcolo.py` e `costi.py`) a ogni push e pull request, e pubblica l'immagine su GHCR solo
+se passano. I test non usano dati reali: i PDF e gli Excel di prova sono generati al volo.
+
+## Rilasci
+
+1. Aggiorna `app/version.py` e sposta le voci di «Non rilasciato» in una nuova sezione
+   `## [X.Y.Z] - data` di `CHANGELOG.md`; unisci la PR.
+2. Crea il tag su `main` e pubblicalo: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. La CI controlla che tag, `version.py` e CHANGELOG coincidano, pubblica l'immagine
+   `ghcr.io/cristianoetzo/simi-is-back-omv:X.Y.Z` e crea il rilascio GitHub con le note.

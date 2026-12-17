@@ -1,0 +1,9 @@
+# Copertura dei test: la CI fallisce se scende sotto le soglie.
+[run]
+source = app
+
+[report]
+# Soglia complessiva; calcolo.py e costi.py hanno una soglia più alta nella CI (90%).
+fail_under = 80
+show_missing = true
+skip_covered = true

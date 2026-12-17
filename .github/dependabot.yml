@@ -1,0 +1,40 @@
+# Aggiornamenti automatici delle versioni fissate: una PR a settimana per ecosistema.
+# La CI (ruff, test, copertura, build dell'immagine) gira su ogni PR prima dell'unione.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Rome
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Strumenti di sviluppo insieme, librerie dell'app insieme.
+      sviluppo:
+        patterns: ["pytest*", "ruff", "httpx", "coverage"]
+      librerie:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Rome
+    commit-message:
+      prefix: "ci"
+    groups:
+      azioni:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Rome
+    commit-message:
+      prefix: "docker"
