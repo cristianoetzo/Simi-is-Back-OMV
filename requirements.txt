@@ -1,11 +1,11 @@
 # Dipendenze di produzione, con versioni fissate: ogni build installa le stesse.
 # Per aggiornarle: cambia la versione qui, esegui i test (requirements-dev.txt) e poi la build.
-fastapi==0.168.1
+fastapi==0.168.3
 starlette==1.10.0
 uvicorn[standard]==0.58.0
 SQLAlchemy==2.1.10
 Jinja2==3.1.6
-python-multipart==0.0.34
+python-multipart==0.0.36
 itsdangerous==2.2.0
 pandas==3.1.2
 openpyxl==3.1.5
