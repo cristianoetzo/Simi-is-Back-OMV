@@ -8,7 +8,7 @@ from .. import calcolo, config, excel, zone as zone_mod
 from ..models import Riga, SceltaTrasferta
 from ..confronto import Archivio
 from ..servizi import (descrivi_periodi, formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
-from ..web import (MESI_IT, allegato, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
+from ..web import (MESI_IT, allegato, controlla_csrf, flash, get_db, leggi_caricamento, render, solo_admin, utente_corrente,
     vai)
 
 router = APIRouter()
@@ -39,13 +39,10 @@ def carica_mese(request: Request, file: UploadFile = File(...), csrf: str = Form
     if sostituisci and not u.is_admin:
         # La sostituzione cancella righe e scelte trasferta: solo per gli amministratori.
         raise HTTPException(403, "Solo un amministratore può sostituire i mesi già presenti.")
-    limite = config.max_upload_bytes()
-    contenuto = file.file.read(limite + 1)
-    if not contenuto:
-        flash(request, "Seleziona un file da caricare.", "errore")
-        return vai("/dashboard")
-    if len(contenuto) > limite:
-        flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
+    try:
+        contenuto = leggi_caricamento(file, config.max_upload_bytes(), "Seleziona un file da caricare.")
+    except ValueError as ex:
+        flash(request, str(ex), "errore")
         return vai("/dashboard")
     try:
         ris = importa_file(db, u, contenuto, file.filename or "file",

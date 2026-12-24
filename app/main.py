@@ -24,10 +24,6 @@ from .routes import (accesso, anni, backup, costi, dashboard, gruppi, impostazio
 from .security import LimiteTentativi
 from .web import BASE, NonAutenticato, get_db, render, vai
 
-# Riesportati per compatibilità (test e script che importano da app.main).
-from .servizi import importa_file  # noqa: F401,E402
-from .web import templates  # noqa: F401,E402
-
 
 async def _backup_periodico(app: FastAPI) -> None:
     """Backup automatico del database SQLite, controllato ogni ora."""

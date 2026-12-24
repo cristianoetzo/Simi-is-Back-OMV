@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from .. import calcolo, config, excel, spese as spese_mod
 from ..models import SpesaVoce, SpeseMese
-from ..web import MESI_IT, allegato, controlla_csrf, euro, flash, get_db, render, solo_admin, vai
+from ..web import MESI_IT, allegato, controlla_csrf, euro, flash, get_db, leggi_caricamento, render, solo_admin, vai
 
 router = APIRouter()
 
@@ -50,14 +50,11 @@ def carica_spese(request: Request, file: UploadFile = File(...), csrf: str = For
                  sostituisci: str | None = Form(None), u=Depends(solo_admin),
                  db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    limite = config.max_upload_bytes()
-    contenuto = file.file.read(limite + 1)
     nome_file = os.path.basename(file.filename or "spese.xlsx")
-    if not contenuto:
-        flash(request, "Seleziona un file Excel da caricare.", "errore")
-        return vai("/spese")
-    if len(contenuto) > limite:
-        flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
+    try:
+        contenuto = leggi_caricamento(file, config.max_upload_bytes(), "Seleziona un file Excel da caricare.")
+    except ValueError as ex:
+        flash(request, str(ex), "errore")
         return vai("/spese")
     if not nome_file.lower().endswith((".xlsx", ".xlsm")):
         flash(request, "Formato non supportato: carica il file .xlsx dei costi.", "errore")
