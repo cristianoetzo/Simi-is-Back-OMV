@@ -1,7 +1,7 @@
 """Elementi comuni alle rotte: template, filtri Jinja, dipendenze e risposte."""
 from pathlib import Path
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -86,9 +86,8 @@ def render(request: Request, template: str, utente: Utente | None = None, status
            **ctx):
     if request.session.get("uid") and not request.session.get("csrf"):
         request.session["csrf"] = nuovo_token_csrf()
-    logo_files = [config.data_dir() / f"logo_aziendale{ext}" for ext in (".png", ".jpg", ".jpeg", ".webp")]
     ctx.update(versione_app=VERSION, utente=utente, csrf=request.session.get("csrf", ""),
-               logo_aziendale=any(p.is_file() for p in logo_files),
+               logo_aziendale=config.logo_aziendale() is not None,
                messaggi=request.session.pop("flash", []))
     return templates.TemplateResponse(request, template, ctx, status_code=status)
 
@@ -97,6 +96,16 @@ def allegato(corpo: bytes, nome: str, tipo: str) -> Response:
     """File da scaricare."""
     return Response(corpo, media_type=tipo,
                     headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+
+def leggi_caricamento(file: UploadFile, limite: int, se_vuoto: str) -> bytes:
+    """Contenuto del file caricato; ValueError con il messaggio per l'utente se non va bene."""
+    contenuto = file.file.read(limite + 1)
+    if not contenuto:
+        raise ValueError(se_vuoto)
+    if len(contenuto) > limite:
+        raise ValueError(f"File troppo grande (massimo {limite // 1024 // 1024} MB).")
+    return contenuto
 
 
 def vai(url: str) -> RedirectResponse:

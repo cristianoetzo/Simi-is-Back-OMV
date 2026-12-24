@@ -46,3 +46,16 @@ def max_pdf_bytes() -> int:
 
 def max_upload_bytes() -> int:
     return int(os.environ.get("RIEPILOGHI_MAX_UPLOAD_MB", "25")) * 1024 * 1024
+
+
+TIPI_LOGO = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+             ".webp": "image/webp"}
+
+
+def percorso_logo(estensione: str) -> Path:
+    return data_dir() / f"logo_aziendale{estensione}"
+
+
+def logo_aziendale() -> Path | None:
+    """Il logo caricato in Impostazioni, se c'è."""
+    return next((p for p in map(percorso_logo, TIPI_LOGO) if p.is_file()), None)

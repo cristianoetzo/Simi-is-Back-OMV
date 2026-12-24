@@ -50,19 +50,24 @@ def richiedi_recupero_password(request: Request, email: str = Form(""), db=Depen
         limite.registra_fallimento(chiave)
     return render(request, "password_inviata.html")
 
-@router.get("/reimposta-password")
-def reimposta_password_form(request: Request, token: str = "", db=Depends(get_db)):
+def _token_valido(db, token: str) -> TokenRecupero | None:
+    """Il recupero password di questo link, se non è già usato o scaduto."""
     digest = hashlib.sha256(token.encode()).hexdigest()
     record = db.scalar(select(TokenRecupero).where(TokenRecupero.token_hash == digest))
     if not token or record is None or record.usato_il is not None or record.scade_il < datetime.now():
+        return None
+    return record
+
+@router.get("/reimposta-password")
+def reimposta_password_form(request: Request, token: str = "", db=Depends(get_db)):
+    if _token_valido(db, token) is None:
         return render(request, "reimposta_password.html", status=400, token="", errore="Link non valido o scaduto. Richiedi un nuovo link.")
     return render(request, "reimposta_password.html", token=token)
 
 @router.post("/reimposta-password")
 def salva_nuova_password(request: Request, token: str = Form(""), password: str = Form(""), conferma: str = Form(""), db=Depends(get_db)):
-    digest = hashlib.sha256(token.encode()).hexdigest()
-    record = db.scalar(select(TokenRecupero).where(TokenRecupero.token_hash == digest))
-    if not token or record is None or record.usato_il is not None or record.scade_il < datetime.now():
+    record = _token_valido(db, token)
+    if record is None:
         return render(request, "reimposta_password.html", status=400, token="", errore="Link non valido o scaduto. Richiedi un nuovo link.")
     if password != conferma:
         return render(request, "reimposta_password.html", status=400, token=token, errore="Le password non coincidono.")

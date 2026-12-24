@@ -8,7 +8,7 @@ from sqlalchemy import select
 from .. import calcolo, config, costi as costi_mod, excel
 from ..models import CostoDipendente, CostoMese
 from ..confronto import Archivio
-from ..web import MESI_IT, allegato, euro, controlla_csrf, flash, get_db, render, solo_admin, vai
+from ..web import MESI_IT, allegato, euro, controlla_csrf, flash, get_db, leggi_caricamento, render, solo_admin, vai
 
 router = APIRouter()
 
@@ -38,13 +38,10 @@ def carica_costi(request: Request, file: UploadFile = File(...), csrf: str = For
                  sostituisci: str | None = Form(None), u=Depends(solo_admin),
                  db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    limite = config.max_pdf_bytes()
-    contenuto = file.file.read(limite + 1)
-    if not contenuto:
-        flash(request, "Seleziona un PDF da caricare.", "errore")
-        return vai("/costi")
-    if len(contenuto) > limite:
-        flash(request, f"File troppo grande (massimo {limite // 1024 // 1024} MB).", "errore")
+    try:
+        contenuto = leggi_caricamento(file, config.max_pdf_bytes(), "Seleziona un PDF da caricare.")
+    except ValueError as ex:
+        flash(request, str(ex), "errore")
         return vai("/costi")
     try:
         est = costi_mod.leggi_pdf(contenuto)

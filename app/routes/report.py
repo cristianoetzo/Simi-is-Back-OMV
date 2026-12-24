@@ -12,6 +12,8 @@ router = APIRouter()
 
 
 def _dati_report(db, anno: int, mese: int | None = None) -> dict:
+    if mese is not None and not 1 <= mese <= 12:
+        raise HTTPException(400, "Mese non valido.")
     archivio = Archivio(db)
     dip, mensili, anomalie, dipendenti_senza_ore = {}, [], [], []
 
@@ -126,9 +128,7 @@ def _pdf_report(dati):
     doc = SimpleDocTemplate(out, pagesize=landscape(A4), leftMargin=10*mm,
         rightMargin=10*mm, topMargin=10*mm, bottomMargin=10*mm)
     styles, story = getSampleStyleSheet(), []
-    logo = next((config.data_dir() / f"logo_aziendale{e}" for e in
-        (".png", ".jpg", ".jpeg", ".webp")
-        if (config.data_dir() / f"logo_aziendale{e}").is_file()), None)
+    logo = config.logo_aziendale()
     if logo:
         try:
             story.append(RLImage(str(logo), width=38*mm, height=15*mm, kind="proportional"))
@@ -190,16 +190,12 @@ def pagina_report(request: Request, anno: int | None = None, mese: int | None = 
         anno = anni[-1]
     if mese == 0:
         mese = None
-    if mese is not None and not 1 <= mese <= 12:
-        raise HTTPException(400, "Mese non valido.")
     dati = _dati_report(db, anno, mese)
     return render(request, "report.html", u, dati=dati, anni=anni, mesi_it=MESI_IT)
 
 @router.get("/report/esporta.xlsx")
 def esporta_report_excel(anno: int, mese: int | None = None,
                          u=Depends(solo_admin), db=Depends(get_db)):
-    if mese is not None and not 1 <= mese <= 12:
-        raise HTTPException(400, "Mese non valido.")
     dati = _dati_report(db, anno, mese)
     nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".xlsx"
     return allegato(_excel_report(dati), nome, excel.TIPO_XLSX)
@@ -207,8 +203,6 @@ def esporta_report_excel(anno: int, mese: int | None = None,
 @router.get("/report/esporta.pdf")
 def esporta_report_pdf(anno: int, mese: int | None = None,
                        u=Depends(solo_admin), db=Depends(get_db)):
-    if mese is not None and not 1 <= mese <= 12:
-        raise HTTPException(400, "Mese non valido.")
     dati = _dati_report(db, anno, mese)
     nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".pdf"
     return allegato(_pdf_report(dati), nome, "application/pdf")

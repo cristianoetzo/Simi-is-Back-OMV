@@ -27,6 +27,12 @@ def elenco_utenti(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
     utenti = db.scalars(select(Utente).order_by(Utente.username)).all()
     return render(request, "utenti.html", u, utenti=utenti)
 
+def _utente_o_404(db, uid: int) -> Utente:
+    u = db.get(Utente, uid)
+    if u is None:
+        raise HTTPException(404, "Utente non trovato.")
+    return u
+
 @router.post("/utenti/nuovo")
 def nuovo_utente(request: Request, csrf: str = Form(""), username: str = Form(""),
                  password: str = Form(""), is_admin: str | None = Form(None),
@@ -51,10 +57,8 @@ def nuovo_utente(request: Request, csrf: str = Form(""), username: str = Form(""
 def aggiorna_email_utente(uid: int, request: Request, csrf: str = Form(""), email: str = Form(""),
                           u=Depends(solo_admin), db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    bersaglio = db.get(Utente, uid)
+    bersaglio = _utente_o_404(db, uid)
     indirizzo = email.strip().lower()
-    if bersaglio is None:
-        raise HTTPException(404, "Utente non trovato.")
     if not indirizzo or "@" not in indirizzo or "." not in indirizzo.split("@")[-1] or " " in indirizzo:
         flash(request, "Inserisci un indirizzo email valido.", "errore")
     elif db.scalar(select(Utente.id).where(func.lower(Utente.email) == indirizzo, Utente.id != uid)):
@@ -69,9 +73,7 @@ def aggiorna_ruolo_utente(uid: int, request: Request, csrf: str = Form(""),
                           ruolo: str = Form("operatore"),
                           u=Depends(solo_admin), db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    bersaglio = db.get(Utente, uid)
-    if bersaglio is None:
-        raise HTTPException(404, "Utente non trovato.")
+    bersaglio = _utente_o_404(db, uid)
     if bersaglio.id == u.id:
         flash(request, "Per sicurezza non puoi modificare il tuo stesso ruolo.", "errore")
     elif ruolo not in ("amministratore", "operatore"):
@@ -94,9 +96,7 @@ def aggiorna_ruolo_utente(uid: int, request: Request, csrf: str = Form(""),
 def attiva_utente(uid: int, request: Request, csrf: str = Form(""),
                   u=Depends(solo_admin), db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    bersaglio = db.get(Utente, uid)
-    if bersaglio is None:
-        raise HTTPException(404, "Utente non trovato.")
+    bersaglio = _utente_o_404(db, uid)
     if bersaglio.id == u.id:
         flash(request, "Non puoi disattivare il tuo stesso utente.", "errore")
     else:
@@ -111,9 +111,7 @@ def reimposta_password(uid: int, request: Request, csrf: str = Form(""),
                        password: str = Form(""), u=Depends(solo_admin),
                        db=Depends(get_db)):
     controlla_csrf(request, csrf)
-    bersaglio = db.get(Utente, uid)
-    if bersaglio is None:
-        raise HTTPException(404, "Utente non trovato.")
+    bersaglio = _utente_o_404(db, uid)
     if (err := controlla_password_nuova(password)):
         flash(request, err, "errore")
     else:

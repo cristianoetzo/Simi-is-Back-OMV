@@ -242,8 +242,6 @@ COL_AGGREGATO = ["Collaboratori", "Ore lavorate", "Ore in sede", "Ore trasferta"
                  "Giorni lavorati", "Giorni di trasferta"]
 COL_IMPORTI_AGG = ["Importo sede", "Importo trasferta", "Importo totale"]
 SENZA_GRUPPO = "Senza gruppo"
-MESI_NOMI = ["", "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio",
-             "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"]
 MESI_ABB = ["Gen", "Feb", "Mar", "Apr", "Mag", "Giu", "Lug", "Ago", "Set", "Ott", "Nov", "Dic"]
 
 

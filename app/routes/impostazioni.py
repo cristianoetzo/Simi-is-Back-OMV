@@ -16,13 +16,11 @@ router = APIRouter()
 # --------------------------------------------------------- logo aziendale
 @router.get("/logo-aziendale")
 def logo_aziendale():
-    for ext, media in ((".png", "image/png"), (".jpg", "image/jpeg"),
-                       (".jpeg", "image/jpeg"), (".webp", "image/webp")):
-        percorso = config.data_dir() / f"logo_aziendale{ext}"
-        if percorso.is_file():
-            return FileResponse(percorso, media_type=media,
-                                headers={"Cache-Control": "no-store"})
-    raise HTTPException(404, "Logo aziendale non caricato.")
+    percorso = config.logo_aziendale()
+    if percorso is None:
+        raise HTTPException(404, "Logo aziendale non caricato.")
+    return FileResponse(percorso, media_type=config.TIPI_LOGO[percorso.suffix],
+                        headers={"Cache-Control": "no-store"})
 
 @router.post("/impostazioni/logo")
 def carica_logo(request: Request, csrf: str = Form(""), file: UploadFile = File(...),
@@ -45,13 +43,12 @@ def carica_logo(request: Request, csrf: str = Form(""), file: UploadFile = File(
     if not contenuto or not firme[estensione](contenuto):
         flash(request, "Il file immagine non è valido per il formato selezionato.", "errore")
         return vai("/impostazioni")
-    cartella = config.data_dir()
-    destinazione = cartella / f"logo_aziendale{estensione}"
-    temporaneo = cartella / f".logo_aziendale{estensione}.tmp"
+    destinazione = config.percorso_logo(estensione)
+    temporaneo = config.data_dir() / f".logo_aziendale{estensione}.tmp"
     temporaneo.write_bytes(contenuto)
     temporaneo.replace(destinazione)
     for ext in firme:
-        precedente = cartella / f"logo_aziendale{ext}"
+        precedente = config.percorso_logo(ext)
         if precedente != destinazione:
             precedente.unlink(missing_ok=True)
     flash(request, "Logo aziendale caricato correttamente.")
@@ -60,8 +57,8 @@ def carica_logo(request: Request, csrf: str = Form(""), file: UploadFile = File(
 @router.post("/impostazioni/logo/elimina")
 def elimina_logo(request: Request, csrf: str = Form(""), u=Depends(solo_admin)):
     controlla_csrf(request, csrf)
-    for ext in (".png", ".jpg", ".jpeg", ".webp"):
-        (config.data_dir() / f"logo_aziendale{ext}").unlink(missing_ok=True)
+    for ext in config.TIPI_LOGO:
+        config.percorso_logo(ext).unlink(missing_ok=True)
     flash(request, "Logo aziendale rimosso.")
     return vai("/impostazioni")
 
