@@ -104,33 +104,33 @@
   
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
       <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">315,00</td>
-      <td class="n"><strong>315,00</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>315,00</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Luca Verdi</td><td class="n">0,00</td><td class="n">135,00</td>
-      <td class="n"><strong>135,00</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>135,00</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">401,25</td>
-      <td class="n"><strong>401,25</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>401,25</strong></td><td>Ore senza costo</td></tr>
     </tbody>
     <tfoot><tr><td>Totale</td><td class="n">0,00</td>
       <td class="n">851,25</td><td class="n">851,25</td><td></td></tr></tfoot>
   </table>
   </div>
   <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
-    Solo importo: dipendente presente in SIMI ma assente dal PDF. I dipendenti non SIMI sono elencati separatamente e non incidono sul totale.</p>
+    «Ore senza costo»: ha ore SIMI ma non compare nel PDF. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sul totale.</p>
   
 </section>
 
 
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Presenti nel PDF dei costi ma assenti dal riepilogo SIMI del mese. I relativi costi non vengono conteggiati.</p>
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI. I loro costi non entrano nel confronto.</p>
   <div class="scorri"><table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>
       <tr><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
     
@@ -138,6 +138,7 @@
     
       <tr><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
     </tbody>
+    <tfoot><tr><td>Totale senza ore SIMI</td><td class="n">3.003,55</td></tr></tfoot>
   </table></div>
 </section>
 

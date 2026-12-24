@@ -53,7 +53,7 @@
   {% if confronto.righe %}
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in confronto.righe %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
       <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
@@ -63,20 +63,21 @@
   </table>
   </div>
   <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
-    Solo importo: dipendente presente in SIMI ma assente dal PDF. I dipendenti non SIMI sono elencati separatamente e non incidono sul totale.</p>
+    «Ore senza costo»: ha ore SIMI ma non compare nel PDF. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sul totale.</p>
   {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
 </section>
 {% endif %}
 
-{% if utente.is_admin and confronto and confronto.non_simi %}
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Presenti nel PDF dei costi ma assenti dal riepilogo SIMI del mese. I relativi costi non vengono conteggiati.</p>
+{% if utente.is_admin and confronto and confronto.senza_ore %}
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI. I loro costi non entrano nel confronto.</p>
   <div class="scorri"><table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
-    <tbody>{% for r in confronto.non_simi %}
+    <thead><tr><th>Dipendente</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
+    <tbody>{% for r in confronto.senza_ore %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
     {% endfor %}</tbody>
+    <tfoot><tr><td>Totale senza ore SIMI</td><td class="n">{{ confronto.tot_senza_ore|euro }}</td></tr></tfoot>
   </table></div>
 </section>
 {% endif %}

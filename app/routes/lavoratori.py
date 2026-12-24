@@ -6,8 +6,9 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from .. import calcolo, zone as zone_mod
+from ..confronto import ORE_E_COSTO, SOLO_COSTO, SOLO_ORE, Archivio
 from ..models import CostoMese, Mese, Riga, SceltaTrasferta
-from ..servizi import gruppi_dict, nomi_simi
+from ..servizi import gruppi_dict
 from ..web import MESI_IT, get_db, render, utente_corrente
 
 router = APIRouter()
@@ -25,6 +26,34 @@ def _riepiloghi_mesi(db) -> list:
         out.append((m, calcolo.calcola_mese(m, righe, scelte, zone)[0]))
     return out
 
+def _lavoratori_senza_ore(archivio: Archivio, anno: int | None, con_ore: set[str],
+                          con_costi: bool) -> list[dict]:
+    """Chi compare nell'export SIMI o nei PDF dei costi ma non ha ore nel periodo.
+
+    I PDF dei costi sono riservati agli amministratori: senza `con_costi` non si leggono."""
+    trovati = {}
+
+    def voce(nome):
+        chiave = calcolo.norm_comune(nome)
+        if not chiave or chiave in con_ore:
+            return None
+        return trovati.setdefault(chiave, dict(nome=nome.strip(), mesi_costo=0, costo=0.0))
+
+    for m in archivio.mesi(anno):
+        for nome in archivio.nomi_simi(m):
+            voce(nome)
+    if con_costi:
+        for c in archivio.costi(anno):
+            mesi_visti = set()
+            for v in c.voci:
+                r = voce(v.nome)
+                if r is not None:
+                    r["costo"] = round(r["costo"] + v.totale_cent / 100, 2)
+                    chiave = calcolo.norm_comune(v.nome)
+                    r["mesi_costo"] += chiave not in mesi_visti
+                    mesi_visti.add(chiave)
+    return sorted(trovati.values(), key=lambda r: r["nome"].casefold())
+
 def _senza_importi_dict(d: dict) -> dict:
     return {k: v for k, v in d.items() if not k.startswith("Importo")}
 
@@ -32,7 +61,11 @@ def _senza_importi_dict(d: dict) -> dict:
 def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
                       u=Depends(utente_corrente), db=Depends(get_db)):
     lista = _riepiloghi_mesi(db)
-    anni = sorted({m.anno for m, _ in lista}, reverse=True)
+    archivio = Archivio(db)
+    anni = {m.anno for m, _ in lista}
+    if u.is_admin:
+        anni |= {c.anno for c in archivio.costi()}
+    anni = sorted(anni, reverse=True)
     sel = int(anno) if anno.isdigit() and int(anno) in anni else None
     parti = [r for m, r in lista if sel is None or m.anno == sel]
     tot = calcolo.somma_riepiloghi(parti)
@@ -51,7 +84,10 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
         r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items()
                                        if calcolo.norm_comune(nome) in membri))
         righe.append(r if u.is_admin else _senza_importi_dict(r))
-    return render(request, "lavoratori.html", u, lavoratori=righe, anni=anni, anno=sel,
+    con_ore = {calcolo.norm_comune(n) for n in tot["Collaboratore"]}
+    senza_ore = [r for r in _lavoratori_senza_ore(archivio, sel, con_ore, u.is_admin)
+                 if qn in calcolo.norm_comune(r["nome"])]
+    return render(request, "lavoratori.html", u, lavoratori=righe, senza_ore=senza_ore, anni=anni, anno=sel,
                   q=q[:100])
 
 def _scheda(db, nome: str, con_importi: bool) -> dict:
@@ -63,8 +99,8 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
         r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
         if not r.empty:
             per_anno.setdefault(m.anno, {})[m.mese] = {
-                "mese": m, "riep": r, "attivita": True, "simi_presente": True,
-                "costo": 0.0, "costo_non_simi": 0.0,
+                "mese": m, "riep": r, "attivita": True,
+                "costo": 0.0, "costo_senza_ore": 0.0,
                 "pdf_presente": False, "dipendente_nel_pdf": False}
             tutti_riepiloghi.append(r)
 
@@ -74,11 +110,8 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
             if periodo is None:
                 mese_simi = db.scalar(select(Mese).where(
                     Mese.anno == c.anno, Mese.mese == c.mese))
-                simi_presente = bool(mese_simi and chiave_nome in {
-                    calcolo.norm_comune(x) for x in nomi_simi(db, mese_simi)})
                 periodo = {"mese": mese_simi, "riep": None, "attivita": False,
-                           "simi_presente": simi_presente,
-                           "costo": 0.0, "costo_non_simi": 0.0, "pdf_presente": False,
+                           "costo": 0.0, "costo_senza_ore": 0.0, "pdf_presente": False,
                            "dipendente_nel_pdf": False}
                 per_anno[c.anno][c.mese] = periodo
             periodo["pdf_presente"] = True
@@ -86,11 +119,11 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
                          if calcolo.norm_comune(v.nome) == chiave_nome), None)
             if voce is not None:
                 costo_voce = float(voce.totale_cent) / 100
-                if periodo.get("simi_presente", periodo["attivita"]):
+                if periodo["attivita"]:
                     periodo["costo"] = costo_voce
                     periodo["dipendente_nel_pdf"] = True
                 else:
-                    periodo["costo_non_simi"] = costo_voce
+                    periodo["costo_senza_ore"] = costo_voce
 
     if not nome or not per_anno:
         raise HTTPException(404, "Lavoratore non trovato.")
@@ -120,7 +153,7 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
         mesi_costi = 0
         mesi_importi = 0
         mesi_confrontati = 0
-        costo_non_simi_anno = 0.0
+        costo_senza_ore_anno = 0.0
         for numero in sorted(periodi):
             p = periodi[numero]
             m, riep = p["mese"], p["riep"]
@@ -136,25 +169,24 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
             record["nome"] = MESI_IT[numero]
             if con_importi:
                 costo = round(p["costo"], 2)
-                costo_non_simi_anno += round(p.get("costo_non_simi", 0.0), 2)
+                costo_senza_ore_anno += round(p.get("costo_senza_ore", 0.0), 2)
                 costo_anno += costo
                 if p["pdf_presente"]:
                     mesi_costi += 1
-                simi_presente = p.get("simi_presente", attivita)
-                if simi_presente and p["dipendente_nel_pdf"]:
+                if attivita and p["dipendente_nel_pdf"]:
                     mesi_confrontati += 1
                 if not p["pdf_presente"]:
-                    stato = "PDF non caricato"
-                elif simi_presente and p["dipendente_nel_pdf"]:
-                    stato = "OK"
-                elif simi_presente:
-                    stato = "Solo importo"
-                elif p.get("costo_non_simi", 0) > 0:
-                    stato = "Non SIMI · escluso"
+                    stato = "PDF costi non caricato"
+                elif attivita and p["dipendente_nel_pdf"]:
+                    stato = ORE_E_COSTO
+                elif attivita:
+                    stato = SOLO_ORE
+                elif p.get("costo_senza_ore", 0) > 0:
+                    stato = SOLO_COSTO
                 else:
-                    stato = "Assente da SIMI"
+                    stato = "Né ore né costo"
                 record.update(costo_pdf=costo,
-                              costo_non_simi=round(p.get("costo_non_simi", 0.0), 2),
+                              costo_senza_ore=round(p.get("costo_senza_ore", 0.0), 2),
                               differenza=round(float(record.get("Importo totale", 0) or 0) - costo, 2),
                               stato_confronto=stato)
             righe.append(pulisci(record))
@@ -164,7 +196,7 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
         if con_importi:
             importo_anno = float(tot.get("Importo totale", 0) or 0)
             tot.update(costo_pdf=round(costo_anno, 2),
-                       costo_non_simi=round(costo_non_simi_anno, 2),
+                       costo_senza_ore=round(costo_senza_ore_anno, 2),
                        differenza=round(importo_anno - costo_anno, 2))
         anni.append(dict(anno=anno, righe=righe, tot=pulisci(tot),
                          mesi_costi=mesi_costi, mesi_importi=mesi_importi,
@@ -175,8 +207,8 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
         costo_totale = round(sum(p["costo"] for p in tutti_periodi), 2)
         importo_totale = float(complessivo.get("Importo totale", 0) or 0)
         complessivo.update(costo_pdf=costo_totale,
-                           costo_non_simi=round(sum(
-                               float(p.get("costo_non_simi", 0.0) or 0.0)
+                           costo_senza_ore=round(sum(
+                               float(p.get("costo_senza_ore", 0.0) or 0.0)
                                for p in tutti_periodi), 2),
                            differenza=round(importo_totale - costo_totale, 2))
     complessivo = pulisci(complessivo)

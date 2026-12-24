@@ -23,7 +23,7 @@
   {% if confronto.righe %}
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in confronto.righe %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
       <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
@@ -32,13 +32,12 @@
       <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>
   </table>
   </div>
-  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF. Solo importo: assente dal PDF.
-    Solo costo: assente dal riepilogo attività.</p>
+  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Ore senza costo»: ha ore SIMI nel mese ma non compare nel PDF.</p>
   {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
 </section>
 
 <section class="scheda" id="costi-dipendenti">
-  <h2>Dipendenti SIMI · costi conteggiati</h2>
+  <h2>Dipendenti con ore SIMI</h2>
   <div class="scorri">
   <table>
     <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">G TOTALI GENERALI (€)</th></tr></thead>
@@ -56,17 +55,17 @@
   </div>
 </section>
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Questi dipendenti non compaiono nel riepilogo SIMI del mese: i loro costi sono esclusi dal confronto e dai totali.</p>
-  {% if voci_non_simi %}
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF ma nessuna ora lavorata in SIMI nel mese. I loro costi non entrano nel confronto.</p>
+  {% if voci_senza_ore %}
   <div class="scorri"><table>
-    <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
-    <tbody>{% for v in voci_non_simi %}
+    <thead><tr><th>Matricola</th><th>Dipendente</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
+    <tbody>{% for v in voci_senza_ore %}
       <tr><td>{{ v.codice }}</td><td>{{ v.nome }}</td><td class="n">{{ (v.totale_cent / 100)|euro }}</td></tr>
     {% endfor %}</tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ totale_non_simi|euro }}</td></tr></tfoot>
+    <tfoot><tr><td></td><td>Totale senza ore SIMI</td><td class="n">{{ totale_senza_ore|euro }}</td></tr></tfoot>
   </table></div>
-  {% else %}<p>Nessun dipendente non SIMI per questo mese.</p>{% endif %}
+  {% else %}<p>Nessun dipendente senza ore SIMI in questo mese.</p>{% endif %}
 </section>
 {% endblock %}

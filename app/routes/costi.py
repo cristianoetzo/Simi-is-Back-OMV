@@ -28,10 +28,10 @@ def elenco_costi(request: Request, u=Depends(solo_admin), db=Depends(get_db)):
     righe = []
     for c in reversed(archivio.costi()):
         totale_pdf = sum(v.totale_cent for v in c.voci) / 100
-        totale_simi = (archivio.confronto(c.anno, c.mese)["tot_costo"]
+        totale_con_ore = (archivio.confronto(c.anno, c.mese)["tot_costo"]
                        if archivio.mese(c.anno, c.mese) is not None else 0.0)
-        righe.append(dict(c=c, n=len(c.voci), totale=totale_pdf, totale_simi=totale_simi,
-                          totale_non_simi=round(totale_pdf - totale_simi, 2)))
+        righe.append(dict(c=c, n=len(c.voci), totale=totale_pdf, totale_con_ore=totale_con_ore,
+                          totale_senza_ore=round(totale_pdf - totale_con_ore, 2)))
     return render(request, "costi.html", u, mesi=righe)
 
 @router.post("/costi/carica")
@@ -78,14 +78,14 @@ def dettaglio_costi(cid: int, request: Request, u=Depends(solo_admin), db=Depend
     c = _costo_o_404(db, cid)
     archivio = Archivio(db)
     confronto = archivio.confronto(c.anno, c.mese)
-    chiavi_non_simi = {calcolo.norm_comune(x["nome"]) for x in confronto["non_simi"]}
-    voci_non_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) in chiavi_non_simi]
-    voci_simi = [v for v in c.voci if calcolo.norm_comune(v.nome) not in chiavi_non_simi]
-    totale_simi = sum(v.totale_cent for v in voci_simi) / 100
-    totale_non_simi = sum(v.totale_cent for v in voci_non_simi) / 100
-    return render(request, "costo.html", u, c=c, voci=voci_simi,
-                  voci_non_simi=voci_non_simi, totale=totale_simi,
-                  totale_non_simi=totale_non_simi, confronto=confronto)
+    chiavi_senza_ore = {calcolo.norm_comune(x["nome"]) for x in confronto["senza_ore"]}
+    voci_senza_ore = [v for v in c.voci if calcolo.norm_comune(v.nome) in chiavi_senza_ore]
+    voci_con_ore = [v for v in c.voci if calcolo.norm_comune(v.nome) not in chiavi_senza_ore]
+    totale_con_ore = sum(v.totale_cent for v in voci_con_ore) / 100
+    totale_senza_ore = sum(v.totale_cent for v in voci_senza_ore) / 100
+    return render(request, "costo.html", u, c=c, voci=voci_con_ore,
+                  voci_senza_ore=voci_senza_ore, totale=totale_con_ore,
+                  totale_senza_ore=totale_senza_ore, confronto=confronto)
 
 @router.get("/costi/{cid}/esporta.{formato}")
 def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_db)):

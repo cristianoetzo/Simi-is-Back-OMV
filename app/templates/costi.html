@@ -16,7 +16,7 @@
   <p class="nota">Dal PDF si legge, per ogni dipendente, solo la cifra della riga <strong>G TOTALI GENERALI</strong>
   (con matricola e nome). Il mese si riconosce dall'intestazione. Il PDF non viene conservato e nessun altro
   importo viene salvato. Il file va caricato per intero: se un dipendente non ha la riga o ha importi incoerenti,
-  non viene importato nulla. Servono PDF con testo selezionabile (non scansioni). I costi conteggiati sono solo quelli dei dipendenti presenti anche nel riepilogo SIMI del mese; gli altri sono esclusi e mostrati nella sezione «Dipendenti non SIMI».</p>
+  non viene importato nulla. Servono PDF con testo selezionabile (non scansioni). Nei confronti entrano solo i costi dei dipendenti con ore SIMI nel mese; gli altri sono mostrati a parte in «Dipendenti senza ore SIMI».</p>
 </section>
 
 <section class="scheda">
@@ -24,7 +24,7 @@
   <div class="scorri">
   <table>
     <thead><tr>
-      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti PDF</th><th class="n">Totale PDF (€)</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Non SIMI escluso (€)</th><th>Caricato</th>
+      <th>Mese</th><th>Ditta</th><th class="n">Dipendenti PDF</th><th class="n">Totale PDF (€)</th><th class="n">Di cui con ore SIMI (€)</th><th class="n">Di cui senza ore SIMI (€)</th><th>Caricato</th>
     </tr></thead>
     <tbody>
     {% for r in mesi %}
@@ -33,8 +33,8 @@
         <td>{{ r.c.ditta }}</td>
         <td class="n">{{ r.n }}</td>
         <td class="n">{{ r.totale|euro }}</td>
-        <td class="n"><strong>{{ r.totale_simi|euro }}</strong></td>
-        <td class="n">{{ r.totale_non_simi|euro }}</td>
+        <td class="n"><strong>{{ r.totale_con_ore|euro }}</strong></td>
+        <td class="n">{{ r.totale_senza_ore|euro }}</td>
         <td>{{ r.c.caricato_il|data_ora }} · {{ r.c.caricato_da }}</td>
       </tr>
     {% endfor %}

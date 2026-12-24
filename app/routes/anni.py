@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from .. import calcolo, zone as zone_mod
 from ..models import Mese, Riga, SceltaTrasferta
-from ..confronto import Archivio, confronto_costi
+from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, confronto_costi
 from ..servizi import gruppi_dict
 from ..web import MESI_IT, get_db, render, utente_corrente
 
@@ -52,32 +52,29 @@ def riepilogo_anno(anno: int, request: Request, u=Depends(utente_corrente),
     if u.is_admin:
         archivio = Archivio(db)
         costi_anno = archivio.costi(anno)
-        nomi_simi_anno = [n for m in archivio.mesi(anno) for n in archivio.nomi_simi(m)]
-        confronto = confronto_costi(d["riep"].to_dict("records"), [], nomi_simi_anno)
-        # Costi annuali: somma dei soli dipendenti riconosciuti in SIMI mese per mese.
+        confronto = confronto_costi(d["riep"].to_dict("records"), [])
+        # Costi annuali: somma dei soli dipendenti con ore SIMI, mese per mese.
         costi_ammessi = {}
-        dipendenti_non_simi_anno = []
+        dipendenti_senza_ore_anno = []
         for cm in costi_anno:
             confronto_mese = archivio.confronto(anno, cm.mese)
             for voce in confronto_mese["righe"]:
-                if voce["stato"] == "OK":
+                if voce["stato"] == ORE_E_COSTO:
                     chiave = calcolo.norm_comune(voce["nome"])
                     costi_ammessi[chiave] = costi_ammessi.get(chiave, 0.0) + voce["costo"]
-            for voce in confronto_mese["non_simi"]:
-                dipendenti_non_simi_anno.append(dict(
-                    periodo=f"{MESI_IT[cm.mese]} {anno}",
-                    nome=voce["nome"], costo=voce["costo"]))
+            dipendenti_senza_ore_anno.extend(archivio.senza_ore(anno, cm.mese))
         for voce in confronto["righe"]:
             chiave = calcolo.norm_comune(voce["nome"])
             voce["costo"] = round(costi_ammessi.get(chiave, 0.0), 2)
             voce["differenza"] = round(voce["importo"] - voce["costo"], 2)
-            voce["stato"] = "OK" if chiave in costi_ammessi else "Solo importo"
+            voce["stato"] = ORE_E_COSTO if chiave in costi_ammessi else SOLO_ORE
         confronto["tot_costo"] = round(sum(x["costo"] for x in confronto["righe"]), 2)
         confronto["tot_importo"] = round(sum(x["importo"] for x in confronto["righe"]), 2)
         confronto["differenza"] = round(
             confronto["tot_importo"] - confronto["tot_costo"], 2)
-        confronto["non_simi"] = sorted(dipendenti_non_simi_anno,
-            key=lambda x: (x["periodo"], x["nome"].casefold()))
+        confronto["senza_ore"] = dipendenti_senza_ore_anno
+        confronto["tot_senza_ore"] = round(
+            sum(x["costo"] for x in dipendenti_senza_ore_anno), 2)
     return render(request, "anno.html", u, anno=anno, righe_mesi=d["righe_mesi"],
                   tot=d["tot"], riep=d["riep"].to_dict("records"),
                   gruppi=d["gruppi"].to_dict("records"),

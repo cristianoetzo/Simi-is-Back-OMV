@@ -24,8 +24,9 @@
 
 <section class="dashboard-kpi">
   <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>{{ dati.tot_importi|euro }} €</strong></article>
-  <article class="kpi"><span class="kpi-etichetta">Costi</span><strong>{{ dati.tot_costi|euro }} €</strong></article>
-  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>{{ dati.differenza|euro }} €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Costi dipendenti con ore SIMI</span><strong>{{ dati.tot_costi|euro }} €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>{{ dati.differenza|euro }} €</strong><small>Importi calcolati meno costi con ore SIMI</small></article>
+  <article class="kpi"><span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span><strong>{{ dati.tot_senza_ore|euro }} €</strong><small>Esclusi dalla differenza</small></article>
   <article class="kpi {% if dati.anomalie %}kpi-negativa{% endif %}"><span class="kpi-etichetta">Anomalie rilevate</span><strong>{{ dati.anomalie|length }}</strong></article>
 </section>
 
@@ -37,46 +38,48 @@
       <a class="bottone primario" href="/report/esporta.pdf?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}">Scarica PDF</a>
     </div>
   </div>
-  <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Dipendenti e Anomalie.</p>
+  <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Con ore SIMI, Senza ore SIMI e Anomalie.</p>
 </section>
 
 <section class="scheda">
   <h2>Riepilogo mensile</h2>
   {% if dati.mensili %}
   <div class="scorri"><table>
-    <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi SIMI conteggiati (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+    <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
     <tbody>{% for r in dati.mensili %}
-      <tr><td>{{ r.nome }}</td><td class="n">{{ r.importi|euro }}</td><td class="n">{{ r.costi|euro }}</td><td class="n">{{ r.differenza|euro }}</td><td>{{ r.copertura }}</td></tr>
+      <tr><td>{{ r.nome }}</td><td class="n">{{ r.importi|euro }}</td><td class="n">{{ r.costi|euro }}</td><td class="n">{{ r.differenza|euro }}</td><td class="n">{{ r.costi_senza_ore|euro }}</td><td>{{ r.copertura }}</td></tr>
     {% endfor %}</tbody>
-    <tfoot><tr><td>Totale</td><td class="n">{{ dati.tot_importi|euro }}</td><td class="n">{{ dati.tot_costi|euro }}</td><td class="n">{{ dati.differenza|euro }}</td><td></td></tr></tfoot>
+    <tfoot><tr><td>Totale</td><td class="n">{{ dati.tot_importi|euro }}</td><td class="n">{{ dati.tot_costi|euro }}</td><td class="n">{{ dati.differenza|euro }}</td><td class="n">{{ dati.tot_senza_ore|euro }}</td><td></td></tr></tfoot>
   </table></div>
   {% else %}<p>Nessun dato disponibile per il periodo selezionato.</p>{% endif %}
 </section>
 
-<section class="scheda">
-  <h2>Dettaglio dipendenti</h2>
+<section class="scheda" id="dipendenti-con-ore">
+  <h2>Dipendenti con ore SIMI</h2>
+  <p class="nota">Hanno ore nell'export SIMI. Il costo comprende solo i mesi in cui hanno ore: quello dei mesi senza ore è nella tabella successiva.</p>
   {% if dati.dipendenti %}
   <div class="scorri"><table>
-    <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Differenza (€)</th><th>Stato</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in dati.dipendenti %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.sede|euro }}</td><td class="n">{{ r.trasferte|euro }}</td><td class="n">{{ r.importo|euro }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.differenza|euro }}</td><td>{{ r.stato }}</td></tr>
     {% endfor %}</tbody>
+    <tfoot><tr><td>Totale ({{ dati.dipendenti|length }})</td><td class="n">{{ dati.dipendenti|sum(attribute='sede')|euro }}</td><td class="n">{{ dati.dipendenti|sum(attribute='trasferte')|euro }}</td><td class="n">{{ dati.tot_importi|euro }}</td><td class="n">{{ dati.tot_costi|euro }}</td><td class="n">{{ dati.differenza|euro }}</td><td></td></tr></tfoot>
   </table></div>
-  {% else %}<p>Nessun dipendente rilevato.</p>{% endif %}
+  {% else %}<p>Nessun dipendente con ore SIMI nel periodo selezionato.</p>{% endif %}
 </section>
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Dipendenti presenti nei PDF dei costi ma assenti dalla lista SIMI del relativo mese. I loro costi sono esclusi dai totali, dal confronto e dalla differenza complessiva.</p>
-  {% if dati.dipendenti_non_simi %}
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi sono tenuti separati e non entrano nella differenza.</p>
+  {% if dati.dipendenti_senza_ore %}
   <div class="scorri"><table>
-    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
-    <tbody>{% for r in dati.dipendenti_non_simi %}
-      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
+    <tbody>{% for r in dati.dipendenti_senza_ore %}
+      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td>{{ r.motivo }}</td><td class="n">{{ r.costo|euro }}</td></tr>
     {% endfor %}</tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ dati.dipendenti_non_simi|sum(attribute='costo')|euro }}</td></tr></tfoot>
+    <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">{{ dati.tot_senza_ore|euro }}</td></tr></tfoot>
   </table></div>
-  {% else %}<p>Nessun dipendente non SIMI nel periodo selezionato.</p>{% endif %}
+  {% else %}<p>Nessun costo di dipendenti senza ore SIMI nel periodo selezionato.</p>{% endif %}
 </section>
 
 <section class="scheda">

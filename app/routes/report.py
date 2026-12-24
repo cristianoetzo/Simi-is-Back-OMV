@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from .. import calcolo, config
 from ..models import CostoMese, Mese
-from ..confronto import Archivio
+from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, copertura
 from ..web import MESI_IT, euro, get_db, render, solo_admin
 
 router = APIRouter()
@@ -16,17 +16,16 @@ router = APIRouter()
 
 def _dati_report(db, anno: int, mese: int | None = None) -> dict:
     archivio = Archivio(db)
-    dip, mensili, anomalie, dipendenti_non_simi = {}, [], [], []
+    dip, mensili, anomalie, dipendenti_senza_ore = {}, [], [], []
 
     def dipendente(nome):
         return dip.setdefault(calcolo.norm_comune(nome), dict(
             nome=nome, sede=0.0, trasferte=0.0, importo=0.0, costo=0.0,
-            ha_importo=False, ha_costo=False))
+            ha_costo=False))
 
     for n in archivio.periodi(anno, mese):
         m, cm = archivio.mese(anno, n), archivio.costo(anno, n)
-        periodo = f"{MESI_IT[n]} {anno}"
-        imp, costo = 0.0, 0.0
+        imp, costo, costo_senza_ore = 0.0, 0.0, 0.0
         if m:
             df = archivio.riepilogo(m)
             imp = float(calcolo.totali(df).get("totale", 0) or 0)
@@ -37,21 +36,19 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
                     v["sede"] += float(r.get("Importo sede", 0) or 0)
                     v["trasferte"] += float(r.get("Importo trasferta", 0) or 0)
                     v["importo"] += float(r.get("Importo totale", 0) or 0)
-                    v["ha_importo"] = True
         if cm:
             confronto = archivio.confronto(anno, n)
             costo = confronto["tot_costo"]
-            for voce in confronto["non_simi"]:
-                dipendenti_non_simi.append(dict(
-                    periodo=periodo, nome=voce["nome"], costo=voce["costo"]))
+            costo_senza_ore = confronto["tot_senza_ore"]
+            dipendenti_senza_ore.extend(archivio.senza_ore(anno, n))
             for r in confronto["righe"]:
-                if r["stato"] == "OK" and calcolo.norm_comune(r["nome"]):
+                if r["stato"] == ORE_E_COSTO and calcolo.norm_comune(r["nome"]):
                     v = dipendente(r["nome"])
                     v["costo"] += r["costo"]
                     v["ha_costo"] = True
         mensili.append(dict(nome=MESI_IT[n], importi=round(imp, 2),
             costi=round(costo, 2), differenza=round(imp-costo, 2),
-            copertura="Completa" if m and cm else "Solo importi" if m else "Solo costi non SIMI"))
+            costi_senza_ore=costo_senza_ore, copertura=copertura(bool(m), bool(cm))))
         anomalie.extend(archivio.anomalie(anno, n))
 
     dipendenti = []
@@ -60,13 +57,12 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
         dipendenti.append(dict(nome=v["nome"], sede=round(v["sede"], 2),
             trasferte=round(v["trasferte"], 2), importo=imp, costo=cos,
             differenza=round(imp-cos, 2),
-            stato="OK" if v["ha_importo"] and v["ha_costo"] else
-                  "Solo importo" if v["ha_importo"] else "SIMI senza importi" if v["ha_costo"] else "Solo costo"))
+            stato=ORE_E_COSTO if v["ha_costo"] else SOLO_ORE))
     dipendenti.sort(key=lambda x: x["nome"].casefold())
-    dipendenti_non_simi.sort(key=lambda x: (x["periodo"], x["nome"].casefold()))
     ti, tc = round(sum(x["importi"] for x in mensili), 2), round(sum(x["costi"] for x in mensili), 2)
     return dict(anno=anno, mese=mese, mensili=mensili, dipendenti=dipendenti,
-        dipendenti_non_simi=dipendenti_non_simi,
+        dipendenti_senza_ore=dipendenti_senza_ore,
+        tot_senza_ore=round(sum(x["costo"] for x in dipendenti_senza_ore), 2),
         anomalie=anomalie, tot_importi=ti, tot_costi=tc, differenza=round(ti-tc, 2),
         titolo=f"{MESI_IT[mese]} {anno}" if mese else f"Anno {anno}")
 
@@ -80,23 +76,27 @@ def _excel_report(dati):
     ws.title = "Sintesi"
     ws.append(["Report Simi-is-Back", dati["titolo"]])
     ws.append(["Importi calcolati (€)", dati["tot_importi"]])
-    ws.append(["Costi SIMI conteggiati (€)", dati["tot_costi"]])
-    ws.append(["Differenza (€)", dati["differenza"]])
+    ws.append(["Costi dipendenti con ore SIMI (€)", dati["tot_costi"]])
+    ws.append(["Differenza: importi meno costi con ore SIMI (€)", dati["differenza"]])
+    ws.append(["Costi dipendenti senza ore SIMI, esclusi dalla differenza (€)",
+               dati["tot_senza_ore"]])
     ws.append([])
-    ws.append(["Mese", "Importi calcolati (€)", "Costi (€)", "Differenza (€)", "Copertura"])
+    ws.append(["Mese", "Importi calcolati (€)", "Costi con ore SIMI (€)", "Differenza (€)",
+               "Costi senza ore SIMI (€)", "Dati caricati"])
     for r in dati["mensili"]:
-        ws.append([r["nome"], r["importi"], r["costi"], r["differenza"], r["copertura"]])
-    ws.freeze_panes = "A7"
-    dip = wb.create_sheet("Dipendenti")
+        ws.append([r["nome"], r["importi"], r["costi"], r["differenza"],
+                   r["costi_senza_ore"], r["copertura"]])
+    ws.freeze_panes = "A8"
+    dip = wb.create_sheet("Con ore SIMI")
     dip.append(["Dipendente", "Sede (€)", "Trasferte (€)", "Importo calcolato (€)",
-                "Costo (€)", "Differenza (€)", "Stato"])
+                "Costo con ore SIMI (€)", "Differenza (€)", "Dati presenti"])
     for r in dati["dipendenti"]:
         dip.append([r["nome"], r["sede"], r["trasferte"], r["importo"],
                     r["costo"], r["differenza"], r["stato"]])
-    non_simi = wb.create_sheet("Dipendenti non SIMI")
-    non_simi.append(["Periodo", "Dipendente", "Costo escluso (€)"])
-    for r in dati["dipendenti_non_simi"]:
-        non_simi.append([r["periodo"], r["nome"], r["costo"]])
+    senza_ore = wb.create_sheet("Senza ore SIMI")
+    senza_ore.append(["Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo"])
+    for r in dati["dipendenti_senza_ore"]:
+        senza_ore.append([r["periodo"], r["nome"], r["costo"], r["motivo"]])
     an = wb.create_sheet("Anomalie")
     an.append(["Tipo", "Periodo", "Dipendente", "Dettaglio"])
     for r in dati["anomalie"]:
@@ -144,8 +144,10 @@ def _pdf_report(dati):
     story += [Paragraph(f"<b>Report Nt Sardegna · {dati['titolo']}</b>", styles["Title"]),
         Spacer(1, 4*mm),
         Paragraph(f"Importi calcolati: <b>€ {euro(dati['tot_importi'])}</b> · "
-            f"Costi: <b>€ {euro(dati['tot_costi'])}</b> · "
-            f"Differenza: <b>€ {euro(dati['differenza'])}</b>", styles["BodyText"]),
+            f"Costi con ore SIMI: <b>€ {euro(dati['tot_costi'])}</b> · "
+            f"Differenza: <b>€ {euro(dati['differenza'])}</b><br/>"
+            f"Costi senza ore SIMI (esclusi dalla differenza): "
+            f"<b>€ {euro(dati['tot_senza_ore'])}</b>", styles["BodyText"]),
         Spacer(1, 5*mm), Paragraph("<b>Riepilogo mensile</b>", styles["Heading2"])]
 
     def tabella(rows, widths):
@@ -156,25 +158,27 @@ def _pdf_report(dati):
             ("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)]))
         return t
 
-    rows = [["Mese","Importi (€)","Costi (€)","Differenza (€)","Copertura"]]
-    rows += [[r["nome"],euro(r["importi"]),euro(r["costi"]),euro(r["differenza"]),r["copertura"]]
+    rows = [["Mese","Importi calcolati (€)","Costi con ore SIMI (€)","Differenza (€)",
+             "Costi senza ore SIMI (€)","Dati caricati"]]
+    rows += [[r["nome"],euro(r["importi"]),euro(r["costi"]),euro(r["differenza"]),
+              euro(r["costi_senza_ore"]),r["copertura"]]
              for r in dati["mensili"]]
     if len(rows) > 1:
-        story += [tabella(rows,[48*mm,42*mm,42*mm,42*mm,55*mm]),Spacer(1,5*mm)]
-    story.append(Paragraph("<b>Dettaglio dipendenti</b>",styles["Heading2"]))
-    rows = [["Dipendente","Sede (€)","Trasferte (€)","Calcolato (€)","Costo (€)","Differenza (€)","Stato"]]
+        story += [tabella(rows,[36*mm,40*mm,42*mm,38*mm,44*mm,60*mm]),Spacer(1,5*mm)]
+    story.append(Paragraph("<b>Dipendenti con ore SIMI</b>",styles["Heading2"]))
+    rows = [["Dipendente","Sede (€)","Trasferte (€)","Importo calcolato (€)","Costo (€)","Differenza (€)","Dati presenti"]]
     rows += [[r["nome"],euro(r["sede"]),euro(r["trasferte"]),euro(r["importo"]),
               euro(r["costo"]),euro(r["differenza"]),r["stato"]] for r in dati["dipendenti"]]
     if len(rows) > 1:
         story += [tabella(rows,[54*mm,30*mm,30*mm,32*mm,30*mm,30*mm,35*mm]),Spacer(1,5*mm)]
-    story.append(Paragraph("<b>Dipendenti non SIMI · costi esclusi dal totale</b>",styles["Heading2"]))
-    rows = [["Periodo", "Dipendente", "Costo escluso (€)"]]
-    rows += [[r["periodo"], r["nome"], euro(r["costo"])]
-             for r in dati["dipendenti_non_simi"]]
+    story.append(Paragraph("<b>Dipendenti senza ore SIMI · costi esclusi dalla differenza</b>",styles["Heading2"]))
+    rows = [["Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo"]]
+    rows += [[r["periodo"], r["nome"], euro(r["costo"]), r["motivo"]]
+             for r in dati["dipendenti_senza_ore"]]
     if len(rows) > 1:
-        story += [tabella(rows,[45*mm,95*mm,45*mm]),Spacer(1,5*mm)]
+        story += [tabella(rows,[40*mm,85*mm,45*mm,65*mm]),Spacer(1,5*mm)]
     else:
-        story.append(Paragraph("Nessun dipendente non SIMI.",styles["BodyText"]))
+        story.append(Paragraph("Nessun costo di dipendenti senza ore SIMI.",styles["BodyText"]))
     story.append(Paragraph("<b>Anomalie rilevate</b>",styles["Heading2"]))
     rows = [["Tipo","Periodo","Dipendente","Dettaglio"]]
     rows += [[r["tipo"],r["periodo"],r["dipendente"],r["dettaglio"]] for r in dati["anomalie"]]

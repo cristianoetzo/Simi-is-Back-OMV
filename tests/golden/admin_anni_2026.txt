@@ -138,19 +138,19 @@
   
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
       <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">690,62</td>
-      <td class="n"><strong>690,62</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>690,62</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Luca Verdi</td><td class="n">0,00</td><td class="n">450,00</td>
-      <td class="n"><strong>450,00</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>450,00</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">771,25</td>
-      <td class="n"><strong>771,25</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>771,25</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Paolo Neri</td><td class="n">0,00</td><td class="n">402,50</td>
-      <td class="n"><strong>402,50</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>402,50</strong></td><td>Ore senza costo</td></tr>
     </tbody>
     <tfoot><tr><td>Totale anno</td><td class="n">0,00</td>
       <td class="n">2.314,37</td><td class="n">2.314,37</td><td></td></tr></tfoot>
@@ -158,29 +158,30 @@
   </div>
   <p class="nota">L'importo calcolato comprende 3 mesi; i costi PDF comprendono 3 mesi effettivamente caricati.
     Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
-    meno costo dei soli dipendenti presenti anche nella lista SIMI. I dipendenti non SIMI sono elencati separatamente e non incidono sui totali.</p>
+    meno costo dei soli dipendenti con ore SIMI nel mese. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sui totali.</p>
   
 </section>
 
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Costi dei dipendenti assenti dalla lista SIMI del rispettivo mese: non sono conteggiati nel confronto annuale.</p>
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi non entrano nel confronto annuale.</p>
   <div class="scorri"><table>
-    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>
-      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+      <tr><td>Settembre 2026</td><td>BIANCHI ANNA</td><td>Nessuna ora lavorata nel mese</td><td class="n">980,10</td></tr>
     
-      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
+      <tr><td>Settembre 2026</td><td>ROSSI MARIO</td><td>Nessuna ora lavorata nel mese</td><td class="n">1.523,45</td></tr>
     
-      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
+      <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td>Nessuna ora lavorata nel mese</td><td class="n">500,00</td></tr>
     
-      <tr><td>Settembre 2026</td><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
+      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td>Nessuna ora lavorata nel mese</td><td class="n">700,55</td></tr>
     
-      <tr><td>Settembre 2026</td><td>ROSSI MARIO</td><td class="n">1.523,45</td></tr>
+      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td>Nessuna ora lavorata nel mese</td><td class="n">1.400,00</td></tr>
     
-      <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td>Export SIMI del mese non caricato</td><td class="n">1.200,00</td></tr>
     </tbody>
+    <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">6.304,10</td></tr></tfoot>
   </table></div>
 </section>
 

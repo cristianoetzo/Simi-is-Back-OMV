@@ -61,6 +61,8 @@
 </section>
 
 <section class="scheda" id="lista-lavoratori">
+  <h2>Con ore SIMI</h2>
+  <p class="nota">Hanno ore lavorate negli export SIMI del 2026.</p>
   
   <div class="scorri">
   <table>
@@ -114,8 +116,14 @@
     </tbody>
   </table>
   </div>
-  <p class="nota">4 lavoratori nel 2026. Apri un nome per il riepilogo per anno e per mese.</p>
+  <p class="nota">4 con ore SIMI nel 2026. Apri un nome per il riepilogo per anno e per mese.</p>
   
+</section>
+
+<section class="scheda" id="lavoratori-senza-ore">
+  <h2>Senza ore SIMI</h2>
+  <p class="nota">Compaiono negli export SIMI, ma non hanno ore lavorate nel 2026. La «Formazione ricevuta» non conta come ore lavorate.</p>
+  <p>Nessun lavoratore senza ore SIMI.</p>
 </section>
 
 </main>
