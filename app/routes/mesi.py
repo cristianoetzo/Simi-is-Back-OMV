@@ -6,10 +6,9 @@ from fastapi.responses import Response
 from sqlalchemy import delete, select
 
 from .. import calcolo, config, zone as zone_mod
-from ..models import CostoMese, Mese, Riga, SceltaTrasferta
-from ..confronto import confronto_costi
-from ..servizi import (aggregati, calcola_mese, descrivi_periodi,
-    formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
+from ..models import Riga, SceltaTrasferta
+from ..confronto import Archivio
+from ..servizi import (descrivi_periodi, formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
 from ..web import (MESI_IT, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
     vai)
 
@@ -19,11 +18,10 @@ router = APIRouter()
 # ---------------------------------------------------------------- mesi
 @router.get("/mesi")
 def elenco_mesi(request: Request, u=Depends(utente_corrente), db=Depends(get_db)):
-    mesi = db.scalars(select(Mese).order_by(Mese.anno.desc(), Mese.mese.desc())).all()
+    archivio = Archivio(db)
     righe = []
-    for m in mesi:
-        riep, _, _ = calcola_mese(db, m)
-        t = calcolo.totali(riep)
+    for m in reversed(archivio.mesi()):
+        t = calcolo.totali(archivio.riepilogo(m))
         if not u.is_admin:      # niente importi per gli utenti non amministratori
             t = {k: t[k] for k in ("collaboratori", "ore", "giorni_lavorati", "giorni")}
         righe.append((m, t))
@@ -81,21 +79,17 @@ def carica_mese(request: Request, file: UploadFile = File(...), csrf: str = Form
 def dettaglio_mese(mese_id: int, request: Request, u=Depends(utente_corrente),
                    db=Depends(get_db)):
     m = mese_o_404(db, mese_id)
-    riep, det, scelte = calcola_mese(db, m)
-    confronto = None
-    if u.is_admin:
-        costo_mese = db.scalar(select(CostoMese).where(
-            CostoMese.anno == m.anno, CostoMese.mese == m.mese))
-        confronto = (confronto_costi(riep.to_dict("records"), costo_mese.voci)
-                     if costo_mese else None)
+    archivio = Archivio(db)
+    riep, det = archivio.calcolo_mese(m)
+    confronto = archivio.confronto(m.anno, m.mese) if u.is_admin else None
     tot = calcolo.totali(riep)
-    manuali = {(calcolo.chiave_nome(s.collaboratore), s.data, s.citta) for s in scelte}
+    manuali = {(calcolo.chiave_nome(s.collaboratore), s.data, s.citta) for s in archivio.scelte(m)}
     senza_zona = int((det["Origine"] == "predefinita").sum())    # solo per l'amministratore
     if not u.is_admin:          # solo ore e giorni: importi e tariffe non lasciano il server
         riep, det = calcolo.senza_importi(riep, det)
         tot = {k: tot[k] for k in ("collaboratori", "ore", "giorni_lavorati", "giorni")}
         manuali = set()
-    per_gruppo = aggregati(db, m, u.is_admin)
+    per_gruppo = archivio.per_gruppo(m, u.is_admin)
     return render(request, "mese.html", u, m=m, riep=riep.to_dict("records"),
                   gruppi=per_gruppo.to_dict("records"),
                   det=det.to_dict("records"), tot=tot,
@@ -188,11 +182,12 @@ def esporta(mese_id: int, formato: str, u=Depends(utente_corrente), db=Depends(g
     if formato not in ("xlsx", "csv"):
         raise HTTPException(404, "Formato non disponibile.")
     m = mese_o_404(db, mese_id)
-    riep, det, _ = calcola_mese(db, m)
+    archivio = Archivio(db)
+    riep, det = archivio.calcolo_mese(m)
     nome = f"Riepilogo_{m.anno}-{m.mese:02d}.{formato}"
     if formato == "xlsx":
         corpo = calcolo.esporta_xlsx(m, riep, det, con_importi=u.is_admin,
-                                     per_gruppo=aggregati(db, m, u.is_admin))
+                                     per_gruppo=archivio.per_gruppo(m, u.is_admin))
         tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
         if not u.is_admin:

@@ -3,29 +3,15 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from sqlalchemy import select
 
-from .. import calcolo, zone as zone_mod
+from .. import calcolo
 from ..confronto import ORE_E_COSTO, SOLO_COSTO, SOLO_ORE, Archivio
-from ..models import CostoMese, Mese, Riga, SceltaTrasferta
-from ..servizi import gruppi_dict
 from ..web import MESI_IT, get_db, render, utente_corrente
 
 router = APIRouter()
 
 
 # ------------------------------------------------------------- lavoratori
-def _riepiloghi_mesi(db) -> list:
-    """[(Mese, riepilogo)] di tutti i mesi, dal più vecchio."""
-    zone = zone_mod.mappa_zone(db)
-    out = []
-    for m in db.scalars(select(Mese).order_by(Mese.anno, Mese.mese)):
-        righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
-        scelte = db.scalars(
-            select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
-        out.append((m, calcolo.calcola_mese(m, righe, scelte, zone)[0]))
-    return out
-
 def _lavoratori_senza_ore(archivio: Archivio, anno: int | None, con_ore: set[str],
                           con_costi: bool) -> list[dict]:
     """Chi compare nell'export SIMI o nei PDF dei costi ma non ha ore nel periodo.
@@ -60,21 +46,20 @@ def _senza_importi_dict(d: dict) -> dict:
 @router.get("/lavoratori")
 def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
                       u=Depends(utente_corrente), db=Depends(get_db)):
-    lista = _riepiloghi_mesi(db)
     archivio = Archivio(db)
-    anni = {m.anno for m, _ in lista}
+    anni = {m.anno for m in archivio.mesi()}
     if u.is_admin:
         anni |= {c.anno for c in archivio.costi()}
     anni = sorted(anni, reverse=True)
     sel = int(anno) if anno.isdigit() and int(anno) in anni else None
-    parti = [r for m, r in lista if sel is None or m.anno == sel]
+    parti = [archivio.riepilogo(m) for m in archivio.mesi(sel)]
     tot = calcolo.somma_riepiloghi(parti)
     mesi_n = {}
     for r in parti:
         for n in r["Collaboratore"]:
             chiave = calcolo.chiave_nome(n)
             mesi_n[chiave] = mesi_n.get(chiave, 0) + 1
-    gruppi = gruppi_dict(db)
+    gruppi = archivio.gruppi
     qn = calcolo.norm_comune(q)
     righe = []
     for r in tot.to_dict("records"):
@@ -96,7 +81,9 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
     per_anno: dict[int, dict[int, dict]] = {}
     tutti_riepiloghi = []
     chiave_nome = calcolo.norm_comune(nome)
-    for m, riep in _riepiloghi_mesi(db):
+    archivio = Archivio(db)
+    for m in archivio.mesi():
+        riep = archivio.riepilogo(m)
         r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
         if not r.empty:
             per_anno.setdefault(m.anno, {})[m.mese] = {
@@ -106,12 +93,10 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
             tutti_riepiloghi.append(r)
 
     if con_importi:
-        for c in db.scalars(select(CostoMese).order_by(CostoMese.anno, CostoMese.mese)):
+        for c in archivio.costi():
             periodo = per_anno.setdefault(c.anno, {}).get(c.mese)
             if periodo is None:
-                mese_simi = db.scalar(select(Mese).where(
-                    Mese.anno == c.anno, Mese.mese == c.mese))
-                periodo = {"mese": mese_simi, "riep": None, "attivita": False,
+                periodo = {"mese": archivio.mese(c.anno, c.mese), "riep": None, "attivita": False,
                            "costo": 0.0, "costo_senza_ore": 0.0, "pdf_presente": False,
                            "dipendente_nel_pdf": False}
                 per_anno[c.anno][c.mese] = periodo
@@ -214,7 +199,7 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
                                for p in tutti_periodi), 2),
                            differenza=round(importo_totale - costo_totale, 2))
     complessivo = pulisci(complessivo)
-    gruppi = sorted(g for g, membri in gruppi_dict(db).items()
+    gruppi = sorted(g for g, membri in archivio.gruppi.items()
                     if calcolo.norm_comune(nome) in membri)
     return dict(anni=anni, complessivo=complessivo, gruppi=gruppi,
                 n_mesi=sum(1 for p in tutti_periodi if p["attivita"]))
