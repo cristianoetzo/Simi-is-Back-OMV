@@ -9,7 +9,7 @@ from .. import calcolo, config, zone as zone_mod
 from ..models import CostoMese, Mese, Riga, SceltaTrasferta
 from ..confronto import confronto_costi
 from ..servizi import (aggregati, calcola_mese, descrivi_periodi,
-    formazione_esclusa, mese_o_404, nomi_simi, tariffe_da_form, importa_file)
+    formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
 from ..web import (MESI_IT, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
     vai)
 
@@ -86,7 +86,7 @@ def dettaglio_mese(mese_id: int, request: Request, u=Depends(utente_corrente),
     if u.is_admin:
         costo_mese = db.scalar(select(CostoMese).where(
             CostoMese.anno == m.anno, CostoMese.mese == m.mese))
-        confronto = (confronto_costi(riep.to_dict("records"), costo_mese.voci, nomi_simi(db, m))
+        confronto = (confronto_costi(riep.to_dict("records"), costo_mese.voci)
                      if costo_mese else None)
     tot = calcolo.totali(riep)
     manuali = {(s.collaboratore, s.data, s.citta) for s in scelte}
@@ -101,7 +101,7 @@ def dettaglio_mese(mese_id: int, request: Request, u=Depends(utente_corrente),
                   det=det.to_dict("records"), tot=tot,
                   manuali=manuali, tariffe=calcolo.TARIFFE_TRASF if u.is_admin else [],
                   senza_zona=senza_zona if u.is_admin else 0,
-                  formazione=formazione_esclusa(db, m.id), confronto=confronto)
+                  formazione=formazione_ricevuta(db, m.id), confronto=confronto)
 
 @router.post("/mesi/{mese_id}/parametri")
 def salva_parametri(mese_id: int, request: Request, csrf: str = Form(""),
@@ -109,6 +109,7 @@ def salva_parametri(mese_id: int, request: Request, csrf: str = Form(""),
                     tariffa_ca_or: str = Form(""), tariffa_ss_nu: str = Form(""),
                     tariffa_predefinita: str = Form("CA-OR"),
                     includi_viaggio: str | None = Form(None),
+                    includi_formazione: str | None = Form(None),
                     u=Depends(solo_admin), db=Depends(get_db)):
     controlla_csrf(request, csrf)
     m = mese_o_404(db, mese_id)
@@ -120,6 +121,7 @@ def salva_parametri(mese_id: int, request: Request, csrf: str = Form(""),
         flash(request, str(ex), "errore")
         return vai(f"/mesi/{m.id}")
     m.includi_viaggio = bool(includi_viaggio)
+    m.includi_formazione = bool(includi_formazione)
     db.commit()
     flash(request, "Parametri aggiornati.")
     return vai(f"/mesi/{m.id}")

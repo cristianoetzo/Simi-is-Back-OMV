@@ -17,6 +17,17 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   immagine Docker.
 - Rilasci: un tag `vX.Y.Z` deve coincidere con `app/version.py`; la CI pubblica l'immagine
   con i tag `X.Y.Z` e crea il rilascio GitHub con le note di questo file.
+- Pagina **Lavoratori** divisa in «Con ore SIMI» e «Senza ore SIMI»; ai soli amministratori
+  il secondo elenco mostra anche il costo del personale.
+- Costi dei dipendenti senza ore SIMI con totale proprio in dashboard, report, Excel e PDF, e
+  motivo (nessuna ora nel mese oppure export SIMI non caricato).
+
+### Modificato
+- Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
+  conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
+- La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
+  anche nei mesi già caricati. Si esclude mese per mese, o per i nuovi mesi da Impostazioni,
+  togliendo la spunta «Formazione ricevuta retribuita» (migrazione 5).
 
 ## [1.3.0] - 2026-12-17
 

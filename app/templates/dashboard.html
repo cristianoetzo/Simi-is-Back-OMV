@@ -50,17 +50,22 @@
     <small>{{ mesi_importi }} mesi con attività</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Costi SIMI conteggiati</span>
+    <span class="kpi-etichetta">Costi dipendenti con ore SIMI</span>
     <strong>{{ tot_costi|euro }} €</strong>
     <small>{{ mesi_costi }} mesi con costi caricati</small>
   </article>
   <article class="kpi {% if differenza > 0 %}kpi-positiva{% elif differenza < 0 %}kpi-negativa{% endif %}">
     <span class="kpi-etichetta">Differenza complessiva</span>
     <strong>{{ differenza|euro }} €</strong>
-    <small>Importi calcolati meno costi PDF</small>
+    <small>Importi calcolati meno costi con ore SIMI</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Dipendenti rilevati</span>
+    <span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span>
+    <strong>{{ tot_senza_ore|euro }} €</strong>
+    <small>Esclusi dalla differenza</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Dipendenti con ore SIMI</span>
     <strong>{{ n_dipendenti }}</strong>
     <small>Nei riepiloghi dell'anno</small>
   </article>
@@ -71,11 +76,11 @@
     <h2>Andamento mensile · {{ anno }}</h2>
     <div class="dashboard-legenda">
       <span><i class="legenda-importi"></i> Importi calcolati</span>
-      <span><i class="legenda-costi"></i> Costi SIMI conteggiati</span>
+      <span><i class="legenda-costi"></i> Costi con ore SIMI</span>
     </div>
   </div>
   <div class="dashboard-grafico">
-    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi PDF">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi dei dipendenti con ore SIMI">
       <line x1="25" y1="180" x2="700" y2="180" class="grafico-asse"/>
       {% for m in grafico %}
         <rect x="{{ m.x }}" y="{{ m.y_importi }}" width="16" height="{{ m.h_importi }}" rx="2" class="barra-importi"/>
@@ -91,7 +96,7 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
       <tbody>
       {% for m in mesi %}
         <tr>
@@ -101,26 +106,27 @@
           <td class="n">{{ m.costi|euro }}</td>
           <td class="n">{% if m.var_costi is not none %}<strong>{{ "%+.2f"|format(m.var_costi) }} €</strong>{% if m.perc_costi is not none %}<small> ({{ "%+.1f"|format(m.perc_costi) }}%)</small>{% endif %}{% else %}—{% endif %}</td>
           <td class="n"><strong>{{ m.differenza|euro }}</strong></td>
-          <td>{% if m.ha_importi and m.ha_costi %}Completa{% elif m.ha_importi %}Solo importi{% elif m.ha_costi %}Solo costi non SIMI{% else %}Nessun dato{% endif %}</td>
+          <td class="n">{{ m.senza_ore|euro }}</td>
+          <td>{{ m.copertura }}</td>
         </tr>
       {% endfor %}
       </tbody>
-      <tfoot><tr><td>Totale anno</td><td class="n">{{ tot_importi|euro }}</td><td></td><td class="n">{{ tot_costi|euro }}</td><td></td><td class="n">{{ differenza|euro }}</td><td></td></tr></tfoot>
+      <tfoot><tr><td>Totale anno</td><td class="n">{{ tot_importi|euro }}</td><td></td><td class="n">{{ tot_costi|euro }}</td><td></td><td class="n">{{ differenza|euro }}</td><td class="n">{{ tot_senza_ore|euro }}</td><td></td></tr></tfoot>
     </table>
   </div>
 </section>
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Costi presenti nei PDF ma esclusi dal totale perché il dipendente non compare nella lista SIMI del mese.</p>
-  {% if dipendenti_non_simi %}
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi non entrano nella differenza.</p>
+  {% if dipendenti_senza_ore %}
   <div class="scorri"><table>
-    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
-    <tbody>{% for r in dipendenti_non_simi %}
-      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
+    <tbody>{% for r in dipendenti_senza_ore %}
+      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td>{{ r.motivo }}</td><td class="n">{{ r.costo|euro }}</td></tr>
     {% endfor %}</tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">{{ dipendenti_non_simi|sum(attribute='costo')|euro }}</td></tr></tfoot>
+    <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">{{ tot_senza_ore|euro }}</td></tr></tfoot>
   </table></div>
-  {% else %}<p>Nessun dipendente non SIMI per l'anno selezionato.</p>{% endif %}
+  {% else %}<p>Nessun costo di dipendenti senza ore SIMI nell'anno selezionato.</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

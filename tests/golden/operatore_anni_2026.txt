@@ -71,9 +71,9 @@
       <tr>
         <td><a href="/mesi/1">Settembre</a></td>
         <td class="n">3</td>
-        <td class="n">29,50</td>
-        <td class="n">4</td>
-        <td class="n">2</td>
+        <td class="n">33,50</td>
+        <td class="n">5</td>
+        <td class="n">3</td>
         
       </tr>
     
@@ -99,9 +99,9 @@
     <tfoot><tr>
       <td>Anno 2026</td>
       <td class="n">4</td>
-      <td class="n">74,25</td>
-      <td class="n">10</td>
-      <td class="n">6</td>
+      <td class="n">78,25</td>
+      <td class="n">11</td>
+      <td class="n">7</td>
       
     </tr></tfoot>
   </table>
@@ -149,7 +149,7 @@
           <td class="n">–</td>
         
           
-          <td class="n">9,00</td>
+          <td class="n">13,00</td>
         
           
           <td class="n">12,25</td>
@@ -160,7 +160,7 @@
           
           <td class="n">–</td>
         
-        <td class="n"><strong>21,25</strong></td>
+        <td class="n"><strong>25,25</strong></td>
       </tr>
     
       <tr>
@@ -308,12 +308,12 @@
     
       <tr>
         <td>Anna Bianchi</td>
-        <td class="n">21,25</td>
-        <td class="n">21:15</td>
+        <td class="n">25,25</td>
+        <td class="n">25:15</td>
         <td class="n">4,25</td>
-        <td class="n">17,00</td>
+        <td class="n">21,00</td>
+        <td class="n">4</td>
         <td class="n">3</td>
-        <td class="n">2</td>
         
       </tr>
     
@@ -386,12 +386,12 @@
       <tr>
         <td>Senza gruppo</td>
         <td class="n">2</td>
-        <td class="n">32,75</td>
-        <td class="n">32:45</td>
+        <td class="n">36,75</td>
+        <td class="n">36:45</td>
         <td class="n">4,25</td>
-        <td class="n">28,50</td>
+        <td class="n">32,50</td>
+        <td class="n">5</td>
         <td class="n">4</td>
-        <td class="n">3</td>
         
       </tr>
     

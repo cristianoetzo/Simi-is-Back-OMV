@@ -142,7 +142,7 @@ def test_cambio_di_sede_inverte_sede_e_trasferta():
 
 
 def test_calcola_mese_usa_la_sede_e_le_tariffe_del_mese():
-    mese = SimpleNamespace(sede="Sassari", includi_viaggio=False, tariffa_ca_or=80.0,
+    mese = SimpleNamespace(sede="Sassari", includi_viaggio=False, includi_formazione=True, tariffa_ca_or=80.0,
                            tariffa_ss_nu=100.0, tariffa_predefinita="SS-NU",
                            tariffa_giornaliera=40.0)
     scelta = SimpleNamespace(collaboratore="Rossi", data=dt.date(2026, 10, 2), citta="Cagliari",

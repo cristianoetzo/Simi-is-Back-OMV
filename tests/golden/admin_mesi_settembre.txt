@@ -90,6 +90,7 @@
       </select>
     </label>
     <label class="spunta"><input type="checkbox" name="includi_viaggio" > Includi ore di viaggio nel totale</label>
+    <label class="spunta"><input type="checkbox" name="includi_formazione" checked> Formazione ricevuta retribuita (conta come ore lavorate)</label>
     <button class="primario">Salva e ricalcola</button>
   </form>
   <p class="nota">Giornata = 8 ore. Trasferta = giorno in una città diversa dalla sede. La tariffa di
@@ -104,33 +105,33 @@
   
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo SIMI conteggiato (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Presenza</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
-      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">315,00</td>
-      <td class="n"><strong>315,00</strong></td><td>Solo importo</td></tr>
+      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">455,00</td>
+      <td class="n"><strong>455,00</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Luca Verdi</td><td class="n">0,00</td><td class="n">135,00</td>
-      <td class="n"><strong>135,00</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>135,00</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">401,25</td>
-      <td class="n"><strong>401,25</strong></td><td>Solo importo</td></tr>
+      <td class="n"><strong>401,25</strong></td><td>Ore senza costo</td></tr>
     </tbody>
     <tfoot><tr><td>Totale</td><td class="n">0,00</td>
-      <td class="n">851,25</td><td class="n">851,25</td><td></td></tr></tfoot>
+      <td class="n">991,25</td><td class="n">991,25</td><td></td></tr></tfoot>
   </table>
   </div>
   <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
-    Solo importo: dipendente presente in SIMI ma assente dal PDF. I dipendenti non SIMI sono elencati separatamente e non incidono sul totale.</p>
+    «Ore senza costo»: ha ore SIMI ma non compare nel PDF. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sul totale.</p>
   
 </section>
 
 
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Presenti nel PDF dei costi ma assenti dal riepilogo SIMI del mese. I relativi costi non vengono conteggiati.</p>
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI. I loro costi non entrano nel confronto.</p>
   <div class="scorri"><table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>
       <tr><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
     
@@ -138,6 +139,7 @@
     
       <tr><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
     </tbody>
+    <tfoot><tr><td>Totale senza ore SIMI</td><td class="n">3.003,55</td></tr></tfoot>
   </table></div>
 </section>
 
@@ -157,16 +159,16 @@
     
       <tr>
         <td>Anna Bianchi</td>
-        <td class="n">9,00</td>
-        <td class="n">9:00</td>
+        <td class="n">13,00</td>
+        <td class="n">13:00</td>
         <td class="n">0,00</td>
-        <td class="n">9,00</td>
-        <td class="n">1</td>
-        <td class="n">1</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">2</td>
         
         <td class="n">0,00</td>
-        <td class="n">315,00</td>
-        <td class="n"><strong>315,00</strong></td>
+        <td class="n">455,00</td>
+        <td class="n"><strong>455,00</strong></td>
         
       </tr>
     
@@ -203,19 +205,18 @@
     </tbody>
     <tfoot><tr>
       <td>Totale (3)</td>
-      <td class="n">29,50</td><td class="n">29:30</td><td></td><td></td>
-      <td class="n">4</td><td class="n">2</td>
+      <td class="n">33,50</td><td class="n">33:30</td><td></td><td></td>
+      <td class="n">5</td><td class="n">3</td>
       
-      <td class="n">326,25</td><td class="n">525,00</td>
-      <td class="n">851,25</td>
+      <td class="n">326,25</td><td class="n">665,00</td>
+      <td class="n">991,25</td>
       
     </tr></tfoot>
   </table>
   </div>
   
   
-  <p class="nota">Non contate: 1 righe di «Formazione ricevuta» (4,00 ore).
-  Non sono ore lavorate, giorni lavorati né di trasferta e non hanno importo.</p>
+  <p class="nota">Comprende 1 righe di «Formazione ricevuta» (4,00 ore), contate come ore lavorate e retribuite.</p>
   
 </section>
 
@@ -255,16 +256,16 @@
       <tr>
         <td>Senza gruppo</td>
         <td class="n">1</td>
-        <td class="n">9,00</td>
-        <td class="n">9:00</td>
+        <td class="n">13,00</td>
+        <td class="n">13:00</td>
         <td class="n">0,00</td>
-        <td class="n">9,00</td>
-        <td class="n">1</td>
-        <td class="n">1</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">2</td>
         
         <td class="n">0,00</td>
-        <td class="n">315,00</td>
-        <td class="n"><strong>315,00</strong></td>
+        <td class="n">455,00</td>
+        <td class="n"><strong>455,00</strong></td>
         
       </tr>
     
@@ -284,7 +285,7 @@
   
   
   
-  <div class="msg errore">2 trasferte sono in città senza zona e usano la tariffa predefinita
+  <div class="msg errore">3 trasferte sono in città senza zona e usano la tariffa predefinita
   (CA-OR): <a href="/zone">assegna la zona</a>.</div>
   
   <p class="nota">La tariffa è assegnata in automatico dalla zona del comune; puoi cambiarla per una singola
@@ -321,6 +322,30 @@
           <span class="origine">predefinita</span>
         </td>
         <td class="n">315,00</td>
+        
+      </tr>
+    
+      <tr class="">
+        <td>Anna Bianchi</td>
+        <td>04/09/2026</td>
+        <td>Nuoro</td>
+        <td class="n">4,00</td>
+        <td class="n">0,00</td>
+        
+        <td>
+          <form method="post" action="/mesi/1/trasferta" class="inline">
+            <input type="hidden" name="csrf" value="X">
+            <input type="hidden" name="collaboratore" value="Anna Bianchi">
+            <input type="hidden" name="data" value="2026-09-04">
+            <input type="hidden" name="citta" value="Nuoro">
+            <select name="tariffa" data-autosubmit aria-label="Tariffa della trasferta">
+              <option value="CA-OR" selected>CA-OR</option><option value="SS-NU" >SS-NU</option>
+            </select>
+            <noscript><button>OK</button></noscript>
+          </form>
+          <span class="origine">predefinita</span>
+        </td>
+        <td class="n">140,00</td>
         
       </tr>
     

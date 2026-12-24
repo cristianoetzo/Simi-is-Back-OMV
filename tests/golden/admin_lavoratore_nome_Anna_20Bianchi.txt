@@ -79,16 +79,16 @@
       <th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
       <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
       <th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
-      <th class="n">Importo totale (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Costo non SIMI escluso (€)</th><th class="n">Differenza (€)</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Differenza (€)</th>
     </tr></thead>
     <tbody><tr>
-      <td class="n">21,25</td><td class="n">21:15</td>
-      <td class="n">4,25</td><td class="n">17,00</td>
-      <td class="n">3</td><td class="n">2</td>
+      <td class="n">25,25</td><td class="n">25:15</td>
+      <td class="n">4,25</td><td class="n">21,00</td>
+      <td class="n">4</td><td class="n">3</td>
       
-      <td class="n">95,62</td><td class="n">595,00</td>
-      <td class="n"><strong>690,62</strong></td>
-      <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>690,62</strong></td>
+      <td class="n">95,62</td><td class="n">735,00</td>
+      <td class="n"><strong>830,62</strong></td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>830,62</strong></td>
       
     </tr></tbody>
   </table>
@@ -107,24 +107,24 @@
       <th>Mese</th><th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
       <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
       <th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
-      <th class="n">Importo totale (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Costo non SIMI escluso (€)</th><th class="n">Differenza (€)</th><th>Confronto</th>
+      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Differenza (€)</th><th>Confronto</th>
     </tr></thead>
     <tbody>
     
       <tr>
         <td><a href="/mesi/1">Settembre</a></td>
-        <td class="n">9,00</td>
-        <td class="n">9:00</td>
+        <td class="n">13,00</td>
+        <td class="n">13:00</td>
         <td class="n">0,00</td>
-        <td class="n">9,00</td>
-        <td class="n">1</td>
-        <td class="n">1</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">2</td>
         
         <td class="n">0,00</td>
-        <td class="n">315,00</td>
-        <td class="n"><strong>315,00</strong></td>
-        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>315,00</strong></td>
-        <td>Solo importo</td>
+        <td class="n">455,00</td>
+        <td class="n"><strong>455,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>455,00</strong></td>
+        <td>Ore senza costo</td>
         
       </tr>
     
@@ -141,7 +141,7 @@
         <td class="n">280,00</td>
         <td class="n"><strong>375,62</strong></td>
         <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>375,62</strong></td>
-        <td>Solo importo</td>
+        <td>Ore senza costo</td>
         
       </tr>
     
@@ -158,31 +158,31 @@
         <td class="n">0,00</td>
         <td class="n"><strong>0,00</strong></td>
         <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>0,00</strong></td>
-        <td>Assente da SIMI</td>
+        <td>Né ore né costo</td>
         
       </tr>
     
     </tbody>
     <tfoot><tr>
       <td>Totale 2026</td>
-      <td class="n">21,25</td>
-      <td class="n">21:15</td>
+      <td class="n">25,25</td>
+      <td class="n">25:15</td>
       <td class="n">4,25</td>
-      <td class="n">17,00</td>
+      <td class="n">21,00</td>
+      <td class="n">4</td>
       <td class="n">3</td>
-      <td class="n">2</td>
       
       <td class="n">95,62</td>
-      <td class="n">595,00</td>
-      <td class="n">690,62</td>
-      <td class="n">0,00</td><td class="n">0,00</td><td class="n">690,62</td><td></td>
+      <td class="n">735,00</td>
+      <td class="n">830,62</td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n">830,62</td><td></td>
       
     </tr></tfoot>
   </table>
   </div>
   
   <p class="nota">Mesi con attività: 2 · PDF costi caricati: 3 · Mesi con dipendente presente in entrambi: 0.
-  Differenza = importo calcolato (sede + trasferte) meno costo PDF. «Solo importo» indica che il dipendente non compare nel PDF; «Non SIMI · escluso» indica un costo presente nel PDF ma senza attività SIMI, quindi escluso dal totale; «PDF non caricato» segnala l'assenza del tabulato. I relativi importi esclusi sono mostrati separatamente.</p>
+  Differenza = importo calcolato (sede + trasferte) meno costo dei mesi con ore SIMI. «Ore senza costo»: ha ore SIMI ma non compare nel PDF. «Costo senza ore»: compare nel PDF ma non ha ore SIMI nel mese, quindi il costo è separato e non entra nella differenza. «PDF costi non caricato»: manca il tabulato del mese.</p>
   
 </section>
 

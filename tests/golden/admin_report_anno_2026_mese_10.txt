@@ -79,8 +79,9 @@
 
 <section class="dashboard-kpi">
   <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>1.058,12 €</strong></article>
-  <article class="kpi"><span class="kpi-etichetta">Costi</span><strong>0,00 €</strong></article>
-  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>1.058,12 €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Costi dipendenti con ore SIMI</span><strong>0,00 €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>1.058,12 €</strong><small>Importi calcolati meno costi con ore SIMI</small></article>
+  <article class="kpi"><span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span><strong>2.100,55 €</strong><small>Esclusi dalla differenza</small></article>
   <article class="kpi kpi-negativa"><span class="kpi-etichetta">Anomalie rilevate</span><strong>3</strong></article>
 </section>
 
@@ -92,50 +93,52 @@
       <a class="bottone primario" href="/report/esporta.pdf?anno=2026&mese=10">Scarica PDF</a>
     </div>
   </div>
-  <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Dipendenti e Anomalie.</p>
+  <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Con ore SIMI, Senza ore SIMI e Anomalie.</p>
 </section>
 
 <section class="scheda">
   <h2>Riepilogo mensile</h2>
   
   <div class="scorri"><table>
-    <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi SIMI conteggiati (€)</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+    <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
     <tbody>
-      <tr><td>Ottobre</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td>Completa</td></tr>
+      <tr><td>Ottobre</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td class="n">2.100,55</td><td>Ore SIMI e costi</td></tr>
     </tbody>
-    <tfoot><tr><td>Totale</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td></td></tr></tfoot>
+    <tfoot><tr><td>Totale</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td class="n">2.100,55</td><td></td></tr></tfoot>
   </table></div>
   
 </section>
 
-<section class="scheda">
-  <h2>Dettaglio dipendenti</h2>
+<section class="scheda" id="dipendenti-con-ore">
+  <h2>Dipendenti con ore SIMI</h2>
+  <p class="nota">Hanno ore nell'export SIMI. Il costo comprende solo i mesi in cui hanno ore: quello dei mesi senza ore è nella tabella successiva.</p>
   
   <div class="scorri"><table>
-    <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo SIMI (€)</th><th class="n">Differenza (€)</th><th>Stato</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
-      <tr><td>Anna Bianchi</td><td class="n">95,62</td><td class="n">280,00</td><td class="n">375,62</td><td class="n">0,00</td><td class="n">375,62</td><td>Solo importo</td></tr>
+      <tr><td>Anna Bianchi</td><td class="n">95,62</td><td class="n">280,00</td><td class="n">375,62</td><td class="n">0,00</td><td class="n">375,62</td><td>Ore senza costo</td></tr>
     
-      <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">280,00</td><td class="n">280,00</td><td class="n">0,00</td><td class="n">280,00</td><td>Solo importo</td></tr>
+      <tr><td>Mario Rossi</td><td class="n">0,00</td><td class="n">280,00</td><td class="n">280,00</td><td class="n">0,00</td><td class="n">280,00</td><td>Ore senza costo</td></tr>
     
-      <tr><td>Paolo Neri</td><td class="n">0,00</td><td class="n">402,50</td><td class="n">402,50</td><td class="n">0,00</td><td class="n">402,50</td><td>Solo importo</td></tr>
+      <tr><td>Paolo Neri</td><td class="n">0,00</td><td class="n">402,50</td><td class="n">402,50</td><td class="n">0,00</td><td class="n">402,50</td><td>Ore senza costo</td></tr>
     </tbody>
+    <tfoot><tr><td>Totale (3)</td><td class="n">95,62</td><td class="n">962,50</td><td class="n">1.058,12</td><td class="n">0,00</td><td class="n">1.058,12</td><td></td></tr></tfoot>
   </table></div>
   
 </section>
 
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Dipendenti presenti nei PDF dei costi ma assenti dalla lista SIMI del relativo mese. I loro costi sono esclusi dai totali, dal confronto e dalla differenza complessiva.</p>
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi sono tenuti separati e non entrano nella differenza.</p>
   
   <div class="scorri"><table>
-    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>
-      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
+      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td>Nessuna ora lavorata nel mese</td><td class="n">700,55</td></tr>
     
-      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
+      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td>Nessuna ora lavorata nel mese</td><td class="n">1.400,00</td></tr>
     </tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">2.100,55</td></tr></tfoot>
+    <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">2.100,55</td></tr></tfoot>
   </table></div>
   
 </section>
@@ -146,11 +149,11 @@
   <div class="scorri"><table>
     <thead><tr><th>Tipo</th><th>Periodo</th><th>Dipendente</th><th>Dettaglio</th><th></th></tr></thead>
     <tbody>
-      <tr><td><strong>Solo importo</strong></td><td>Ottobre 2026</td><td>Anna Bianchi</td><td>Dipendente presente solo in uno dei due archivi.</td><td><a href="/mesi/2">Apri</a></td></tr>
+      <tr><td><strong>Ore senza costo</strong></td><td>Ottobre 2026</td><td>Anna Bianchi</td><td>Ha ore SIMI nel mese ma nessun costo nel PDF.</td><td><a href="/mesi/2">Apri</a></td></tr>
     
-      <tr><td><strong>Solo importo</strong></td><td>Ottobre 2026</td><td>Mario Rossi</td><td>Dipendente presente solo in uno dei due archivi.</td><td><a href="/mesi/2">Apri</a></td></tr>
+      <tr><td><strong>Ore senza costo</strong></td><td>Ottobre 2026</td><td>Mario Rossi</td><td>Ha ore SIMI nel mese ma nessun costo nel PDF.</td><td><a href="/mesi/2">Apri</a></td></tr>
     
-      <tr><td><strong>Solo importo</strong></td><td>Ottobre 2026</td><td>Paolo Neri</td><td>Dipendente presente solo in uno dei due archivi.</td><td><a href="/mesi/2">Apri</a></td></tr>
+      <tr><td><strong>Ore senza costo</strong></td><td>Ottobre 2026</td><td>Paolo Neri</td><td>Ha ore SIMI nel mese ma nessun costo nel PDF.</td><td><a href="/mesi/2">Apri</a></td></tr>
     </tbody>
   </table></div>
   

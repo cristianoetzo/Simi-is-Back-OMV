@@ -5,7 +5,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request
 
 from .. import calcolo
-from ..confronto import Archivio
+from ..confronto import Archivio, copertura
 from ..web import MESI_IT, get_db, render, utente_corrente
 
 router = APIRouter()
@@ -45,10 +45,10 @@ def dashboard(request: Request, anno: int | None = None,
     if anno not in anni:
         anno = anni[-1]
 
-    dati = {n: dict(importi=0.0, costi=0.0, ha_importi=False, ha_costi=False)
+    dati = {n: dict(importi=0.0, costi=0.0, senza_ore=0.0, ha_importi=False, ha_costi=False)
             for n in range(1, 13)}
     dipendenti = {}
-    dipendenti_non_simi = []
+    dipendenti_senza_ore = []
     for m in archivio.mesi(anno):
         riep = archivio.riepilogo(m)
         dati[m.mese]["importi"] = float(calcolo.totali(riep).get("totale", 0.0))
@@ -65,10 +65,8 @@ def dashboard(request: Request, anno: int | None = None,
         confronto = archivio.confronto(anno, cm.mese)
         dati[cm.mese]["costi"] = confronto["tot_costo"]
         dati[cm.mese]["ha_costi"] = True
-        for voce in confronto["non_simi"]:
-            dipendenti_non_simi.append(dict(
-                periodo=f"{MESI_IT[cm.mese]} {cm.anno}",
-                nome=voce["nome"], costo=voce["costo"]))
+        dati[cm.mese]["senza_ore"] = confronto["tot_senza_ore"]
+        dipendenti_senza_ore.extend(archivio.senza_ore(anno, cm.mese))
     # Prima le anomalie dei mesi con export SIMI, poi i PDF senza riepilogo.
     periodi = archivio.periodi(anno)
     anomalie = ([a for n in periodi if archivio.mese(anno, n) for a in archivio.anomalie(anno, n)]
@@ -110,6 +108,7 @@ def dashboard(request: Request, anno: int | None = None,
                       if var_costi is not None and costi_precedenti != 0 else None)
         mesi.append(dict(
             nome=MESI_IT[n], importi=v["importi"], costi=v["costi"],
+            senza_ore=v["senza_ore"], copertura=copertura(v["ha_importi"], v["ha_costi"]),
             differenza=differenza_mese, ha_importi=v["ha_importi"],
             ha_costi=v["ha_costi"], var_importi=var_importi,
             perc_importi=perc_importi, var_costi=var_costi,
@@ -136,5 +135,5 @@ def dashboard(request: Request, anno: int | None = None,
         mesi_importi=sum(1 for v in dati.values() if v["ha_importi"]),
         mesi_costi=sum(1 for v in dati.values() if v["ha_costi"]),
         anomalie=anomalie[:100], n_anomalie=len(anomalie),
-        dipendenti_non_simi=sorted(dipendenti_non_simi,
-            key=lambda x: (x["periodo"], x["nome"].casefold())))
+        dipendenti_senza_ore=dipendenti_senza_ore,
+        tot_senza_ore=round(sum(x["costo"] for x in dipendenti_senza_ore), 2))

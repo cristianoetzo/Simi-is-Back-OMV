@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from .. import calcolo, zone as zone_mod
 from ..models import Comune, Mese, Riga
@@ -19,7 +19,7 @@ def _non_riconosciute(db, zone: dict) -> list[dict]:
     for citta, coll, giorno, sede in db.execute(
             select(Riga.citta, Riga.collaboratore, Riga.data, Mese.sede)
             .join(Mese, Mese.id == Riga.mese_id)
-            .where(non_formazione_ricevuta()).distinct()):
+            .where(or_(Mese.includi_formazione, non_formazione_ricevuta())).distinct()):
         chiave = calcolo.norm_comune(citta)
         if (citta.strip().casefold() == sede.strip().casefold()
                 or not chiave or chiave in zone):

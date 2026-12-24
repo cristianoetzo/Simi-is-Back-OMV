@@ -61,6 +61,7 @@ def test_tariffe_convertite_in_centesimi(app_v11):
         assert (imp.tariffa_giornaliera_cent, imp.tariffa_ss_nu_cent) == (18250, 33010)
         assert (imp.tariffa_giornaliera, imp.tariffa_ss_nu) == (182.5, 330.1)
         assert m.tariffa_giornaliera_cent == 19999 and m.tariffa_giornaliera == 199.99
+        assert imp.includi_formazione is True and m.includi_formazione is True
 
 
 def test_gruppi_deduplicati_per_nome_normalizzato(app_v11):

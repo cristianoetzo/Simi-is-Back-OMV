@@ -72,6 +72,8 @@
 </section>
 
 <section class="scheda" id="lista-lavoratori">
+  <h2>Con ore SIMI</h2>
+  <p class="nota">Hanno ore lavorate negli export SIMI caricati.</p>
   
   <div class="scorri">
   <table>
@@ -86,10 +88,10 @@
         <td><a href="/lavoratore?nome=Anna%20Bianchi">Anna Bianchi</a></td>
         <td class="elenco"></td>
         <td class="n">2</td>
-        <td class="n">21,25</td>
+        <td class="n">25,25</td>
+        <td class="n">4</td>
         <td class="n">3</td>
-        <td class="n">2</td>
-        <td class="n"><strong>690,62</strong></td>
+        <td class="n"><strong>830,62</strong></td>
       </tr>
     
       <tr>
@@ -125,7 +127,46 @@
     </tbody>
   </table>
   </div>
-  <p class="nota">4 lavoratori. Apri un nome per il riepilogo per anno e per mese.</p>
+  <p class="nota">4 con ore SIMI. Apri un nome per il riepilogo per anno e per mese.</p>
+  
+</section>
+
+<section class="scheda" id="lavoratori-senza-ore">
+  <h2>Senza ore SIMI</h2>
+  <p class="nota">Compaiono nei PDF dei costi del personale o negli export SIMI, ma non hanno ore lavorate in nessun anno. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Lavoratore</th>
+      <th class="n">Mesi con costo</th><th class="n">Costo del personale (€)</th>
+    </tr></thead>
+    <tbody>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=BIANCHI%20ANNA">BIANCHI ANNA</a></td>
+        <td class="n">1</td><td class="n"><strong>980,10</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=Neri%20Paolo">Neri Paolo</a></td>
+        <td class="n">1</td><td class="n"><strong>700,55</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=ROSSI%20MARIO">ROSSI MARIO</a></td>
+        <td class="n">3</td><td class="n"><strong>4.123,45</strong></td>
+      </tr>
+    
+      <tr>
+        <td><a href="/lavoratore?nome=SECCHI%20GIOVANNI">SECCHI GIOVANNI</a></td>
+        <td class="n">1</td><td class="n"><strong>500,00</strong></td>
+      </tr>
+    
+    </tbody>
+    <tfoot><tr><td>Totale (4)</td><td></td><td class="n">6.304,10</td></tr></tfoot>
+  </table>
+  </div>
   
 </section>
 

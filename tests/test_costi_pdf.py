@@ -125,7 +125,7 @@ def test_carica_mostra_esporta_ed_elimina(admin):
 
     dettaglio = admin.get(f"/costi/{cid}").text
     assert "BIANCHI ANNA" in dettaglio and "DITTA DI PROVA SRL" in dettaglio
-    # nessun lavoratore SIMI nel mese: tutti finiscono tra i «non SIMI»
+    # nessun lavoratore SIMI nel mese: tutti finiscono tra i «senza ore SIMI»
     assert "ROSSI MARIO" in dettaglio
 
     xlsx = admin.get(f"/costi/{cid}/esporta.xlsx")

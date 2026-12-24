@@ -83,21 +83,26 @@
 <section class="dashboard-kpi">
   <article class="kpi">
     <span class="kpi-etichetta">Importi calcolati</span>
-    <strong>2.314,37 €</strong>
+    <strong>2.454,37 €</strong>
     <small>3 mesi con attività</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Costi SIMI conteggiati</span>
+    <span class="kpi-etichetta">Costi dipendenti con ore SIMI</span>
     <strong>0,00 €</strong>
     <small>3 mesi con costi caricati</small>
   </article>
   <article class="kpi kpi-positiva">
     <span class="kpi-etichetta">Differenza complessiva</span>
-    <strong>2.314,37 €</strong>
-    <small>Importi calcolati meno costi PDF</small>
+    <strong>2.454,37 €</strong>
+    <small>Importi calcolati meno costi con ore SIMI</small>
   </article>
   <article class="kpi">
-    <span class="kpi-etichetta">Dipendenti rilevati</span>
+    <span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span>
+    <strong>6.304,10 €</strong>
+    <small>Esclusi dalla differenza</small>
+  </article>
+  <article class="kpi">
+    <span class="kpi-etichetta">Dipendenti con ore SIMI</span>
     <strong>4</strong>
     <small>Nei riepiloghi dell'anno</small>
   </article>
@@ -108,11 +113,11 @@
     <h2>Andamento mensile · 2026</h2>
     <div class="dashboard-legenda">
       <span><i class="legenda-importi"></i> Importi calcolati</span>
-      <span><i class="legenda-costi"></i> Costi SIMI conteggiati</span>
+      <span><i class="legenda-costi"></i> Costi con ore SIMI</span>
     </div>
   </div>
   <div class="dashboard-grafico">
-    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi PDF">
+    <svg viewBox="0 0 720 230" role="img" aria-label="Grafico mensile di importi calcolati e costi dei dipendenti con ore SIMI">
       <line x1="25" y1="180" x2="700" y2="180" class="grafico-asse"/>
       
         <rect x="34" y="180" width="16" height="0" rx="2" class="barra-importi"/>
@@ -147,7 +152,7 @@
         <rect x="438" y="180" width="16" height="0" rx="2" class="barra-costi"/>
         <text x="436" y="205" text-anchor="middle" class="grafico-etichetta">Ago</text>
       
-        <rect x="474" y="59" width="16" height="121" rx="2" class="barra-importi"/>
+        <rect x="474" y="39" width="16" height="141" rx="2" class="barra-importi"/>
         <rect x="493" y="180" width="16" height="0" rx="2" class="barra-costi"/>
         <text x="491" y="205" text-anchor="middle" class="grafico-etichetta">Set</text>
       
@@ -172,7 +177,7 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th>Copertura</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
       <tbody>
       
         <tr>
@@ -182,6 +187,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -192,6 +198,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -202,6 +209,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -212,6 +220,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -222,6 +231,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -232,6 +242,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -242,6 +253,7 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
@@ -252,27 +264,30 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
+          <td class="n">0,00</td>
           <td>Nessun dato</td>
         </tr>
       
         <tr>
           <td>Settembre</td>
-          <td class="n">851,25</td>
+          <td class="n">991,25</td>
           <td class="n">—</td>
           <td class="n">0,00</td>
           <td class="n">—</td>
-          <td class="n"><strong>851,25</strong></td>
-          <td>Completa</td>
+          <td class="n"><strong>991,25</strong></td>
+          <td class="n">3.003,55</td>
+          <td>Ore SIMI e costi</td>
         </tr>
       
         <tr>
           <td>Ottobre</td>
           <td class="n">1.058,12</td>
-          <td class="n"><strong>+206.87 €</strong><small> (+24.3%)</small></td>
+          <td class="n"><strong>+66.87 €</strong><small> (+6.7%)</small></td>
           <td class="n">0,00</td>
           <td class="n"><strong>+0.00 €</strong></td>
           <td class="n"><strong>1.058,12</strong></td>
-          <td>Completa</td>
+          <td class="n">2.100,55</td>
+          <td>Ore SIMI e costi</td>
         </tr>
       
         <tr>
@@ -282,7 +297,8 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>405,00</strong></td>
-          <td>Solo importi</td>
+          <td class="n">0,00</td>
+          <td>Solo ore SIMI (manca il PDF costi)</td>
         </tr>
       
         <tr>
@@ -292,34 +308,35 @@
           <td class="n">0,00</td>
           <td class="n">—</td>
           <td class="n"><strong>0,00</strong></td>
-          <td>Solo costi non SIMI</td>
+          <td class="n">1.200,00</td>
+          <td>Solo costi (manca l&#39;export SIMI)</td>
         </tr>
       
       </tbody>
-      <tfoot><tr><td>Totale anno</td><td class="n">2.314,37</td><td></td><td class="n">0,00</td><td></td><td class="n">2.314,37</td><td></td></tr></tfoot>
+      <tfoot><tr><td>Totale anno</td><td class="n">2.454,37</td><td></td><td class="n">0,00</td><td></td><td class="n">2.454,37</td><td class="n">6.304,10</td><td></td></tr></tfoot>
     </table>
   </div>
 </section>
-<section class="scheda" id="dipendenti-non-simi">
-  <h2>Dipendenti non SIMI</h2>
-  <p class="nota">Costi presenti nei PDF ma esclusi dal totale perché il dipendente non compare nella lista SIMI del mese.</p>
+<section class="scheda" id="dipendenti-senza-ore">
+  <h2>Dipendenti senza ore SIMI</h2>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi non entrano nella differenza.</p>
   
   <div class="scorri"><table>
-    <thead><tr><th>Periodo</th><th>Dipendente</th><th class="n">Costo escluso (€)</th></tr></thead>
+    <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>
-      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td class="n">1.200,00</td></tr>
+      <tr><td>Settembre 2026</td><td>BIANCHI ANNA</td><td>Nessuna ora lavorata nel mese</td><td class="n">980,10</td></tr>
     
-      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td class="n">700,55</td></tr>
+      <tr><td>Settembre 2026</td><td>ROSSI MARIO</td><td>Nessuna ora lavorata nel mese</td><td class="n">1.523,45</td></tr>
     
-      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td class="n">1.400,00</td></tr>
+      <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td>Nessuna ora lavorata nel mese</td><td class="n">500,00</td></tr>
     
-      <tr><td>Settembre 2026</td><td>BIANCHI ANNA</td><td class="n">980,10</td></tr>
+      <tr><td>Ottobre 2026</td><td>Neri Paolo</td><td>Nessuna ora lavorata nel mese</td><td class="n">700,55</td></tr>
     
-      <tr><td>Settembre 2026</td><td>ROSSI MARIO</td><td class="n">1.523,45</td></tr>
+      <tr><td>Ottobre 2026</td><td>Rossi Mario</td><td>Nessuna ora lavorata nel mese</td><td class="n">1.400,00</td></tr>
     
-      <tr><td>Settembre 2026</td><td>SECCHI GIOVANNI</td><td class="n">500,00</td></tr>
+      <tr><td>Dicembre 2026</td><td>Rossi Mario</td><td>Export SIMI del mese non caricato</td><td class="n">1.200,00</td></tr>
     </tbody>
-    <tfoot><tr><td></td><td>Totale escluso</td><td class="n">6.304,10</td></tr></tfoot>
+    <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">6.304,10</td></tr></tfoot>
   </table></div>
   
 </section>

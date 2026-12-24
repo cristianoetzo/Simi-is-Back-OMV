@@ -17,6 +17,8 @@
 </section>
 
 <section class="scheda" id="lista-lavoratori">
+  <h2>Con ore SIMI</h2>
+  <p class="nota">Hanno ore lavorate negli export SIMI {{ "del " ~ anno if anno else "caricati" }}.</p>
   {% if lavoratori %}
   <div class="scorri">
   <table>
@@ -40,9 +42,33 @@
     </tbody>
   </table>
   </div>
-  <p class="nota">{{ lavoratori|length }} lavoratori{{ ' nel ' ~ anno if anno }}. Apri un nome per il riepilogo per anno e per mese.</p>
+  <p class="nota">{{ lavoratori|length }} con ore SIMI{{ ' nel ' ~ anno if anno }}. Apri un nome per il riepilogo per anno e per mese.</p>
   {% else %}
-  <p>Nessun lavoratore trovato.{% if not anni %} Carica prima un mese dalla pagina <a href="/mesi">Mesi</a>.{% endif %}</p>
+  <p>Nessun lavoratore con ore SIMI trovato.{% if not anni %} Carica prima un mese dalla pagina <a href="/mesi">Mesi</a>.{% endif %}</p>
   {% endif %}
+</section>
+
+<section class="scheda" id="lavoratori-senza-ore">
+  <h2>Senza ore SIMI</h2>
+  <p class="nota">{% if utente.is_admin %}Compaiono nei PDF dei costi del personale o negli export SIMI, ma non hanno ore lavorate{% else %}Compaiono negli export SIMI, ma non hanno ore lavorate{% endif %} {{ "nel " ~ anno if anno else "in nessun anno" }}. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  {% if senza_ore %}
+  <div class="scorri">
+  <table>
+    <thead><tr>
+      <th>Lavoratore</th>
+      {% if utente.is_admin %}<th class="n">Mesi con costo</th><th class="n">Costo del personale (€)</th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for r in senza_ore %}
+      <tr>
+        <td>{% if r.mesi_costo %}<a href="/lavoratore?nome={{ r.nome|urlencode }}">{{ r.nome }}</a>{% else %}{{ r.nome }}{% endif %}</td>
+        {% if utente.is_admin %}<td class="n">{{ r.mesi_costo }}</td><td class="n"><strong>{{ r.costo|euro }}</strong></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+    {% if utente.is_admin %}<tfoot><tr><td>Totale ({{ senza_ore|length }})</td><td></td><td class="n">{{ senza_ore|sum(attribute='costo')|euro }}</td></tr></tfoot>{% endif %}
+  </table>
+  </div>
+  {% else %}<p>Nessun lavoratore senza ore SIMI.</p>{% endif %}
 </section>
 {% endblock %}

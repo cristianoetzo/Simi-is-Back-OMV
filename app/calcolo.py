@@ -93,8 +93,8 @@ def periodi(df: pd.DataFrame) -> dict[tuple[int, int], int]:
 def df_da_righe(righe, escludi_formazione: bool = True) -> pd.DataFrame:
     """Costruisce il DataFrame di calcolo dalle righe salvate nel database.
 
-    Le righe di «Formazione ricevuta» sono escluse: non sono ore lavorate, non fanno giorno
-    lavorato né di trasferta e non hanno importo.
+    Con `escludi_formazione` le righe di «Formazione ricevuta» non contano: niente ore, giorni
+    né importi. Per un mese salvato lo decide la sua spunta `includi_formazione`.
     """
     df = pd.DataFrame(
         [(r.collaboratore, r.data, r.citta, r.ore, r.viaggio, r.tipologia_attivita or "")
@@ -205,7 +205,7 @@ def riepilogo(df: pd.DataFrame, sede: str, includi_viaggio: bool = False,
 
 def calcola_mese(mese, righe, scelte_db, zone: dict | None = None):
     """Calcolo completo di un mese salvato. Restituisce (riepilogo, dettaglio)."""
-    df = df_da_righe(righe)
+    df = df_da_righe(righe, escludi_formazione=not mese.includi_formazione)
     tariffe = {"CA-OR": mese.tariffa_ca_or, "SS-NU": mese.tariffa_ss_nu}
     scelte = {(s.collaboratore, s.data, s.citta): s.tariffa for s in scelte_db}
     det = dettaglio(df, mese.sede, mese.includi_viaggio, tariffe, scelte,
@@ -314,7 +314,7 @@ def importi_righe(df: pd.DataFrame, mese, scelte_db, zone: dict | None = None) -
 def aggregati_mese(mese, righe, gruppi: dict, scelte_db=(),
                    zone: dict | None = None) -> pd.DataFrame:
     """Totali per gruppo di un mese salvato, con gli importi."""
-    df = importi_righe(df_da_righe(righe), mese, scelte_db, zone)
+    df = importi_righe(df_da_righe(righe, escludi_formazione=not mese.includi_formazione), mese, scelte_db, zone)
     return aggrega_gruppi(df, gruppi, mese.sede, mese.includi_viaggio)
 
 
@@ -367,7 +367,8 @@ def esporta_xlsx(mese, riep: pd.DataFrame, det: pd.DataFrame,
     if not d.empty:
         d["Data"] = pd.to_datetime(d["Data"]).dt.strftime("%d/%m/%Y")
     voci = [("Mese", f"{mese.mese:02d}/{mese.anno}"), ("Sede", mese.sede),
-            ("Viaggi inclusi nel totale", "Sì" if mese.includi_viaggio else "No")]
+            ("Viaggi inclusi nel totale", "Sì" if mese.includi_viaggio else "No"),
+            ("Formazione ricevuta retribuita", "Sì" if mese.includi_formazione else "No")]
     if con_importi:
         voci += [("Ore per giornata", ORE_GIORNATA),
                  ("Tariffa giornaliera (€)", mese.tariffa_giornaliera),

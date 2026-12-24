@@ -61,6 +61,8 @@
 </section>
 
 <section class="scheda" id="lista-lavoratori">
+  <h2>Con ore SIMI</h2>
+  <p class="nota">Hanno ore lavorate negli export SIMI del 2026.</p>
   
   <div class="scorri">
   <table>
@@ -75,9 +77,9 @@
         <td><a href="/lavoratore?nome=Anna%20Bianchi">Anna Bianchi</a></td>
         <td class="elenco"></td>
         <td class="n">2</td>
-        <td class="n">21,25</td>
+        <td class="n">25,25</td>
+        <td class="n">4</td>
         <td class="n">3</td>
-        <td class="n">2</td>
         
       </tr>
     
@@ -114,8 +116,14 @@
     </tbody>
   </table>
   </div>
-  <p class="nota">4 lavoratori nel 2026. Apri un nome per il riepilogo per anno e per mese.</p>
+  <p class="nota">4 con ore SIMI nel 2026. Apri un nome per il riepilogo per anno e per mese.</p>
   
+</section>
+
+<section class="scheda" id="lavoratori-senza-ore">
+  <h2>Senza ore SIMI</h2>
+  <p class="nota">Compaiono negli export SIMI, ma non hanno ore lavorate nel 2026. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  <p>Nessun lavoratore senza ore SIMI.</p>
 </section>
 
 </main>

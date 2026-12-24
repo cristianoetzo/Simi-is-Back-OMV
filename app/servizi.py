@@ -67,8 +67,8 @@ def non_formazione_ricevuta():
     return func.lower(func.trim(Riga.tipologia_attivita)) != calcolo.FORMAZIONE_RICEVUTA
 
 
-def formazione_esclusa(db, mese_id: int) -> tuple[int, float]:
-    """(righe, ore) di «Formazione ricevuta» di un mese, escluse dal calcolo."""
+def formazione_ricevuta(db, mese_id: int) -> tuple[int, float]:
+    """(righe, ore) di «Formazione ricevuta» di un mese; la spunta del mese decide se contano."""
     n, ore = db.execute(
         select(func.count(), func.coalesce(func.sum(Riga.ore), 0.0))
         .where(Riga.mese_id == mese_id, ~non_formazione_ricevuta())).one()
@@ -108,6 +108,7 @@ def salva_mese(db, utente: Utente, nome: str, anno: int, mese_n: int, righe_df,
         imp = db.get(Impostazioni, 1)
         m = Mese(anno=anno, mese=mese_n, nome_file=nome_file, caricato_da=utente.username,
                  sede=imp.sede, includi_viaggio=imp.includi_viaggio,
+                 includi_formazione=imp.includi_formazione,
                  tariffa_giornaliera=imp.tariffa_giornaliera,
                  tariffa_ca_or=imp.tariffa_ca_or, tariffa_ss_nu=imp.tariffa_ss_nu,
                  tariffa_predefinita=imp.tariffa_predefinita)

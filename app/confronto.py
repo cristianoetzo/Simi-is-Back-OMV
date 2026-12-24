@@ -16,8 +16,29 @@ from .models import CostoMese, Mese
 from .web import MESI_IT, euro
 
 
-def confronto_costi(riep, voci, nomi_simi=None):
-    """Confronta i costi PDF con la lista SIMI; gli assenti SIMI sono separati ed esclusi dai totali."""
+# Etichette mostrate in pagine ed esportazioni.
+ORE_E_COSTO = "Ore e costo"
+SOLO_ORE = "Ore senza costo"
+SOLO_COSTO = "Costo senza ore"
+NESSUNA_ORA = "Nessuna ora lavorata nel mese"
+EXPORT_MANCANTE = "Export SIMI del mese non caricato"
+
+
+def copertura(ha_ore: bool, ha_costi: bool) -> str:
+    """Quali archivi sono stati caricati per il mese."""
+    if ha_ore and ha_costi:
+        return "Ore SIMI e costi"
+    if ha_ore:
+        return "Solo ore SIMI (manca il PDF costi)"
+    return "Solo costi (manca l'export SIMI)" if ha_costi else "Nessun dato"
+
+
+def confronto_costi(riep, voci):
+    """Confronta i costi PDF con gli importi di chi ha ore SIMI nel mese.
+
+    `riep` contiene solo chi ha ore lavorate (o di viaggio): chi non c'è
+    finisce in `senza_ore` ed è escluso dai totali. La «Formazione ricevuta» conta se il mese ha la
+    spunta `includi_formazione`."""
     calcolati = {}
     for r in riep:
         nome = str(r.get("Collaboratore", "")).strip()
@@ -25,11 +46,6 @@ def confronto_costi(riep, voci, nomi_simi=None):
         if chiave:
             voce = calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
             voce["importo"] += float(r.get("Importo totale", 0) or 0)
-    for nome_simi in (nomi_simi or []):
-        nome = str(nome_simi).strip()
-        chiave = calcolo.norm_comune(nome)
-        if chiave:
-            calcolati.setdefault(chiave, {"nome": nome, "importo": 0.0})
     costi = {}
     for v in voci:
         nome = str(v.nome).strip()
@@ -44,20 +60,19 @@ def confronto_costi(riep, voci, nomi_simi=None):
         costo = round(c["costo"], 2) if c else 0.0
         righe.append(dict(nome=a["nome"], importo=importo, costo=costo,
                           differenza=round(importo - costo, 2),
-                          stato="OK" if c else "Solo importo"))
-    non_simi = [
+                          stato=ORE_E_COSTO if c else SOLO_ORE))
+    senza_ore = [
         dict(nome=c["nome"], costo=round(c["costo"], 2))
         for chiave, c in costi.items() if chiave not in calcolati
     ]
     righe.sort(key=lambda x: x["nome"].casefold())
-    non_simi.sort(key=lambda x: x["nome"].casefold())
+    senza_ore.sort(key=lambda x: x["nome"].casefold())
     tot_importo = round(sum(x["importo"] for x in righe), 2)
     tot_costo = round(sum(x["costo"] for x in righe), 2)
-    return dict(righe=righe, non_simi=non_simi,
+    return dict(righe=righe, senza_ore=senza_ore,
                 tot_importo=tot_importo, tot_costo=tot_costo,
                 differenza=round(tot_importo - tot_costo, 2),
-                n_solo_importo=sum(x["stato"] == "Solo importo" for x in righe),
-                n_solo_costo=len(non_simi))
+                tot_senza_ore=round(sum(x["costo"] for x in senza_ore), 2))
 
 
 @dataclass
@@ -121,8 +136,17 @@ class Archivio:
                 self._confronti[(anno, n)] = confronto_costi([], cm.voci)
             else:
                 self._confronti[(anno, n)] = confronto_costi(
-                    self.riepilogo(m).to_dict("records"), cm.voci, self.nomi_simi(m))
+                    self.riepilogo(m).to_dict("records"), cm.voci)
         return self._confronti[(anno, n)]
+
+    def senza_ore(self, anno: int, n: int) -> list[dict]:
+        """Dipendenti con un costo nel PDF ma senza ore SIMI nel periodo, con il motivo."""
+        confronto = self.confronto(anno, n)
+        if confronto is None:
+            return []
+        motivo = NESSUNA_ORA if self.mese(anno, n) else EXPORT_MANCANTE
+        return [dict(periodo=f"{MESI_IT[n]} {anno}", nome=v["nome"], costo=v["costo"],
+                     motivo=motivo) for v in confronto["senza_ore"]]
 
     def anomalie(self, anno: int, n: int) -> list[dict]:
         """Archivi mancanti e differenze per dipendente nel periodo."""
@@ -135,17 +159,17 @@ class Archivio:
 
         if m is not None and cm is None:
             return [voce("PDF costi mancante",
-                         "È presente il riepilogo, ma non il PDF dei costi.", f"/mesi/{m.id}")]
+                         "È presente l'export SIMI delle ore, ma non il PDF dei costi.", f"/mesi/{m.id}")]
         if cm is not None and m is None:
-            return [voce("Riepilogo ore mancante",
-                         "È presente il PDF dei costi, ma non il riepilogo mensile.",
+            return [voce("Export SIMI mancante",
+                         "È presente il PDF dei costi, ma non l'export SIMI delle ore.",
                          f"/costi/{cm.id}")]
         if m is None:
             return []
         out = []
         for r in self.confronto(anno, n)["righe"]:
-            if r["stato"] != "OK":
-                out.append(voce(r["stato"], "Dipendente presente solo in uno dei due archivi.",
+            if r["stato"] != ORE_E_COSTO:
+                out.append(voce(r["stato"], "Ha ore SIMI nel mese ma nessun costo nel PDF.",
                                 f"/mesi/{m.id}", r["nome"]))
             elif abs(r["differenza"]) > 0.01:
                 out.append(voce("Differenza importi", f"Scostamento: € {euro(r['differenza'])}.",
