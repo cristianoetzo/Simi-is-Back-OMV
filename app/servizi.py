@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 
-from . import calcolo, zone as zone_mod
+from . import calcolo
 from .models import Gruppo, Impostazioni, Mese, Riga, SceltaTrasferta, Utente
 from .web import MESI_IT
 
@@ -17,11 +17,14 @@ def mese_o_404(db, mese_id: int) -> Mese:
     return m
 
 
-def calcola_mese(db, m: Mese):
-    righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
+def righe_e_scelte(db, m: Mese) -> tuple[list, list]:
+    """Righe (solo le colonne del calcolo, senza creare un oggetto per riga) e scelte manuali."""
+    righe = db.execute(
+        select(Riga.collaboratore, Riga.data, Riga.citta, Riga.ore, Riga.viaggio,
+               Riga.tipologia_attivita).where(Riga.mese_id == m.id)).all()
     scelte = db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
-    riep, det = calcolo.calcola_mese(m, righe, scelte, zone_mod.mappa_zone(db))
-    return riep, det, scelte
+    return righe, scelte
+
 
 def nomi_simi(db, m: Mese) -> list[str]:
     """Nomi presenti nell'export SIMI, anche se le righe non generano ore calcolate."""
@@ -33,16 +36,6 @@ def gruppi_dict(db) -> dict:
     """{nome gruppo: {nomi normalizzati dei membri}} (vedi calcolo.norm_comune)."""
     return {g.nome: {x.collaboratore_norm for x in g.membri}
             for g in db.scalars(select(Gruppo).order_by(Gruppo.nome))}
-
-
-def aggregati(db, m: Mese, con_importi: bool):
-    righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
-    scelte = db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
-    per_gruppo = calcolo.aggregati_mese(m, righe, gruppi_dict(db), scelte,
-                                        zone_mod.mappa_zone(db))
-    if not con_importi:     # gli importi non lasciano il server per chi non è amministratore
-        per_gruppo = per_gruppo.drop(columns=calcolo.COL_IMPORTI_AGG, errors="ignore")
-    return per_gruppo
 
 
 def collaboratori_noti(db) -> list[str]:

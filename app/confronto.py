@@ -1,18 +1,20 @@
 """Confronto tra costi dei tabulati PDF e importi calcolati dagli export SIMI.
 
 Un solo punto per dashboard, report, riepilogo annuale, costi e dettaglio mese.
-`Archivio` carica mesi e costi una volta e memorizza riepiloghi e confronti per la
-durata di una richiesta, così lo stesso mese non viene ricalcolato più volte.
+`Archivio` è l'unico punto che carica e calcola i mesi: tiene mesi, costi, riepiloghi e
+confronti per la durata di una richiesta, così lo stesso mese non viene ricalcolato.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 
 import pandas as pd
 from sqlalchemy import select
 
-from . import calcolo
+from . import calcolo, zone as zone_mod
 from .models import CostoMese, Mese
+from .servizi import gruppi_dict, nomi_simi, righe_e_scelte
 from .web import MESI_IT, euro
 
 
@@ -80,7 +82,8 @@ class Archivio:
     db: object
     _mesi: dict = field(default=None, init=False, repr=False)
     _costi: dict = field(default=None, init=False, repr=False)
-    _riepiloghi: dict = field(default_factory=dict, init=False, repr=False)
+    _calcoli: dict = field(default_factory=dict, init=False, repr=False)
+    _ultimo: tuple = field(default=(None, None), init=False, repr=False)
     _nomi: dict = field(default_factory=dict, init=False, repr=False)
     _confronti: dict = field(default_factory=dict, init=False, repr=False)
 
@@ -113,15 +116,41 @@ class Archivio:
         return sorted(n for n in numeri if mese is None or n == mese)
 
     # --------------------------------------------------------------- calcoli
+    @cached_property
+    def zone(self) -> dict:
+        return zone_mod.mappa_zone(self.db)
+
+    @cached_property
+    def gruppi(self) -> dict:
+        return gruppi_dict(self.db)
+
+    def _righe_e_scelte(self, m: Mese) -> tuple[list, list]:
+        # Solo l'ultimo mese letto: serve a calcolo e gruppi, senza tenere anni di righe.
+        if self._ultimo[0] != m.id:
+            self._ultimo = (m.id, righe_e_scelte(self.db, m))
+        return self._ultimo[1]
+
+    def calcolo_mese(self, m: Mese) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """(riepilogo, dettaglio trasferte) del mese."""
+        if m.id not in self._calcoli:
+            self._calcoli[m.id] = calcolo.calcola_mese(m, *self._righe_e_scelte(m), self.zone)
+        return self._calcoli[m.id]
+
     def riepilogo(self, m: Mese) -> pd.DataFrame:
-        if m.id not in self._riepiloghi:
-            from .servizi import calcola_mese
-            self._riepiloghi[m.id] = calcola_mese(self.db, m)[0]
-        return self._riepiloghi[m.id]
+        return self.calcolo_mese(m)[0]
+
+    def scelte(self, m: Mese) -> list:
+        """Tariffe di trasferta scelte a mano nel mese."""
+        return self._righe_e_scelte(m)[1]
+
+    def per_gruppo(self, m: Mese, con_importi: bool = True) -> pd.DataFrame:
+        righe, scelte = self._righe_e_scelte(m)
+        df = calcolo.aggregati_mese(m, righe, self.gruppi, scelte, self.zone)
+        # Gli importi non lasciano il server per chi non è amministratore.
+        return df if con_importi else df.drop(columns=calcolo.COL_IMPORTI_AGG, errors="ignore")
 
     def nomi_simi(self, m: Mese) -> list[str]:
         if m.id not in self._nomi:
-            from .servizi import nomi_simi
             self._nomi[m.id] = nomi_simi(self.db, m)
         return self._nomi[m.id]
 

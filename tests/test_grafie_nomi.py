@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 
 from app import calcolo
+from app.confronto import Archivio
 from app.models import CostoDipendente, CostoMese, Mese, Riga, SceltaTrasferta
 from app.routes.anni import _anno
 from app.routes.lavoratori import _scheda
@@ -41,7 +42,7 @@ def test_scheda_e_report_coincidono(dati):
 
 
 def test_riepilogo_annuale_una_riga_per_persona(dati):
-    d = _anno(dati, 2026, True)
+    d = _anno(Archivio(dati), 2026, True)
     assert [calcolo.chiave_nome(n) for n in d["riep"]["Collaboratore"]] == [
         "anna bianchi", "bianchi", "mario rossi"]
     assert list(d["matrice"]["Collaboratore"]) == list(d["riep"]["Collaboratore"])

@@ -2,35 +2,28 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
-from sqlalchemy import select
 
-from .. import calcolo, zone as zone_mod
-from ..models import Mese, Riga, SceltaTrasferta
+from .. import calcolo
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, confronto_costi
-from ..servizi import gruppi_dict
 from ..web import MESI_IT, get_db, render, utente_corrente
 
 router = APIRouter()
 
 
 # ------------------------------------------------------------ riepilogo annuale
-def _anno(db, anno: int, con_importi: bool) -> dict:
-    mesi = db.scalars(select(Mese).where(Mese.anno == anno).order_by(Mese.mese)).all()
+def _anno(archivio: Archivio, anno: int, con_importi: bool) -> dict:
+    mesi = archivio.mesi(anno)
     if not mesi:
         raise HTTPException(404, "Nessun mese caricato per questo anno.")
-    gruppi, zone = gruppi_dict(db), zone_mod.mappa_zone(db)
     riep_m, grp_m, righe_mesi, per_mese = [], [], [], {}
     for m in mesi:
-        righe = db.scalars(select(Riga).where(Riga.mese_id == m.id)).all()
-        scelte = db.scalars(
-            select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)).all()
-        riep, _ = calcolo.calcola_mese(m, righe, scelte, zone)
+        riep = archivio.riepilogo(m)
         riep_m.append(riep)
-        grp_m.append(calcolo.aggregati_mese(m, righe, gruppi, scelte, zone))
+        grp_m.append(archivio.per_gruppo(m))
         per_mese[m.mese] = riep
         righe_mesi.append(dict(id=m.id, nome=MESI_IT[m.mese], **calcolo.totali(riep)))
     riep_anno = calcolo.somma_riepiloghi(riep_m)
-    grp_anno = calcolo.somma_gruppi(grp_m, gruppi, set(riep_anno["Collaboratore"]))
+    grp_anno = calcolo.somma_gruppi(grp_m, archivio.gruppi, set(riep_anno["Collaboratore"]))
     matrice = calcolo.matrice_ore(per_mese)
     tot = calcolo.totali(riep_anno)
     if not con_importi:     # gli importi non lasciano il server per chi non è amministratore
@@ -46,11 +39,11 @@ def _anno(db, anno: int, con_importi: bool) -> dict:
 @router.get("/anni/{anno}")
 def riepilogo_anno(anno: int, request: Request, u=Depends(utente_corrente),
                    db=Depends(get_db)):
-    d = _anno(db, anno, u.is_admin)
+    archivio = Archivio(db)
+    d = _anno(archivio, anno, u.is_admin)
     confronto = None
     costi_anno = []
     if u.is_admin:
-        archivio = Archivio(db)
         costi_anno = archivio.costi(anno)
         confronto = confronto_costi(d["riep"].to_dict("records"), [])
         # Costi annuali: somma dei soli dipendenti con ore SIMI, mese per mese.
@@ -84,7 +77,7 @@ def riepilogo_anno(anno: int, request: Request, u=Depends(utente_corrente),
 
 @router.get("/anni/{anno}/esporta.xlsx")
 def esporta_anno(anno: int, u=Depends(utente_corrente), db=Depends(get_db)):
-    d = _anno(db, anno, u.is_admin)
+    d = _anno(Archivio(db), anno, u.is_admin)
     corpo = calcolo.esporta_xlsx_anno(
         anno, calcolo.tabella_mesi(d["righe_mesi"], u.is_admin), d["matrice"],
         d["riep"], d["gruppi"], u.is_admin)
