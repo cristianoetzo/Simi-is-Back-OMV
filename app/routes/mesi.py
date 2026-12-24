@@ -89,7 +89,7 @@ def dettaglio_mese(mese_id: int, request: Request, u=Depends(utente_corrente),
         confronto = (confronto_costi(riep.to_dict("records"), costo_mese.voci)
                      if costo_mese else None)
     tot = calcolo.totali(riep)
-    manuali = {(s.collaboratore, s.data, s.citta) for s in scelte}
+    manuali = {(calcolo.chiave_nome(s.collaboratore), s.data, s.citta) for s in scelte}
     senza_zona = int((det["Origine"] == "predefinita").sum())    # solo per l'amministratore
     if not u.is_admin:          # solo ore e giorni: importi e tariffe non lasciano il server
         riep, det = calcolo.senza_importi(riep, det)
@@ -139,21 +139,23 @@ def scegli_tariffa(mese_id: int, request: Request, csrf: str = Form(""),
         raise HTTPException(400, "Data non valida.") from None
     if tariffa not in (*calcolo.TARIFFE_TRASF, ""):
         raise HTTPException(400, "Tariffa non valida.")
-    esiste = db.scalar(select(Riga.id).where(
-        Riga.mese_id == m.id, Riga.collaboratore == collaboratore,
-        Riga.data == giorno, Riga.citta == citta).limit(1))
-    if esiste is None:
+    chiave = calcolo.chiave_nome(collaboratore)
+    nomi = db.scalars(select(Riga.collaboratore).where(
+        Riga.mese_id == m.id, Riga.data == giorno, Riga.citta == citta).distinct())
+    if chiave not in {calcolo.chiave_nome(n) for n in nomi}:
         raise HTTPException(400, "Trasferta non trovata in questo mese.")
-    attuale = db.scalar(select(SceltaTrasferta).where(
-        SceltaTrasferta.mese_id == m.id, SceltaTrasferta.collaboratore == collaboratore,
-        SceltaTrasferta.data == giorno, SceltaTrasferta.citta == citta))
+    attuali = [s for s in db.scalars(select(SceltaTrasferta).where(
+                   SceltaTrasferta.mese_id == m.id, SceltaTrasferta.data == giorno,
+                   SceltaTrasferta.citta == citta))
+               if calcolo.chiave_nome(s.collaboratore) == chiave]
     automatica = (zone_mod.mappa_zone(db).get(calcolo.norm_comune(citta))
                   or m.tariffa_predefinita)
     if tariffa == "" or tariffa == automatica:
-        if attuale:
-            db.delete(attuale)      # torna alla tariffa automatica (zona o predefinita)
-    elif attuale:
-        attuale.tariffa = tariffa
+        for s in attuali:
+            db.delete(s)            # torna alla tariffa automatica (zona o predefinita)
+    elif attuali:
+        for s in attuali:
+            s.tariffa = tariffa
     else:
         db.add(SceltaTrasferta(mese_id=m.id, collaboratore=collaboratore, data=giorno,
                                citta=citta, tariffa=tariffa))

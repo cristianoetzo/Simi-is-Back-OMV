@@ -57,7 +57,8 @@ def dashboard(request: Request, anno: int | None = None,
             nome = str(r.get("Collaboratore", "")).strip()
             if not nome:
                 continue
-            voce = dipendenti.setdefault(nome, dict(sede=0.0, trasferte=0.0, totale=0.0))
+            voce = dipendenti.setdefault(calcolo.chiave_nome(nome), dict(
+                nome=nome, sede=0.0, trasferte=0.0, totale=0.0))
             voce["sede"] += float(r.get("Importo sede", 0.0) or 0.0)
             voce["trasferte"] += float(r.get("Importo trasferta", 0.0) or 0.0)
             voce["totale"] += float(r.get("Importo totale", 0.0) or 0.0)
@@ -121,11 +122,10 @@ def dashboard(request: Request, anno: int | None = None,
             h_costi=h_costi, sigla=MESI_IT[n][:3]))
 
     classifica = [
-        dict(nome=nome, nome_url=quote(nome, safe=""),
+        dict(nome=v["nome"], nome_url=quote(v["nome"], safe=""),
              sede=round(v["sede"], 2), trasferte=round(v["trasferte"], 2),
              totale=round(v["totale"], 2))
-        for nome, v in sorted(dipendenti.items(),
-                              key=lambda item: item[1]["totale"], reverse=True)[:10]
+        for v in sorted(dipendenti.values(), key=lambda v: v["totale"], reverse=True)[:10]
     ]
     return render(
         request, "dashboard.html", u, anno=anno, anni=anni, mesi=mesi,

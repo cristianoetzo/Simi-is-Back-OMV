@@ -72,7 +72,8 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
     mesi_n = {}
     for r in parti:
         for n in r["Collaboratore"]:
-            mesi_n[n] = mesi_n.get(n, 0) + 1
+            chiave = calcolo.chiave_nome(n)
+            mesi_n[chiave] = mesi_n.get(chiave, 0) + 1
     gruppi = gruppi_dict(db)
     qn = calcolo.norm_comune(q)
     righe = []
@@ -80,7 +81,7 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
         nome = r["Collaboratore"]
         if qn and qn not in calcolo.norm_comune(nome):
             continue
-        r["Mesi"] = mesi_n.get(nome, 0)
+        r["Mesi"] = mesi_n.get(calcolo.chiave_nome(nome), 0)
         r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items()
                                        if calcolo.norm_comune(nome) in membri))
         righe.append(r if u.is_admin else _senza_importi_dict(r))
@@ -115,10 +116,11 @@ def _scheda(db, nome: str, con_importi: bool) -> dict:
                            "dipendente_nel_pdf": False}
                 per_anno[c.anno][c.mese] = periodo
             periodo["pdf_presente"] = True
-            voce = next((v for v in c.voci
-                         if calcolo.norm_comune(v.nome) == chiave_nome), None)
-            if voce is not None:
-                costo_voce = float(voce.totale_cent) / 100
+            # Un dipendente può avere più matricole nello stesso PDF: si sommano.
+            centesimi = [v.totale_cent for v in c.voci
+                         if calcolo.norm_comune(v.nome) == chiave_nome]
+            if centesimi:
+                costo_voce = sum(centesimi) / 100
                 if periodo["attivita"]:
                     periodo["costo"] = costo_voce
                     periodo["dipendente_nel_pdf"] = True

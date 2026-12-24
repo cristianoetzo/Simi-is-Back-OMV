@@ -28,6 +28,10 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
 - La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
   anche nei mesi già caricati. Si esclude mese per mese, o per i nuovi mesi da Impostazioni,
   togliendo la spunta «Formazione ricevuta retribuita» (migrazione 5).
+- Un lavoratore scritto in modi diversi negli export («ANNA BIANCHI» e «Anna Bianchi») è una
+  sola persona in riepiloghi, dashboard, scheda e trasferte; le scelte manuali valgono per tutte
+  le grafie.
+- La scheda lavoratore somma le matricole con lo stesso nome nel PDF dei costi, come il report.
 
 ## [1.3.0] - 2026-12-17
 

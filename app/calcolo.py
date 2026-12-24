@@ -6,6 +6,7 @@ collaboratore in una città diversa dalla sede.
 import io
 import re
 import unicodedata
+from collections import Counter
 from functools import lru_cache
 
 import pandas as pd
@@ -101,6 +102,7 @@ def df_da_righe(righe, escludi_formazione: bool = True) -> pd.DataFrame:
          for r in righe],
         columns=["Collaboratore", "Data", "Città", "Ore", "Viaggio", "TipoAttivita"])
     df["Data"] = pd.to_datetime(df["Data"])
+    df["Collaboratore"] = df["Collaboratore"].map(grafia_unica(df["Collaboratore"]))
     if escludi_formazione and not df.empty:
         esclusa = df["TipoAttivita"].astype(str).str.strip().str.casefold() == FORMAZIONE_RICEVUTA
         df = df[~esclusa]
@@ -136,6 +138,26 @@ def norm_comune(nome: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+def chiave_nome(nome: str) -> str:
+    """Chiave di un lavoratore: la stessa per «ROSSI Mario» e «Rossi Mario»."""
+    return norm_comune(nome) or str(nome).strip().casefold()
+
+
+def grafia_unica(nomi) -> dict[str, str]:
+    """{nome: grafia da mostrare}: le grafie dello stesso lavoratore diventano una sola,
+    la più usata (a parità, quella non tutta maiuscola)."""
+    per_chiave: dict[str, dict[str, int]] = {}
+    for nome, n in Counter(nomi).items():
+        per_chiave.setdefault(chiave_nome(nome), {})[nome] = n
+    return {nome: max(grafie, key=lambda g: (grafie[g], g))
+            for grafie in per_chiave.values() for nome in grafie}
+
+
+def _scelte_per_chiave(scelte: dict) -> dict:
+    """Le scelte manuali valgono per il lavoratore, comunque sia scritto il nome."""
+    return {(chiave_nome(c), giorno, citta): t for (c, giorno, citta), t in scelte.items()}
+
+
 def tariffa_trasferta(citta: str, chiave: tuple, scelte: dict | None, zone: dict | None,
                       predefinita: str) -> tuple[str, str]:
     """(tariffa, origine) di una trasferta. Priorità: scelta manuale, zona del comune,
@@ -153,7 +175,7 @@ def dettaglio(df: pd.DataFrame, sede: str, includi_viaggio: bool = False,
               predefinita: str = "CA-OR", zone: dict | None = None) -> pd.DataFrame:
     """Una riga per trasferta. `scelte`: {(collaboratore, date, città): 'CA-OR'|'SS-NU'};
     `zone`: {nome comune normalizzato: tariffa}."""
-    tariffe, scelte = tariffe or {}, scelte or {}
+    tariffe, scelte = tariffe or {}, _scelte_per_chiave(scelte or {})
     if df.empty:
         return pd.DataFrame(columns=COL_DETTAGLIO)
     t = df[_fuori_sede(df, sede)].copy()
@@ -165,7 +187,7 @@ def dettaglio(df: pd.DataFrame, sede: str, includi_viaggio: bool = False,
          [["Ore attività", "Ore viaggio"]].sum()
          .sort_values(["Collaboratore", "Data"]))
     d["Data"] = d["Data"].dt.date
-    scelta = [tariffa_trasferta(ci, (c, dt, ci), scelte, zone, predefinita)
+    scelta = [tariffa_trasferta(ci, (chiave_nome(c), dt, ci), scelte, zone, predefinita)
               for c, dt, ci in zip(d["Collaboratore"], d["Data"], d["Città"])]
     d["Tariffa"] = [x[0] for x in scelta]
     d["Origine"] = [x[1] for x in scelta]
@@ -299,10 +321,11 @@ def importi_righe(df: pd.DataFrame, mese, scelte_db, zone: dict | None = None) -
         df["Importo trasferta"] = pd.Series(dtype=float)
         return df
     tariffe = {"CA-OR": mese.tariffa_ca_or, "SS-NU": mese.tariffa_ss_nu}
-    scelte = {(s.collaboratore, s.data, s.citta): s.tariffa for s in scelte_db}
+    scelte = _scelte_per_chiave(
+        {(s.collaboratore, s.data, s.citta): s.tariffa for s in scelte_db})
     ore = df["Ore"].where(bool(mese.includi_viaggio) | ~df["Viaggio"], 0.0)
     f = _fuori_sede(df, mese.sede)
-    chiavi = list(zip(df["Collaboratore"], df["Data"].dt.date, df["Città"]))
+    chiavi = list(zip(df["Collaboratore"].map(chiave_nome), df["Data"].dt.date, df["Città"]))
     tar_t = pd.Series(
         [tariffe.get(tariffa_trasferta(k[2], k, scelte, zone, mese.tariffa_predefinita)[0], 0.0)
          for k in chiavi], index=df.index)
@@ -421,7 +444,9 @@ def somma_riepiloghi(lista: list) -> pd.DataFrame:
     parti = [r for r in lista if not r.empty]
     if not parti:
         return pd.DataFrame(columns=COL_RIEPILOGO)
-    tot = (pd.concat(parti).groupby("Collaboratore", as_index=False)[NUM_RIEPILOGO].sum()
+    tutti = pd.concat(parti)
+    tutti["Collaboratore"] = tutti["Collaboratore"].map(grafia_unica(tutti["Collaboratore"]))
+    tot = (tutti.groupby("Collaboratore", as_index=False)[NUM_RIEPILOGO].sum()
            .sort_values("Collaboratore"))
     return _arrotonda(tot)[COL_RIEPILOGO].reset_index(drop=True)
 
@@ -448,12 +473,14 @@ def somma_gruppi(lista: list, gruppi: dict, collaboratori_anno: set) -> pd.DataF
 
 def matrice_ore(riep_per_mese: dict) -> pd.DataFrame:
     """Ore lavorate per collaboratore e mese ({numero mese: riepilogo}); NaN dove assente."""
-    nomi = sorted({n for r in riep_per_mese.values() for n in r["Collaboratore"]})
+    grafie = grafia_unica(n for r in riep_per_mese.values() for n in r["Collaboratore"])
+    nomi = sorted(set(grafie.values()))
     out = pd.DataFrame(index=nomi, columns=MESI_ABB, dtype=float)
     out.index.name = "Collaboratore"
     for m, r in riep_per_mese.items():
         if not r.empty:
-            out[MESI_ABB[m - 1]] = r.set_index("Collaboratore")["Ore lavorate"].reindex(nomi)
+            out[MESI_ABB[m - 1]] = r.set_index(
+                r["Collaboratore"].map(grafie))["Ore lavorate"].reindex(nomi)
     out["Totale"] = out[MESI_ABB].sum(axis=1).round(2)
     return out.reset_index()
 

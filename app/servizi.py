@@ -127,9 +127,9 @@ def salva_mese(db, utente: Utente, nome: str, anno: int, mese_n: int, righe_df,
     db.execute(Riga.__table__.insert(), record)
     db.flush()
     if esistente:  # elimina le scelte riferite a trasferte che non esistono più
-        chiavi = {(r["collaboratore"], r["data"], r["citta"]) for r in record}
+        chiavi = {(calcolo.chiave_nome(r["collaboratore"]), r["data"], r["citta"]) for r in record}
         for s in db.scalars(select(SceltaTrasferta).where(SceltaTrasferta.mese_id == m.id)):
-            if (s.collaboratore, s.data, s.citta) not in chiavi:
+            if (calcolo.chiave_nome(s.collaboratore), s.data, s.citta) not in chiavi:
                 db.delete(s)
     return m
 
