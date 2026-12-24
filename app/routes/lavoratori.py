@@ -1,6 +1,7 @@
 """Elenco lavoratori e scheda del singolo lavoratore."""
 import re
 
+import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import calcolo
@@ -76,133 +77,92 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
     return render(request, "lavoratori.html", u, lavoratori=righe, senza_ore=senza_ore, anni=anni, anno=sel,
                   q=q[:100])
 
+def _riepilogo_di(riep: pd.DataFrame, chiave: str) -> pd.DataFrame:
+    return riep[riep["Collaboratore"].map(calcolo.chiave_nome) == chiave]
+
+
+def _totale(nome: str, riepiloghi: list) -> dict:
+    """Somma dei riepiloghi del lavoratore; tutto a zero se non ha mesi con ore."""
+    somma = calcolo.somma_riepiloghi(riepiloghi)
+    if somma.empty:
+        return {c: 0.0 for c in calcolo.COL_RIEPILOGO} | {
+            "Collaboratore": nome, "Giorni lavorati": 0, "Giorni di trasferta": 0}
+    return somma.to_dict("records")[0]
+
+
+def _confronto_periodo(costo_mese, chiave: str, importo: float | None) -> dict:
+    """Costo del lavoratore nel PDF del mese. `importo` è None se non ha ore SIMI."""
+    # Un dipendente può avere più matricole nello stesso PDF: si sommano.
+    centesimi = [v.totale_cent for v in (costo_mese.voci if costo_mese else [])
+                 if calcolo.chiave_nome(v.nome) == chiave]
+    totale = sum(centesimi) / 100
+    if costo_mese is None:
+        stato = "PDF costi non caricato"
+    elif importo is not None:
+        stato = ORE_E_COSTO if centesimi else SOLO_ORE
+    else:
+        stato = SOLO_COSTO if totale > 0 else "Né ore né costo"
+    costo, senza_ore = (totale, 0.0) if importo is not None else (0.0, totale)
+    return dict(costo_pdf=costo, costo_senza_ore=senza_ore,
+                differenza=round((importo or 0.0) - costo, 2), stato_confronto=stato)
+
+
+def _somma_costi(tot: dict, righe: list[dict]) -> dict:
+    costo = round(sum(r["costo_pdf"] for r in righe), 2)
+    return tot | dict(costo_pdf=costo,
+                      costo_senza_ore=round(sum(r["costo_senza_ore"] for r in righe), 2),
+                      differenza=round(tot["Importo totale"] - costo, 2))
+
+
+def _righe_anno(archivio: Archivio, anno: int, nome: str, con_importi: bool) -> tuple:
+    """(righe, riepiloghi) dei mesi dell'anno con ore o, per gli amministratori, con un PDF."""
+    chiave = calcolo.chiave_nome(nome)
+    righe, riepiloghi = [], []
+    for n in archivio.periodi(anno):
+        m = archivio.mese(anno, n)
+        costo_mese = archivio.costo(anno, n) if con_importi else None
+        riep = _riepilogo_di(archivio.riepilogo(m), chiave) if m else None
+        attivo = riep is not None and not riep.empty
+        if not attivo and costo_mese is None:
+            continue
+        if attivo:
+            riepiloghi.append(riep)
+        riga = _totale(nome, [riep] if attivo else []) | dict(
+            id=m.id if m else None, nome=MESI_IT[n])
+        if con_importi:
+            riga |= _confronto_periodo(costo_mese, chiave,
+                                       riga["Importo totale"] if attivo else None)
+        righe.append(riga)
+    return righe, riepiloghi
+
+
 def _scheda(db, nome: str, con_importi: bool) -> dict:
     """Storico individuale; per gli amministratori include anche il confronto con i PDF."""
-    per_anno: dict[int, dict[int, dict]] = {}
-    tutti_riepiloghi = []
-    chiave_nome = calcolo.norm_comune(nome)
     archivio = Archivio(db)
-    for m in archivio.mesi():
-        riep = archivio.riepilogo(m)
-        r = riep[riep["Collaboratore"].map(calcolo.norm_comune) == chiave_nome]
-        if not r.empty:
-            per_anno.setdefault(m.anno, {})[m.mese] = {
-                "mese": m, "riep": r, "attivita": True,
-                "costo": 0.0, "costo_senza_ore": 0.0,
-                "pdf_presente": False, "dipendente_nel_pdf": False}
-            tutti_riepiloghi.append(r)
 
-    if con_importi:
-        for c in archivio.costi():
-            periodo = per_anno.setdefault(c.anno, {}).get(c.mese)
-            if periodo is None:
-                periodo = {"mese": archivio.mese(c.anno, c.mese), "riep": None, "attivita": False,
-                           "costo": 0.0, "costo_senza_ore": 0.0, "pdf_presente": False,
-                           "dipendente_nel_pdf": False}
-                per_anno[c.anno][c.mese] = periodo
-            periodo["pdf_presente"] = True
-            # Un dipendente può avere più matricole nello stesso PDF: si sommano.
-            centesimi = [v.totale_cent for v in c.voci
-                         if calcolo.norm_comune(v.nome) == chiave_nome]
-            if centesimi:
-                costo_voce = sum(centesimi) / 100
-                if periodo["attivita"]:
-                    periodo["costo"] = costo_voce
-                    periodo["dipendente_nel_pdf"] = True
-                else:
-                    periodo["costo_senza_ore"] = costo_voce
+    def totale(righe, riepiloghi):
+        tot = _totale(nome, riepiloghi)
+        return _somma_costi(tot, righe) if con_importi else _senza_importi_dict(tot)
 
-    if not nome or not per_anno:
+    anni, tutte, tutti_riepiloghi = [], [], []
+    for anno in reversed(archivio.anni()):
+        righe, riepiloghi = _righe_anno(archivio, anno, nome, con_importi)
+        if not righe:
+            continue
+        anni.append(dict(
+            anno=anno, tot=totale(righe, riepiloghi),
+            righe=righe if con_importi else [_senza_importi_dict(r) for r in righe],
+            mesi_costi=len(archivio.costi(anno)) if con_importi else 0,
+            mesi_importi=len(riepiloghi),
+            mesi_confrontati=sum(r.get("stato_confronto") == ORE_E_COSTO for r in righe)))
+        tutte += righe
+        tutti_riepiloghi += riepiloghi
+    if not nome or not anni:
         raise HTTPException(404, "Lavoratore non trovato.")
-
-    def riepilogo_vuoto():
-        return {
-            "Collaboratore": nome, "Ore lavorate": 0.0, "Ore in sede": 0.0,
-            "Ore trasferta": 0.0, "di cui viaggio": 0.0, "Giorni lavorati": 0,
-            "Giorni di trasferta": 0, "Importo sede": 0.0,
-            "Importo trasferta": 0.0, "Importo totale": 0.0}
-
-    def totale_attivita(lista):
-        if not lista:
-            return riepilogo_vuoto()
-        risultato = calcolo.somma_riepiloghi(lista)
-        return (risultato.to_dict("records")[0] if not risultato.empty
-                else riepilogo_vuoto())
-
-    pulisci = (lambda d: d) if con_importi else _senza_importi_dict
-    anni = []
-    tutti_periodi = []
-    for anno in sorted(per_anno, reverse=True):
-        periodi = per_anno[anno]
-        righe = []
-        riepiloghi_anno = []
-        costo_anno = 0.0
-        mesi_costi = 0
-        mesi_importi = 0
-        mesi_confrontati = 0
-        costo_senza_ore_anno = 0.0
-        for numero in sorted(periodi):
-            p = periodi[numero]
-            m, riep = p["mese"], p["riep"]
-            attivita = p["attivita"]
-            if attivita:
-                riepiloghi_anno.append(riep)
-                mesi_importi += 1
-                record = riep.to_dict("records")[0]
-            else:
-                record = riepilogo_vuoto()
-            record = dict(record)
-            record["id"] = m.id if m else None
-            record["nome"] = MESI_IT[numero]
-            if con_importi:
-                costo = round(p["costo"], 2)
-                costo_senza_ore_anno += round(p.get("costo_senza_ore", 0.0), 2)
-                costo_anno += costo
-                if p["pdf_presente"]:
-                    mesi_costi += 1
-                if attivita and p["dipendente_nel_pdf"]:
-                    mesi_confrontati += 1
-                if not p["pdf_presente"]:
-                    stato = "PDF costi non caricato"
-                elif attivita and p["dipendente_nel_pdf"]:
-                    stato = ORE_E_COSTO
-                elif attivita:
-                    stato = SOLO_ORE
-                elif p.get("costo_senza_ore", 0) > 0:
-                    stato = SOLO_COSTO
-                else:
-                    stato = "Né ore né costo"
-                record.update(costo_pdf=costo,
-                              costo_senza_ore=round(p.get("costo_senza_ore", 0.0), 2),
-                              differenza=round(float(record.get("Importo totale", 0) or 0) - costo, 2),
-                              stato_confronto=stato)
-            righe.append(pulisci(record))
-            tutti_periodi.append(p)
-
-        tot = totale_attivita(riepiloghi_anno)
-        if con_importi:
-            importo_anno = float(tot.get("Importo totale", 0) or 0)
-            tot.update(costo_pdf=round(costo_anno, 2),
-                       costo_senza_ore=round(costo_senza_ore_anno, 2),
-                       differenza=round(importo_anno - costo_anno, 2))
-        anni.append(dict(anno=anno, righe=righe, tot=pulisci(tot),
-                         mesi_costi=mesi_costi, mesi_importi=mesi_importi,
-                         mesi_confrontati=mesi_confrontati))
-
-    complessivo = totale_attivita(tutti_riepiloghi)
-    if con_importi:
-        costo_totale = round(sum(p["costo"] for p in tutti_periodi), 2)
-        importo_totale = float(complessivo.get("Importo totale", 0) or 0)
-        complessivo.update(costo_pdf=costo_totale,
-                           costo_senza_ore=round(sum(
-                               float(p.get("costo_senza_ore", 0.0) or 0.0)
-                               for p in tutti_periodi), 2),
-                           differenza=round(importo_totale - costo_totale, 2))
-    complessivo = pulisci(complessivo)
-    gruppi = sorted(g for g, membri in archivio.gruppi.items()
-                    if calcolo.norm_comune(nome) in membri)
-    return dict(anni=anni, complessivo=complessivo, gruppi=gruppi,
-                n_mesi=sum(1 for p in tutti_periodi if p["attivita"]))
+    chiave = calcolo.chiave_nome(nome)
+    gruppi = sorted(g for g, membri in archivio.gruppi.items() if chiave in membri)
+    return dict(anni=anni, complessivo=totale(tutte, tutti_riepiloghi), gruppi=gruppi,
+                n_mesi=len(tutti_riepiloghi))
 
 @router.get("/lavoratore")
 def scheda_lavoratore(request: Request, nome: str = "", u=Depends(utente_corrente),

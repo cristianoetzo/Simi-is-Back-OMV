@@ -109,6 +109,11 @@ class Archivio:
         self._carica()
         return self._costi.get((anno, n))
 
+    def anni(self) -> list[int]:
+        """Anni con un export SIMI o un PDF costi."""
+        self._carica()
+        return sorted({k[0] for k in (*self._mesi, *self._costi)})
+
     def periodi(self, anno: int, mese: int | None = None) -> list[int]:
         """Numeri dei mesi dell'anno con un export SIMI o un PDF costi."""
         self._carica()
