@@ -3,10 +3,8 @@ import io
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
 
 from .. import calcolo, config, excel
-from ..models import CostoMese, Mese
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, copertura
 from ..web import MESI_IT, allegato, euro, get_db, render, solo_admin
 
@@ -187,10 +185,7 @@ def _pdf_report(dati):
 @router.get("/report")
 def pagina_report(request: Request, anno: int | None = None, mese: int | None = None,
                   u=Depends(solo_admin), db=Depends(get_db)):
-    anni = sorted({m.anno for m in db.scalars(select(Mese)).all()} |
-                  {c.anno for c in db.scalars(select(CostoMese)).all()})
-    if not anni:
-        anni = [date.today().year]
+    anni = Archivio(db).anni() or [date.today().year]
     if anno not in anni:
         anno = anni[-1]
     if mese == 0:
