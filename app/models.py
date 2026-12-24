@@ -52,6 +52,8 @@ class Impostazioni(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     sede: Mapped[str] = mapped_column(String(100), default="Cagliari")
     includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
+    # «Formazione ricevuta» dell'export contata come ore lavorate e retribuite
+    includi_formazione: Mapped[bool] = mapped_column(Boolean, default=True)
     # Tariffe in centesimi interi; le proprietà senza _cent le espongono in euro.
     tariffa_giornaliera_cent: Mapped[int] = mapped_column(Integer, default=18000)
     tariffa_ca_or_cent: Mapped[int] = mapped_column(Integer, default=28000)
@@ -80,6 +82,8 @@ class Mese(Base):
     # parametri di calcolo propri del mese
     sede: Mapped[str] = mapped_column(String(100))
     includi_viaggio: Mapped[bool] = mapped_column(Boolean, default=False)
+    # «Formazione ricevuta» dell'export contata come ore lavorate e retribuite
+    includi_formazione: Mapped[bool] = mapped_column(Boolean, default=True)
     tariffa_giornaliera_cent: Mapped[int] = mapped_column(Integer)
     tariffa_ca_or_cent: Mapped[int] = mapped_column(Integer)
     tariffa_ss_nu_cent: Mapped[int] = mapped_column(Integer)

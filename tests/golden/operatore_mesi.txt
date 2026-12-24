@@ -91,9 +91,9 @@
       <tr>
         <td><a href="/mesi/1">Settembre 2026</a></td>
         <td class="n">3</td>
-        <td class="n">29,50</td>
-        <td class="n">4</td>
-        <td class="n">2</td>
+        <td class="n">33,50</td>
+        <td class="n">5</td>
+        <td class="n">3</td>
         
         <td>01/12/2026 09:30 · admin</td>
       </tr>

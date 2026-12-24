@@ -80,6 +80,7 @@ def salva_impostazioni(request: Request, csrf: str = Form(""), sede: str = Form(
                        tariffa_ss_nu: str = Form(""),
                        tariffa_predefinita: str = Form("CA-OR"),
                        includi_viaggio: str | None = Form(None),
+                       includi_formazione: str | None = Form(None),
                        u=Depends(solo_admin), db=Depends(get_db)):
     controlla_csrf(request, csrf)
     imp = db.get(Impostazioni, 1)
@@ -91,6 +92,7 @@ def salva_impostazioni(request: Request, csrf: str = Form(""), sede: str = Form(
         flash(request, str(ex), "errore")
         return vai("/impostazioni")
     imp.includi_viaggio = bool(includi_viaggio)
+    imp.includi_formazione = bool(includi_formazione)
     db.commit()
     flash(request, "Impostazioni salvate. Valgono per i mesi che caricherai da ora in poi.")
     return vai("/impostazioni")

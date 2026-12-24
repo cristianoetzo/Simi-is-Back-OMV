@@ -83,7 +83,7 @@
 <section class="dashboard-kpi">
   <article class="kpi">
     <span class="kpi-etichetta">Importi calcolati</span>
-    <strong>2.314,37 €</strong>
+    <strong>2.454,37 €</strong>
     <small>3 mesi con attività</small>
   </article>
   <article class="kpi">
@@ -93,7 +93,7 @@
   </article>
   <article class="kpi kpi-positiva">
     <span class="kpi-etichetta">Differenza complessiva</span>
-    <strong>2.314,37 €</strong>
+    <strong>2.454,37 €</strong>
     <small>Importi calcolati meno costi con ore SIMI</small>
   </article>
   <article class="kpi">
@@ -152,7 +152,7 @@
         <rect x="438" y="180" width="16" height="0" rx="2" class="barra-costi"/>
         <text x="436" y="205" text-anchor="middle" class="grafico-etichetta">Ago</text>
       
-        <rect x="474" y="59" width="16" height="121" rx="2" class="barra-importi"/>
+        <rect x="474" y="39" width="16" height="141" rx="2" class="barra-importi"/>
         <rect x="493" y="180" width="16" height="0" rx="2" class="barra-costi"/>
         <text x="491" y="205" text-anchor="middle" class="grafico-etichetta">Set</text>
       
@@ -270,11 +270,11 @@
       
         <tr>
           <td>Settembre</td>
-          <td class="n">851,25</td>
+          <td class="n">991,25</td>
           <td class="n">—</td>
           <td class="n">0,00</td>
           <td class="n">—</td>
-          <td class="n"><strong>851,25</strong></td>
+          <td class="n"><strong>991,25</strong></td>
           <td class="n">3.003,55</td>
           <td>Ore SIMI e costi</td>
         </tr>
@@ -282,7 +282,7 @@
         <tr>
           <td>Ottobre</td>
           <td class="n">1.058,12</td>
-          <td class="n"><strong>+206.87 €</strong><small> (+24.3%)</small></td>
+          <td class="n"><strong>+66.87 €</strong><small> (+6.7%)</small></td>
           <td class="n">0,00</td>
           <td class="n"><strong>+0.00 €</strong></td>
           <td class="n"><strong>1.058,12</strong></td>
@@ -313,7 +313,7 @@
         </tr>
       
       </tbody>
-      <tfoot><tr><td>Totale anno</td><td class="n">2.314,37</td><td></td><td class="n">0,00</td><td></td><td class="n">2.314,37</td><td class="n">6.304,10</td><td></td></tr></tfoot>
+      <tfoot><tr><td>Totale anno</td><td class="n">2.454,37</td><td></td><td class="n">0,00</td><td></td><td class="n">2.454,37</td><td class="n">6.304,10</td><td></td></tr></tfoot>
     </table>
   </div>
 </section>

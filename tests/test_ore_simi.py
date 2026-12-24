@@ -5,7 +5,7 @@ import openpyxl
 import pytest
 
 from app.confronto import EXPORT_MANCANTE, NESSUNA_ORA
-from app.models import CostoDipendente, CostoMese
+from app.models import CostoDipendente, CostoMese, Impostazioni, Mese
 from app.routes.report import _dati_report
 
 EXPORT = """Data;Collaboratore;Città;Dalle;Alle;Tipologia;Tipologia Attività
@@ -33,12 +33,55 @@ def con_dati(app, admin):
     return app
 
 
-def test_costi_separati_nel_report(con_dati):
-    with con_dati.state.Session() as db:
+def imposta_formazione(app, admin, attiva):
+    """Salva i parametri di settembre dalla pagina del mese, con o senza la spunta."""
+    with app.state.Session() as db:
+        mid = db.query(Mese).filter_by(mese=9).one().id
+    dati = {"csrf": admin.csrf, "sede": "Cagliari", "tariffa_giornaliera": "180",
+            "tariffa_ca_or": "280", "tariffa_ss_nu": "330"}
+    if attiva:
+        dati["includi_formazione"] = "on"
+    assert admin.post(f"/mesi/{mid}/parametri", data=dati).status_code == 303
+    return admin.get(f"/mesi/{mid}").text
+
+
+@pytest.fixture()
+def senza_formazione(con_dati, admin):
+    imposta_formazione(con_dati, admin, False)
+    return con_dati
+
+
+def test_formazione_ricevuta_retribuita_con_spunta(con_dati, admin):
+    def settembre():
+        with con_dati.state.Session() as db:
+            d = _dati_report(db, 2026, 9)
+        return d["tot_importi"], d["tot_costi"], d["tot_senza_ore"]
+    # attiva di base: Bianchi ha 8 ore di formazione, quindi importo e costo contano
+    assert settembre() == (360.0, 1200.0, 50.0)
+    assert "Non contate" in imposta_formazione(con_dati, admin, False)
+    assert settembre() == (180.0, 1000.0, 250.0)
+    assert "Comprende 1 righe" in imposta_formazione(con_dati, admin, True)
+    assert settembre() == (360.0, 1200.0, 50.0)
+
+
+def test_nuovi_mesi_seguono_le_impostazioni(app, admin):
+    r = admin.post("/impostazioni", data={
+        "csrf": admin.csrf, "sede": "Cagliari", "tariffa_giornaliera": "180",
+        "tariffa_ca_or": "280", "tariffa_ss_nu": "330"})
+    assert r.status_code == 303
+    admin.post("/mesi/carica", data={"csrf": admin.csrf},
+               files={"file": ("e.csv", EXPORT.encode(), "text/csv")})
+    with app.state.Session() as db:
+        assert db.get(Impostazioni, 1).includi_formazione is False
+        assert {m.includi_formazione for m in db.query(Mese)} == {False}
+
+
+def test_costi_separati_nel_report(senza_formazione):
+    with senza_formazione.state.Session() as db:
         d = _dati_report(db, 2026)
     assert {r["nome"]: r["costo"] for r in d["dipendenti"]} == {
         "Rossi Mario": 1000.0, "Bianchi Anna": 400.0}
-    # la sola «Formazione ricevuta» (Bianchi a settembre) non è un'ora lavorata
+    # senza la spunta, la sola «Formazione ricevuta» (Bianchi a settembre) non conta
     assert [(r["periodo"], r["nome"], r["costo"], r["motivo"])
             for r in d["dipendenti_senza_ore"]] == [
         ("Settembre 2026", "BIANCHI ANNA", 200.0, NESSUNA_ORA),
@@ -51,7 +94,7 @@ def test_costi_separati_nel_report(con_dati):
     assert [r["costi_senza_ore"] for r in d["mensili"]] == [250.0, 300.0, 70.0]
 
 
-def test_stessi_totali_in_tutte_le_pagine(con_dati, admin):
+def test_stessi_totali_in_tutte_le_pagine(senza_formazione, admin):
     for url in ("/report?anno=2026", "/dashboard?anno=2026", "/anni/2026"):
         testo = admin.get(url).text
         assert "1.400,00" in testo and "620,00" in testo, url

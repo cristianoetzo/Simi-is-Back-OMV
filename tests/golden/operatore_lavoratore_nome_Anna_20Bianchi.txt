@@ -70,9 +70,9 @@
       
     </tr></thead>
     <tbody><tr>
-      <td class="n">21,25</td><td class="n">21:15</td>
-      <td class="n">4,25</td><td class="n">17,00</td>
-      <td class="n">3</td><td class="n">2</td>
+      <td class="n">25,25</td><td class="n">25:15</td>
+      <td class="n">4,25</td><td class="n">21,00</td>
+      <td class="n">4</td><td class="n">3</td>
       
     </tr></tbody>
   </table>
@@ -96,12 +96,12 @@
     
       <tr>
         <td><a href="/mesi/1">Settembre</a></td>
-        <td class="n">9,00</td>
-        <td class="n">9:00</td>
+        <td class="n">13,00</td>
+        <td class="n">13:00</td>
         <td class="n">0,00</td>
-        <td class="n">9,00</td>
-        <td class="n">1</td>
-        <td class="n">1</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">2</td>
         
       </tr>
     
@@ -119,12 +119,12 @@
     </tbody>
     <tfoot><tr>
       <td>Totale 2026</td>
-      <td class="n">21,25</td>
-      <td class="n">21:15</td>
+      <td class="n">25,25</td>
+      <td class="n">25:15</td>
       <td class="n">4,25</td>
-      <td class="n">17,00</td>
+      <td class="n">21,00</td>
+      <td class="n">4</td>
       <td class="n">3</td>
-      <td class="n">2</td>
       
     </tr></tfoot>
   </table>

@@ -50,7 +50,7 @@
 
 <section class="scheda" id="lavoratori-senza-ore">
   <h2>Senza ore SIMI</h2>
-  <p class="nota">{% if utente.is_admin %}Compaiono nei PDF dei costi del personale o negli export SIMI, ma non hanno ore lavorate{% else %}Compaiono negli export SIMI, ma non hanno ore lavorate{% endif %} {{ "nel " ~ anno if anno else "in nessun anno" }}. La «Formazione ricevuta» non conta come ore lavorate.</p>
+  <p class="nota">{% if utente.is_admin %}Compaiono nei PDF dei costi del personale o negli export SIMI, ma non hanno ore lavorate{% else %}Compaiono negli export SIMI, ma non hanno ore lavorate{% endif %} {{ "nel " ~ anno if anno else "in nessun anno" }}. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
   {% if senza_ore %}
   <div class="scorri">
   <table>

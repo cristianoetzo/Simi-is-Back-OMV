@@ -78,9 +78,9 @@
 </div>
 
 <section class="dashboard-kpi">
-  <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>851,25 €</strong></article>
+  <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>991,25 €</strong></article>
   <article class="kpi"><span class="kpi-etichetta">Costi dipendenti con ore SIMI</span><strong>0,00 €</strong></article>
-  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>851,25 €</strong><small>Importi calcolati meno costi con ore SIMI</small></article>
+  <article class="kpi"><span class="kpi-etichetta">Differenza</span><strong>991,25 €</strong><small>Importi calcolati meno costi con ore SIMI</small></article>
   <article class="kpi"><span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span><strong>3.003,55 €</strong><small>Esclusi dalla differenza</small></article>
   <article class="kpi kpi-negativa"><span class="kpi-etichetta">Anomalie rilevate</span><strong>3</strong></article>
 </section>
@@ -102,9 +102,9 @@
   <div class="scorri"><table>
     <thead><tr><th>Mese</th><th class="n">Importi calcolati (€)</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
     <tbody>
-      <tr><td>Settembre</td><td class="n">851,25</td><td class="n">0,00</td><td class="n">851,25</td><td class="n">3.003,55</td><td>Ore SIMI e costi</td></tr>
+      <tr><td>Settembre</td><td class="n">991,25</td><td class="n">0,00</td><td class="n">991,25</td><td class="n">3.003,55</td><td>Ore SIMI e costi</td></tr>
     </tbody>
-    <tfoot><tr><td>Totale</td><td class="n">851,25</td><td class="n">0,00</td><td class="n">851,25</td><td class="n">3.003,55</td><td></td></tr></tfoot>
+    <tfoot><tr><td>Totale</td><td class="n">991,25</td><td class="n">0,00</td><td class="n">991,25</td><td class="n">3.003,55</td><td></td></tr></tfoot>
   </table></div>
   
 </section>
@@ -116,13 +116,13 @@
   <div class="scorri"><table>
     <thead><tr><th>Dipendente</th><th class="n">Sede (€)</th><th class="n">Trasferte (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
-      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">315,00</td><td class="n">315,00</td><td class="n">0,00</td><td class="n">315,00</td><td>Ore senza costo</td></tr>
+      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">455,00</td><td class="n">455,00</td><td class="n">0,00</td><td class="n">455,00</td><td>Ore senza costo</td></tr>
     
       <tr><td>Luca Verdi</td><td class="n">135,00</td><td class="n">0,00</td><td class="n">135,00</td><td class="n">0,00</td><td class="n">135,00</td><td>Ore senza costo</td></tr>
     
       <tr><td>Mario Rossi</td><td class="n">191,25</td><td class="n">210,00</td><td class="n">401,25</td><td class="n">0,00</td><td class="n">401,25</td><td>Ore senza costo</td></tr>
     </tbody>
-    <tfoot><tr><td>Totale (3)</td><td class="n">326,25</td><td class="n">525,00</td><td class="n">851,25</td><td class="n">0,00</td><td class="n">851,25</td><td></td></tr></tfoot>
+    <tfoot><tr><td>Totale (3)</td><td class="n">326,25</td><td class="n">665,00</td><td class="n">991,25</td><td class="n">0,00</td><td class="n">991,25</td><td></td></tr></tfoot>
   </table></div>
   
 </section>

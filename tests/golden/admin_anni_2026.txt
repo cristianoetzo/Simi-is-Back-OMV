@@ -83,12 +83,12 @@
       <tr>
         <td><a href="/mesi/1">Settembre</a></td>
         <td class="n">3</td>
-        <td class="n">29,50</td>
-        <td class="n">4</td>
-        <td class="n">2</td>
+        <td class="n">33,50</td>
+        <td class="n">5</td>
+        <td class="n">3</td>
         
-        <td class="n">326,25</td><td class="n">525,00</td>
-        <td class="n"><strong>851,25</strong></td>
+        <td class="n">326,25</td><td class="n">665,00</td>
+        <td class="n"><strong>991,25</strong></td>
         
       </tr>
     
@@ -120,12 +120,12 @@
     <tfoot><tr>
       <td>Anno 2026</td>
       <td class="n">4</td>
-      <td class="n">74,25</td>
-      <td class="n">10</td>
-      <td class="n">6</td>
+      <td class="n">78,25</td>
+      <td class="n">11</td>
+      <td class="n">7</td>
       
-      <td class="n">511,87</td><td class="n">1.802,50</td>
-      <td class="n">2.314,37</td>
+      <td class="n">511,87</td><td class="n">1.942,50</td>
+      <td class="n">2.454,37</td>
       
     </tr></tfoot>
   </table>
@@ -140,8 +140,8 @@
   <table>
     <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
-      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">690,62</td>
-      <td class="n"><strong>690,62</strong></td><td>Ore senza costo</td></tr>
+      <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">830,62</td>
+      <td class="n"><strong>830,62</strong></td><td>Ore senza costo</td></tr>
     
       <tr><td>Luca Verdi</td><td class="n">0,00</td><td class="n">450,00</td>
       <td class="n"><strong>450,00</strong></td><td>Ore senza costo</td></tr>
@@ -153,7 +153,7 @@
       <td class="n"><strong>402,50</strong></td><td>Ore senza costo</td></tr>
     </tbody>
     <tfoot><tr><td>Totale anno</td><td class="n">0,00</td>
-      <td class="n">2.314,37</td><td class="n">2.314,37</td><td></td></tr></tfoot>
+      <td class="n">2.454,37</td><td class="n">2.454,37</td><td></td></tr></tfoot>
   </table>
   </div>
   <p class="nota">L'importo calcolato comprende 3 mesi; i costi PDF comprendono 3 mesi effettivamente caricati.
@@ -226,7 +226,7 @@
           <td class="n">–</td>
         
           
-          <td class="n">9,00</td>
+          <td class="n">13,00</td>
         
           
           <td class="n">12,25</td>
@@ -237,7 +237,7 @@
           
           <td class="n">–</td>
         
-        <td class="n"><strong>21,25</strong></td>
+        <td class="n"><strong>25,25</strong></td>
       </tr>
     
       <tr>
@@ -386,16 +386,16 @@
     
       <tr>
         <td>Anna Bianchi</td>
-        <td class="n">21,25</td>
-        <td class="n">21:15</td>
+        <td class="n">25,25</td>
+        <td class="n">25:15</td>
         <td class="n">4,25</td>
-        <td class="n">17,00</td>
+        <td class="n">21,00</td>
+        <td class="n">4</td>
         <td class="n">3</td>
-        <td class="n">2</td>
         
         <td class="n">95,62</td>
-        <td class="n">595,00</td>
-        <td class="n"><strong>690,62</strong></td>
+        <td class="n">735,00</td>
+        <td class="n"><strong>830,62</strong></td>
         
       </tr>
     
@@ -485,16 +485,16 @@
       <tr>
         <td>Senza gruppo</td>
         <td class="n">2</td>
-        <td class="n">32,75</td>
-        <td class="n">32:45</td>
+        <td class="n">36,75</td>
+        <td class="n">36:45</td>
         <td class="n">4,25</td>
-        <td class="n">28,50</td>
+        <td class="n">32,50</td>
+        <td class="n">5</td>
         <td class="n">4</td>
-        <td class="n">3</td>
         
         <td class="n">95,62</td>
-        <td class="n">997,50</td>
-        <td class="n"><strong>1.093,12</strong></td>
+        <td class="n">1.137,50</td>
+        <td class="n"><strong>1.233,12</strong></td>
         
       </tr>
     

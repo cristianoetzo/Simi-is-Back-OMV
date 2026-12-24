@@ -61,13 +61,13 @@
       
         <tr><td>Settembre 2026</td><td class="n">3</td>
         <td class="n">—</td>
-        <td class="n">29.5</td>
+        <td class="n">33.5</td>
         <td class="n">—</td></tr>
       
         <tr><td>Ottobre 2026</td><td class="n">3</td>
         <td class="n">+0</td>
         <td class="n">31.75</td>
-        <td class="n">+2.25</td></tr>
+        <td class="n">-1.75</td></tr>
       
         <tr><td>Novembre 2026</td><td class="n">2</td>
         <td class="n">-1</td>

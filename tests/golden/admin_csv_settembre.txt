@@ -1,4 +1,4 @@
 Collaboratore;Ore lavorate;Ore in sede;Ore trasferta;di cui viaggio;Giorni lavorati;Giorni di trasferta;Importo sede;Importo trasferta;Importo totale
-Anna Bianchi;9,0;0,0;9,0;0,0;1;1;0,0;315,0;315,0
+Anna Bianchi;13,0;0,0;13,0;0,0;2;2;0,0;455,0;455,0
 Luca Verdi;6,0;6,0;0,0;0,0;1;0;135,0;0,0;135,0
 Mario Rossi;14,5;8,5;6,0;2,0;2;1;191,25;210,0;401,25

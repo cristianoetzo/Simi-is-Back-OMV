@@ -123,11 +123,20 @@ def m004_note_spese(conn: Connection) -> None:
     conn.execute(text("CREATE INDEX ix_spese_voci_dipendente_norm ON spese_voci (dipendente_norm)"))
 
 
+def m005_formazione_retribuita(conn: Connection) -> None:
+    """Spunta «Formazione ricevuta retribuita», attiva anche per i mesi già caricati."""
+    for tabella in ("mesi", "impostazioni"):
+        if "includi_formazione" not in _colonne(conn, tabella):
+            conn.execute(text(f"ALTER TABLE {tabella} ADD COLUMN includi_formazione "
+                              "BOOLEAN NOT NULL DEFAULT 1"))
+
+
 MIGRAZIONI = [
     (1, m001_colonne_storiche),
     (2, m002_tariffe_in_centesimi),
     (3, m003_gruppi_per_nome_normalizzato),
     (4, m004_note_spese),
+    (5, m005_formazione_retribuita),
 ]
 VERSIONE_ATTUALE = MIGRAZIONI[-1][0]
 

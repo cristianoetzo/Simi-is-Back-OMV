@@ -36,8 +36,9 @@ def copertura(ha_ore: bool, ha_costi: bool) -> str:
 def confronto_costi(riep, voci):
     """Confronta i costi PDF con gli importi di chi ha ore SIMI nel mese.
 
-    `riep` contiene solo chi ha ore lavorate (o di viaggio): chi non c'è, compreso chi nell'export
-    ha soltanto «Formazione ricevuta», finisce in `senza_ore` ed è escluso dai totali."""
+    `riep` contiene solo chi ha ore lavorate (o di viaggio): chi non c'è
+    finisce in `senza_ore` ed è escluso dai totali. La «Formazione ricevuta» conta se il mese ha la
+    spunta `includi_formazione`."""
     calcolati = {}
     for r in riep:
         nome = str(r.get("Collaboratore", "")).strip()

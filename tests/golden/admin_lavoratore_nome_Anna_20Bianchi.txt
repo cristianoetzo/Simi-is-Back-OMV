@@ -82,13 +82,13 @@
       <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Differenza (€)</th>
     </tr></thead>
     <tbody><tr>
-      <td class="n">21,25</td><td class="n">21:15</td>
-      <td class="n">4,25</td><td class="n">17,00</td>
-      <td class="n">3</td><td class="n">2</td>
+      <td class="n">25,25</td><td class="n">25:15</td>
+      <td class="n">4,25</td><td class="n">21,00</td>
+      <td class="n">4</td><td class="n">3</td>
       
-      <td class="n">95,62</td><td class="n">595,00</td>
-      <td class="n"><strong>690,62</strong></td>
-      <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>690,62</strong></td>
+      <td class="n">95,62</td><td class="n">735,00</td>
+      <td class="n"><strong>830,62</strong></td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>830,62</strong></td>
       
     </tr></tbody>
   </table>
@@ -113,17 +113,17 @@
     
       <tr>
         <td><a href="/mesi/1">Settembre</a></td>
-        <td class="n">9,00</td>
-        <td class="n">9:00</td>
+        <td class="n">13,00</td>
+        <td class="n">13:00</td>
         <td class="n">0,00</td>
-        <td class="n">9,00</td>
-        <td class="n">1</td>
-        <td class="n">1</td>
+        <td class="n">13,00</td>
+        <td class="n">2</td>
+        <td class="n">2</td>
         
         <td class="n">0,00</td>
-        <td class="n">315,00</td>
-        <td class="n"><strong>315,00</strong></td>
-        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>315,00</strong></td>
+        <td class="n">455,00</td>
+        <td class="n"><strong>455,00</strong></td>
+        <td class="n">0,00</td><td class="n">0,00</td><td class="n"><strong>455,00</strong></td>
         <td>Ore senza costo</td>
         
       </tr>
@@ -165,17 +165,17 @@
     </tbody>
     <tfoot><tr>
       <td>Totale 2026</td>
-      <td class="n">21,25</td>
-      <td class="n">21:15</td>
+      <td class="n">25,25</td>
+      <td class="n">25:15</td>
       <td class="n">4,25</td>
-      <td class="n">17,00</td>
+      <td class="n">21,00</td>
+      <td class="n">4</td>
       <td class="n">3</td>
-      <td class="n">2</td>
       
       <td class="n">95,62</td>
-      <td class="n">595,00</td>
-      <td class="n">690,62</td>
-      <td class="n">0,00</td><td class="n">0,00</td><td class="n">690,62</td><td></td>
+      <td class="n">735,00</td>
+      <td class="n">830,62</td>
+      <td class="n">0,00</td><td class="n">0,00</td><td class="n">830,62</td><td></td>
       
     </tr></tfoot>
   </table>

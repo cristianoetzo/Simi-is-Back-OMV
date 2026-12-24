@@ -25,8 +25,9 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
 ### Modificato
 - Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
   conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
-- Chi nel mese ha soltanto «Formazione ricevuta» ora è tra i dipendenti senza ore SIMI: il suo
-  costo non entra più nella differenza.
+- La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
+  anche nei mesi già caricati. Si esclude mese per mese, o per i nuovi mesi da Impostazioni,
+  togliendo la spunta «Formazione ricevuta retribuita» (migrazione 5).
 
 ## [1.3.0] - 2026-12-17
 
