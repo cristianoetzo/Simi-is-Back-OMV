@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from . import config
@@ -91,6 +91,12 @@ def render(request: Request, template: str, utente: Utente | None = None, status
                logo_aziendale=any(p.is_file() for p in logo_files),
                messaggi=request.session.pop("flash", []))
     return templates.TemplateResponse(request, template, ctx, status_code=status)
+
+
+def allegato(corpo: bytes, nome: str, tipo: str) -> Response:
+    """File da scaricare."""
+    return Response(corpo, media_type=tipo,
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
 
 def vai(url: str) -> RedirectResponse:

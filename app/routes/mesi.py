@@ -2,14 +2,13 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import Response
 from sqlalchemy import delete, select
 
-from .. import calcolo, config, zone as zone_mod
+from .. import calcolo, config, excel, zone as zone_mod
 from ..models import Riga, SceltaTrasferta
 from ..confronto import Archivio
 from ..servizi import (descrivi_periodi, formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
-from ..web import (MESI_IT, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
+from ..web import (MESI_IT, allegato, controlla_csrf, flash, get_db, render, solo_admin, utente_corrente,
     vai)
 
 router = APIRouter()
@@ -188,10 +187,9 @@ def esporta(mese_id: int, formato: str, u=Depends(utente_corrente), db=Depends(g
     if formato == "xlsx":
         corpo = calcolo.esporta_xlsx(m, riep, det, con_importi=u.is_admin,
                                      per_gruppo=archivio.per_gruppo(m, u.is_admin))
-        tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        tipo = excel.TIPO_XLSX
     else:
         if not u.is_admin:
             riep, _ = calcolo.senza_importi(riep, det)
-        corpo, tipo = calcolo.esporta_csv(riep), "text/csv; charset=utf-8"
-    return Response(corpo, media_type=tipo,
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+        corpo, tipo = excel.crea_csv(riep), excel.TIPO_CSV
+    return allegato(corpo, nome, tipo)

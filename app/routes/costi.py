@@ -1,15 +1,14 @@
 """Costi del personale letto dai tabulati PDF."""
-import io
 import os
 
+import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import Response
 from sqlalchemy import select
 
-from .. import calcolo, config, costi as costi_mod
+from .. import calcolo, config, costi as costi_mod, excel
 from ..models import CostoDipendente, CostoMese
 from ..confronto import Archivio
-from ..web import MESI_IT, euro, controlla_csrf, flash, get_db, render, solo_admin, vai
+from ..web import MESI_IT, allegato, euro, controlla_csrf, flash, get_db, render, solo_admin, vai
 
 router = APIRouter()
 
@@ -92,29 +91,13 @@ def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_
     if formato not in ("xlsx", "csv"):
         raise HTTPException(404, "Formato non disponibile.")
     c = _costo_o_404(db, cid)
-    import pandas as pd
     df = pd.DataFrame([(v.codice, v.nome, v.totale_cent / 100) for v in c.voci],
                       columns=["Matricola", "Dipendente", "G TOTALI GENERALI"])
-    df = calcolo._pulisci_testi(df)
     nome = f"Costo_dipendenti_{c.anno}-{c.mese:02d}.{formato}"
     if formato == "csv":
-        corpo = df.to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
-        tipo = "text/csv; charset=utf-8"
-    else:
-        df.loc[len(df)] = ["", "Totale", round(df["G TOTALI GENERALI"].sum(), 2)]
-        buf = io.BytesIO()
-        with pd.ExcelWriter(buf, engine="openpyxl") as w:
-            df.to_excel(w, sheet_name="Costi del personale", index=False)
-            ws = w.book["Costi del personale"]
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = (
-                    max(len(str(x.value or "")) for x in col) + 3)
-            for cella in list(ws["C"])[1:]:
-                cella.number_format = "#,##0.00"
-        corpo = buf.getvalue()
-        tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    return Response(corpo, media_type=tipo,
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+        return allegato(excel.crea_csv(df), nome, excel.TIPO_CSV)
+    df.loc[len(df)] = ["", "Totale", round(df["G TOTALI GENERALI"].sum(), 2)]
+    return allegato(excel.crea_xlsx({"Costi del personale": df}), nome, excel.TIPO_XLSX)
 
 @router.post("/costi/{cid}/elimina")
 def elimina_costi(cid: int, request: Request, csrf: str = Form(""),
