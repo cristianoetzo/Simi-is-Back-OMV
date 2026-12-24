@@ -1,13 +1,12 @@
 """Zone tariffarie dei comuni."""
-
+import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import Response
 from sqlalchemy import or_, select
 
-from .. import calcolo, zone as zone_mod
+from .. import calcolo, excel, zone as zone_mod
 from ..models import Comune, Mese, Riga
 from ..servizi import non_formazione_ricevuta
-from ..web import controlla_csrf, flash, get_db, render, solo_admin, vai
+from ..web import allegato, controlla_csrf, flash, get_db, render, solo_admin, vai
 
 router = APIRouter()
 
@@ -127,10 +126,7 @@ def zone_elimina(cid: int, request: Request, csrf: str = Form(""),
 
 @router.get("/zone/esporta.csv")
 def zone_esporta(u=Depends(solo_admin), db=Depends(get_db)):
-    import pandas as pd
     righe = db.scalars(select(Comune).order_by(Comune.nome)).all()
     df = pd.DataFrame([(c.nome, c.provincia, c.tariffa) for c in righe],
                       columns=["comune", "provincia", "riferimento"])
-    corpo = calcolo._pulisci_testi(df).to_csv(index=False, sep=";").encode("utf-8-sig")
-    return Response(corpo, media_type="text/csv; charset=utf-8", headers={
-        "Content-Disposition": 'attachment; filename="comuni_zone.csv"'})
+    return allegato(excel.crea_csv(df), "comuni_zone.csv", excel.TIPO_CSV)

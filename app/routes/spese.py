@@ -2,17 +2,16 @@
 
 Dati riservati agli amministratori, come i costi dei dipendenti.
 """
-import io
 import os
 from collections import defaultdict
 
+import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import Response
 from sqlalchemy import select
 
-from .. import calcolo, config, spese as spese_mod
+from .. import calcolo, config, excel, spese as spese_mod
 from ..models import SpesaVoce, SpeseMese
-from ..web import MESI_IT, controlla_csrf, euro, flash, get_db, render, solo_admin, vai
+from ..web import MESI_IT, allegato, controlla_csrf, euro, flash, get_db, render, solo_admin, vai
 
 router = APIRouter()
 
@@ -100,7 +99,6 @@ def dettaglio_spese(sid: int, request: Request, u=Depends(solo_admin), db=Depend
 
 @router.get("/spese/{sid}/esporta.xlsx")
 def esporta_spese(sid: int, u=Depends(solo_admin), db=Depends(get_db)):
-    import pandas as pd
     s = _spese_o_404(db, sid)
     voci = pd.DataFrame([dict(Dipendente=v.dipendente, Matricola=v.matricola, Data=v.data,
                               Categoria=v.categoria, Descrizione=v.descrizione,
@@ -113,24 +111,12 @@ def esporta_spese(sid: int, u=Depends(solo_admin), db=Depends(get_db)):
         return pd.DataFrame([{nome: r["nome"], "Voci": r["n"], "Costo (€)": r["costo"],
                               "Pagato dall'azienda (€)": r["azienda"],
                               "Rimborsato in busta paga (€)": r["rimborsato"]} for r in righe])
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as w:
-        calcolo._pulisci_testi(tabella(_raggruppa(s.voci, lambda v: v.dipendente), "Dipendente")
-                               ).to_excel(w, sheet_name="Per dipendente", index=False)
-        calcolo._pulisci_testi(tabella(_raggruppa(s.voci, lambda v: v.categoria), "Categoria")
-                               ).to_excel(w, sheet_name="Per categoria", index=False)
-        calcolo._pulisci_testi(voci).to_excel(w, sheet_name="Voci", index=False)
-        for ws in w.book.worksheets:
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = min(50, (
-                    max(len(str(c.value or "")) for c in col) + 3))
-                if "(€)" in str(col[0].value):
-                    for cella in col[1:]:
-                        cella.number_format = "#,##0.00"
-    nome = f"Spese_{s.anno}-{s.mese:02d}.xlsx"
-    return Response(buf.getvalue(),
-                    media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+
+    corpo = excel.crea_xlsx({
+        "Per dipendente": tabella(_raggruppa(s.voci, lambda v: v.dipendente), "Dipendente"),
+        "Per categoria": tabella(_raggruppa(s.voci, lambda v: v.categoria), "Categoria"),
+        "Voci": voci}, larghezza_massima=50)
+    return allegato(corpo, f"Spese_{s.anno}-{s.mese:02d}.xlsx", excel.TIPO_XLSX)
 
 
 @router.post("/spese/{sid}/elimina")

@@ -11,6 +11,8 @@ from functools import lru_cache
 
 import pandas as pd
 
+from . import excel
+
 COLONNE = ["Data", "Collaboratore", "Città", "Dalle", "Alle"]
 ORE_GIORNATA = 8.0
 # «Tipologia Attività» le cui righe non si contano (né ore, né giorni, né trasferte, né importi)
@@ -367,21 +369,6 @@ def numero(testo: str) -> float:
 
 
 # ------------------------------------------------------------------- esportazione
-def _sicuro(v):
-    """Evita l'iniezione di formule in Excel/CSV: testi che iniziano con = + - @."""
-    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + v
-    return v
-
-
-def _pulisci_testi(df: pd.DataFrame) -> pd.DataFrame:
-    df = df.copy()
-    for c in df.columns:
-        if df[c].dtype == object or str(df[c].dtype).startswith("str"):
-            df[c] = df[c].map(_sicuro)
-    return df
-
-
 def esporta_xlsx(mese, riep: pd.DataFrame, det: pd.DataFrame,
                  con_importi: bool = True, per_gruppo: pd.DataFrame | None = None) -> bytes:
     if not con_importi:
@@ -399,30 +386,11 @@ def esporta_xlsx(mese, riep: pd.DataFrame, det: pd.DataFrame,
                  ("Tariffa trasferta SS-NU (€)", mese.tariffa_ss_nu),
                  ("Tariffa trasferta predefinita", mese.tariffa_predefinita)]
     parametri = pd.DataFrame(voci, columns=["Parametro", "Valore"])
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as w:
-        _pulisci_testi(riep).to_excel(w, sheet_name="Riepilogo", index=False)
-        _pulisci_testi(d).to_excel(w, sheet_name="Dettaglio trasferte", index=False)
-        if per_gruppo is not None and not per_gruppo.empty:
-            _pulisci_testi(per_gruppo).to_excel(w, sheet_name="Per gruppo", index=False)
-        _pulisci_testi(parametri).to_excel(w, sheet_name="Parametri", index=False)
-        for ws in w.book.worksheets:
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = (
-                    max(len(str(c.value or "")) for c in col) + 3)
-        for nome in ("Riepilogo", "Dettaglio trasferte", "Per gruppo"):
-            if nome not in w.book.sheetnames:
-                continue
-            ws = w.book[nome]
-            for c in ws[1]:
-                if str(c.value).startswith("Importo"):
-                    for cella in list(ws[c.column_letter])[1:]:
-                        cella.number_format = "#,##0.00"
-    return buf.getvalue()
-
-
-def esporta_csv(riep: pd.DataFrame) -> bytes:
-    return _pulisci_testi(riep).to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
+    fogli = {"Riepilogo": riep, "Dettaglio trasferte": d}
+    if per_gruppo is not None and not per_gruppo.empty:
+        fogli["Per gruppo"] = per_gruppo
+    fogli["Parametri"] = parametri
+    return excel.crea_xlsx(fogli)
 
 
 # ------------------------------------------------------------------ riepilogo annuale
@@ -496,28 +464,16 @@ def tabella_mesi(righe_mesi: list, con_importi: bool) -> pd.DataFrame:
     return _arrotonda(df)
 
 
-def esporta_xlsx_anno(anno: int, per_mese: pd.DataFrame, matrice: pd.DataFrame,
+def esporta_xlsx_anno(per_mese: pd.DataFrame, matrice: pd.DataFrame,
                       riep: pd.DataFrame, per_gruppo: pd.DataFrame,
                       con_importi: bool) -> bytes:
     if not con_importi:
         riep = riep.drop(columns=COL_IMPORTI_RIEPILOGO, errors="ignore")
         per_gruppo = per_gruppo.drop(columns=COL_IMPORTI_AGG, errors="ignore")
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as w:
-        _pulisci_testi(per_mese).to_excel(w, sheet_name="Per mese", index=False)
-        _pulisci_testi(matrice).to_excel(w, sheet_name="Ore per mese", index=False)
-        _pulisci_testi(riep).to_excel(w, sheet_name="Per collaboratore", index=False)
-        if not per_gruppo.empty:
-            _pulisci_testi(per_gruppo).to_excel(w, sheet_name="Per gruppo", index=False)
-        for ws in w.book.worksheets:
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = (
-                    max(len(str(c.value or "")) for c in col) + 3)
-            for c in ws[1]:
-                if str(c.value).startswith("Importo"):
-                    for cella in list(ws[c.column_letter])[1:]:
-                        cella.number_format = "#,##0.00"
-    return buf.getvalue()
+    fogli = {"Per mese": per_mese, "Ore per mese": matrice, "Per collaboratore": riep}
+    if not per_gruppo.empty:
+        fogli["Per gruppo"] = per_gruppo
+    return excel.crea_xlsx(fogli)
 
 
 def esporta_xlsx_lavoratore(nome: str, anni: list, complessivo: dict, con_importi: bool) -> bytes:
@@ -531,16 +487,4 @@ def esporta_xlsx_lavoratore(nome: str, anni: list, complessivo: dict, con_import
                 for a in reversed(anni) for r in a["righe"]]
     per_anno = [{"Anno": a["anno"], **{c: a["tot"][c] for c in colonne}} for a in reversed(anni)]
     per_anno.append({"Anno": "Totale", **{c: complessivo[c] for c in colonne}})
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as w:
-        pd.DataFrame(per_mese).to_excel(w, sheet_name="Per mese", index=False)
-        pd.DataFrame(per_anno).to_excel(w, sheet_name="Per anno", index=False)
-        for ws in w.book.worksheets:
-            for col in ws.columns:
-                ws.column_dimensions[col[0].column_letter].width = (
-                    max(len(str(c.value or "")) for c in col) + 3)
-            for c in ws[1]:
-                if str(c.value).startswith("Importo"):
-                    for cella in list(ws[c.column_letter])[1:]:
-                        cella.number_format = "#,##0.00"
-    return buf.getvalue()
+    return excel.crea_xlsx({"Per mese": pd.DataFrame(per_mese), "Per anno": pd.DataFrame(per_anno)})

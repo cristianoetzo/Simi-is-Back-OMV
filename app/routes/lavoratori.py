@@ -2,11 +2,11 @@
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
 
 from .. import calcolo
 from ..confronto import ORE_E_COSTO, SOLO_COSTO, SOLO_ORE, Archivio
-from ..web import MESI_IT, get_db, render, utente_corrente
+from ..excel import TIPO_XLSX
+from ..web import MESI_IT, allegato, get_db, render, utente_corrente
 
 router = APIRouter()
 
@@ -216,6 +216,4 @@ def esporta_lavoratore(nome: str = "", u=Depends(utente_corrente), db=Depends(ge
     d = _scheda(db, nome, u.is_admin)
     corpo = calcolo.esporta_xlsx_lavoratore(nome, d["anni"], d["complessivo"], u.is_admin)
     sicuro = re.sub(r"[^A-Za-z0-9]+", "_", calcolo.norm_comune(nome)).strip("_") or "lavoratore"
-    return Response(
-        corpo, headers={"Content-Disposition": f'attachment; filename="Riepilogo_{sicuro}.xlsx"'},
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    return allegato(corpo, f"Riepilogo_{sicuro}.xlsx", TIPO_XLSX)

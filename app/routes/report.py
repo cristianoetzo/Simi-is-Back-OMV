@@ -3,13 +3,12 @@ import io
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
 from sqlalchemy import select
 
-from .. import calcolo, config
+from .. import calcolo, config, excel
 from ..models import CostoMese, Mese
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, copertura
-from ..web import MESI_IT, euro, get_db, render, solo_admin
+from ..web import MESI_IT, allegato, euro, get_db, render, solo_admin
 
 router = APIRouter()
 
@@ -70,7 +69,6 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
 def _excel_report(dati):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
-    from openpyxl.utils import get_column_letter
     wb = Workbook()
     ws = wb.active
     ws.title = "Sintesi"
@@ -106,19 +104,16 @@ def _excel_report(dati):
         for row in sh.iter_rows():
             for c in row:
                 if isinstance(c.value, str):
-                    c.value = calcolo._sicuro(c.value)
+                    c.value = excel.sicuro(c.value)
         sh.auto_filter.ref = sh.dimensions if sh.max_row > 1 else "A1"
         for c in sh[1]:
             c.font = Font(bold=True, color="FFFFFF")
             c.fill = PatternFill("solid", fgColor="16324F")
-        for col in sh.columns:
-            letter = get_column_letter(col[0].column)
-            sh.column_dimensions[letter].width = min(42, max(12,
-                max(len(str(c.value or "")) for c in col) + 2))
+        excel.adatta_colonne(sh, margine=2, minimo=12, massimo=42)
         for row in sh.iter_rows(min_row=2):
             for c in row:
                 if isinstance(c.value, (int, float)) and c.column > 1:
-                    c.number_format = '#,##0.00'
+                    c.number_format = excel.FORMATO_EURO
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
@@ -212,9 +207,7 @@ def esporta_report_excel(anno: int, mese: int | None = None,
         raise HTTPException(400, "Mese non valido.")
     dati = _dati_report(db, anno, mese)
     nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".xlsx"
-    return Response(_excel_report(dati),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+    return allegato(_excel_report(dati), nome, excel.TIPO_XLSX)
 
 @router.get("/report/esporta.pdf")
 def esporta_report_pdf(anno: int, mese: int | None = None,
@@ -223,5 +216,4 @@ def esporta_report_pdf(anno: int, mese: int | None = None,
         raise HTTPException(400, "Mese non valido.")
     dati = _dati_report(db, anno, mese)
     nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".pdf"
-    return Response(_pdf_report(dati), media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
+    return allegato(_pdf_report(dati), nome, "application/pdf")
