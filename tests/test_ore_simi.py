@@ -126,6 +126,30 @@ def test_lavoratori_divisi_nel_periodo(con_dati, admin, operatore):
     assert "SECCHI" not in testo and "Costo del personale" not in testo
 
 
+def test_gruppo_con_lavoratori_senza_ore(con_dati, admin):
+    with con_dati.state.Session() as db:
+        s = SpeseMese(anno=2026, mese=9, nome_file="s.xlsx", caricato_da="admin")
+        s.voci = [SpesaVoce(dipendente="Verdi Luca", dipendente_norm="verdi luca", categoria="Pasti",
+                            data=date(2026, 9, 1), costo_cent=1000)]
+        g = Gruppo(nome="Nord")
+        g.membri = [GruppoMembro(collaboratore="Neri Paolo")]
+        db.add_all([s, g, Gruppo(nome="Sud")])
+        db.commit()
+        gid = db.query(Gruppo).filter_by(nome="Sud").one().id
+    pagina = admin.get(f"/gruppi/{gid}").text
+    # una voce sola per chi è sia in SIMI sia nei PDF, con la grafia di SIMI
+    assert re.findall(r'name="membri" value="([^"]+)"', pagina) == [
+        "Bianchi Anna", "Rossi Mario", "Neri Paolo", "SECCHI GIOVANNI", "Verdi Luca"]
+    scelti = ["Rossi Mario", "SECCHI GIOVANNI", "Verdi Luca", "Neri Paolo", "Inventato"]
+    r = admin.post(f"/gruppi/{gid}", data={"csrf": admin.csrf, "nome": "Sud", "membri": scelti})
+    assert r.status_code == 303
+    assert admin.get(f"/gruppi/{gid}").text.count("checked") == 4
+    # chi non ha ore non altera i totali del gruppo
+    riga = re.search(r"<td>Sud</td>\s*<td class=\"n\">(\d+)</td>\s*<td class=\"n\">([^<]+)",
+                     admin.get("/mesi/1").text)
+    assert riga.groups() == ("1", "8,00")
+
+
 def test_lavoratori_non_lascia_fuori_nessuno(con_dati, admin, operatore):
     """Chi è solo in note spese, gruppi o altri anni compare comunque tra i «senza ore»."""
     with con_dati.state.Session() as db:

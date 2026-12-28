@@ -7,7 +7,8 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 
 from . import calcolo
-from .models import Gruppo, Impostazioni, Mese, Riga, SceltaTrasferta, Utente
+from .models import (CostoDipendente, Gruppo, GruppoMembro, Impostazioni, Mese, Riga,
+                     SceltaTrasferta, SpesaVoce, Utente)
 from .web import MESI_IT
 
 def mese_o_404(db, mese_id: int) -> Mese:
@@ -38,8 +39,16 @@ def gruppi_dict(db) -> dict:
             for g in db.scalars(select(Gruppo).order_by(Gruppo.nome))}
 
 
-def collaboratori_noti(db) -> list[str]:
-    return list(db.scalars(select(Riga.collaboratore).distinct().order_by(Riga.collaboratore)))
+def lavoratori_noti(db) -> tuple[dict[str, str], dict[str, str]]:
+    """({chiave: nome} di chi è negli export SIMI, {chiave: nome} di tutti gli altri).
+
+    Gli altri vengono da PDF dei costi, note spese e gruppi: elenco per soli amministratori."""
+    def nomi(*colonne):
+        return {calcolo.chiave_nome(n): n for c in colonne
+                for n in db.scalars(select(c).distinct().order_by(c)) if calcolo.norm_comune(n)}
+    simi = nomi(Riga.collaboratore)
+    altri = nomi(SpesaVoce.dipendente, CostoDipendente.nome, GruppoMembro.collaboratore)
+    return simi, {k: n for k, n in altri.items() if k not in simi}
 
 
 def nome_gruppo_valido(db, nome: str, escludi_id: int | None = None) -> str:
