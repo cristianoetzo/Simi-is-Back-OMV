@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from .. import calcolo
 from ..models import Gruppo, GruppoMembro
-from ..servizi import collaboratori_noti, nome_gruppo_valido
+from ..servizi import lavoratori_noti, nome_gruppo_valido
 from ..web import controlla_csrf, flash, get_db, render, solo_admin, utente_corrente, vai
 
 router = APIRouter()
@@ -40,13 +40,14 @@ def _gruppo_o_404(db, gid: int) -> Gruppo:
 @router.get("/gruppi/{gid}")
 def modifica_gruppo(gid: int, request: Request, u=Depends(solo_admin), db=Depends(get_db)):
     g = _gruppo_o_404(db, gid)
-    # Una voce per lavoratore: la grafia presente negli export, altrimenti quella salvata.
-    per_chiave = {x.collaboratore_norm: x.collaboratore for x in g.membri}
-    per_chiave.update({calcolo.norm_comune(n): n for n in collaboratori_noti(db)})
-    chiavi_attuali = {x.collaboratore_norm for x in g.membri}
-    noti = sorted(per_chiave.values(), key=str.casefold)
-    attuali = {n for k, n in per_chiave.items() if k in chiavi_attuali}
-    return render(request, "gruppo.html", u, g=g, noti=noti, attuali=attuali)
+    # Una voce per lavoratore, con la grafia degli export SIMI quando c'è.
+    simi, altri = lavoratori_noti(db)
+    attuali = {x.collaboratore_norm for x in g.membri}
+
+    def voci(noti):
+        return [dict(nome=n, scelto=k in attuali)
+                for k, n in sorted(noti.items(), key=lambda x: x[1].casefold())]
+    return render(request, "gruppo.html", u, g=g, simi=voci(simi), altri=voci(altri))
 
 @router.post("/gruppi/{gid}")
 def salva_gruppo(gid: int, request: Request, csrf: str = Form(""), nome: str = Form(""),
@@ -59,12 +60,10 @@ def salva_gruppo(gid: int, request: Request, csrf: str = Form(""), nome: str = F
     except ValueError as ex:
         flash(request, str(ex), "errore")
         return vai(f"/gruppi/{g.id}")
-    ammessi = set(collaboratori_noti(db)) | {x.collaboratore for x in g.membri}
-    scelti = {}
-    for x in membri:                # una sola grafia per lavoratore
-        if x in ammessi:
-            scelti.setdefault(calcolo.norm_comune(x), x)
-    scelti = sorted(scelti.values(), key=str.casefold)
+    simi, altri = lavoratori_noti(db)
+    noti = altri | simi
+    chiavi = {calcolo.chiave_nome(x) for x in membri}       # una sola grafia per lavoratore
+    scelti = sorted((noti[k] for k in chiavi if k in noti), key=str.casefold)
     g.membri.clear()
     db.flush()
     g.membri.extend(GruppoMembro(collaboratore=x) for x in scelti)

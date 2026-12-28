@@ -23,6 +23,8 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
 
 ### Modificato
+- **Gruppi**: si può scegliere qualsiasi lavoratore presente nell'app, anche chi compare solo nei
+  costi del personale, nelle note spese o in un altro gruppo.
 - **Lavoratori** elenca tutti i lavoratori presenti nell'app: in «Senza ore SIMI» entrano anche chi
   compare solo nelle note spese o nei gruppi e chi ha ore solo in anni diversi da quello scelto.
   La colonna «Presente in» dice da dove arriva il nome.
