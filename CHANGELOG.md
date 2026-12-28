@@ -8,6 +8,8 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
 ## [Non rilasciato]
 
 ### Aggiunto
+- Elenco iniziale di 30 comuni con la zona tariffaria: le nuove installazioni partono con le zone
+  già impostate. Gli elenchi esistenti non vengono toccati.
 - Test sui casi limite del calcolo: trasferte, viaggi, formazione ricevuta, cambio di sede,
   export a cavallo di due mesi, turni oltre la mezzanotte.
 - Test sui costi del personale con tabulati PDF generati al volo (nessun dato reale), su
@@ -21,8 +23,6 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   il secondo elenco mostra anche il costo del personale.
 - Costi dei dipendenti senza ore SIMI con totale proprio in dashboard, report, Excel e PDF, e
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
-- Elenco iniziale di 30 comuni con la zona tariffaria: le nuove installazioni partono con le zone
-  già impostate. Gli elenchi esistenti non vengono toccati.
 
 ### Modificato
 - I comuni italiani fuori dalla Sardegna senza una zona assegnata usano la tariffa SS-NU invece
