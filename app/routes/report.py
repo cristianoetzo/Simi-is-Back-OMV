@@ -1,19 +1,31 @@
 """Report importi/costi con export Excel e PDF."""
 import io
 from datetime import date
+from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
 
 from .. import calcolo, config, excel
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, copertura
+from ..models import Gruppo
 from ..web import MESI_IT, allegato, euro, get_db, render, solo_admin
 
 router = APIRouter()
 
 
-def _dati_report(db, anno: int, mese: int | None = None) -> dict:
+def _dati_report(db, anno: int, mese: int | None = None, gruppo_id: int | None = None) -> dict:
+    """Dati del report; con `gruppo_id` solo i lavoratori di quel gruppo (0 o None = tutti)."""
     if mese is not None and not 1 <= mese <= 12:
         raise HTTPException(400, "Mese non valido.")
+    gruppo = db.get(Gruppo, gruppo_id) if gruppo_id else None
+    if gruppo_id and gruppo is None:
+        raise HTTPException(404, "Gruppo non trovato.")
+    membri = {x.collaboratore_norm for x in gruppo.membri} if gruppo else set()
+
+    def incluso(nome):
+        return gruppo is None or calcolo.chiave_nome(nome) in membri
+
     archivio = Archivio(db)
     dip, mensili, anomalie, dipendenti_senza_ore = {}, [], [], []
 
@@ -27,6 +39,7 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
         imp, costo, costo_senza_ore = 0.0, 0.0, 0.0
         if m:
             df = archivio.riepilogo(m)
+            df = df.loc[[incluso(x) for x in df["Collaboratore"]]]
             imp = float(calcolo.totali(df).get("totale", 0) or 0)
             for r in df.to_dict("records"):
                 nome = str(r.get("Collaboratore", "")).strip()
@@ -37,10 +50,12 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
                     v["importo"] += float(r.get("Importo totale", 0) or 0)
         if cm:
             confronto = archivio.confronto(anno, n)
-            costo = confronto["tot_costo"]
-            costo_senza_ore = confronto["tot_senza_ore"]
-            dipendenti_senza_ore.extend(archivio.senza_ore(anno, n))
-            for r in confronto["righe"]:
+            righe = [r for r in confronto["righe"] if incluso(r["nome"])]
+            senza_ore = [r for r in archivio.senza_ore(anno, n) if incluso(r["nome"])]
+            costo = round(sum(r["costo"] for r in righe), 2)
+            costo_senza_ore = round(sum(r["costo"] for r in senza_ore), 2)
+            dipendenti_senza_ore.extend(senza_ore)
+            for r in righe:
                 if r["stato"] == ORE_E_COSTO and calcolo.norm_comune(r["nome"]):
                     v = dipendente(r["nome"])
                     v["costo"] += r["costo"]
@@ -48,7 +63,9 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
         mensili.append(dict(nome=MESI_IT[n], importi=round(imp, 2),
             costi=round(costo, 2), differenza=round(imp-costo, 2),
             costi_senza_ore=costo_senza_ore, copertura=copertura(bool(m), bool(cm))))
-        anomalie.extend(archivio.anomalie(anno, n))
+        # Gli archivi mancanti non riguardano un dipendente: restano anche nel report di gruppo.
+        anomalie.extend(a for a in archivio.anomalie(anno, n)
+                        if not a["dipendente"] or incluso(a["dipendente"]))
 
     dipendenti = []
     for v in dip.values():
@@ -59,11 +76,23 @@ def _dati_report(db, anno: int, mese: int | None = None) -> dict:
             stato=ORE_E_COSTO if v["ha_costo"] else SOLO_ORE))
     dipendenti.sort(key=lambda x: x["nome"].casefold())
     ti, tc = round(sum(x["importi"] for x in mensili), 2), round(sum(x["costi"] for x in mensili), 2)
-    return dict(anno=anno, mese=mese, mensili=mensili, dipendenti=dipendenti,
+    titolo = f"{MESI_IT[mese]} {anno}" if mese else f"Anno {anno}"
+    if gruppo:
+        titolo += f" · Gruppo {gruppo.nome}"
+    return dict(anno=anno, mese=mese, gruppo=gruppo, mensili=mensili, dipendenti=dipendenti,
         dipendenti_senza_ore=dipendenti_senza_ore,
         tot_senza_ore=round(sum(x["costo"] for x in dipendenti_senza_ore), 2),
         anomalie=anomalie, tot_importi=ti, tot_costi=tc, differenza=round(ti-tc, 2),
-        titolo=f"{MESI_IT[mese]} {anno}" if mese else f"Anno {anno}")
+        titolo=titolo)
+
+
+def _nome_file(dati: dict, estensione: str) -> str:
+    nome = f"Report_Simi_{dati['anno']}" + (f"_{dati['mese']:02d}" if dati["mese"] else "")
+    if dati["gruppo"]:
+        # Solo lettere e cifre: il nome del gruppo è scritto a mano e finisce in un'intestazione.
+        gruppo = calcolo.norm_comune(dati["gruppo"].nome).replace(" ", "_")
+        nome += f"_{gruppo or dati['gruppo'].id}"
+    return f"{nome}.{estensione}"
 
 
 def _excel_report(dati):
@@ -134,7 +163,7 @@ def _pdf_report(dati):
             story.append(RLImage(str(logo), width=38*mm, height=15*mm, kind="proportional"))
         except Exception:
             pass
-    story += [Paragraph(f"<b>Report Nt Sardegna · {dati['titolo']}</b>", styles["Title"]),
+    story += [Paragraph(f"<b>Report Nt Sardegna · {escape(dati['titolo'])}</b>", styles["Title"]),
         Spacer(1, 4*mm),
         Paragraph(f"Importi calcolati: <b>€ {euro(dati['tot_importi'])}</b> · "
             f"Costi con ore SIMI: <b>€ {euro(dati['tot_costi'])}</b> · "
@@ -184,25 +213,24 @@ def _pdf_report(dati):
 
 @router.get("/report")
 def pagina_report(request: Request, anno: int | None = None, mese: int | None = None,
-                  u=Depends(solo_admin), db=Depends(get_db)):
+                  gruppo: int | None = None, u=Depends(solo_admin), db=Depends(get_db)):
     anni = Archivio(db).anni() or [date.today().year]
     if anno not in anni:
         anno = anni[-1]
     if mese == 0:
         mese = None
-    dati = _dati_report(db, anno, mese)
-    return render(request, "report.html", u, dati=dati, anni=anni, mesi_it=MESI_IT)
+    dati = _dati_report(db, anno, mese, gruppo)
+    gruppi = db.scalars(select(Gruppo).order_by(Gruppo.nome)).all()
+    return render(request, "report.html", u, dati=dati, anni=anni, mesi_it=MESI_IT, gruppi=gruppi)
 
 @router.get("/report/esporta.xlsx")
-def esporta_report_excel(anno: int, mese: int | None = None,
+def esporta_report_excel(anno: int, mese: int | None = None, gruppo: int | None = None,
                          u=Depends(solo_admin), db=Depends(get_db)):
-    dati = _dati_report(db, anno, mese)
-    nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".xlsx"
-    return allegato(_excel_report(dati), nome, excel.TIPO_XLSX)
+    dati = _dati_report(db, anno, mese, gruppo)
+    return allegato(_excel_report(dati), _nome_file(dati, "xlsx"), excel.TIPO_XLSX)
 
 @router.get("/report/esporta.pdf")
-def esporta_report_pdf(anno: int, mese: int | None = None,
+def esporta_report_pdf(anno: int, mese: int | None = None, gruppo: int | None = None,
                        u=Depends(solo_admin), db=Depends(get_db)):
-    dati = _dati_report(db, anno, mese)
-    nome = f"Report_Simi_{anno}" + (f"_{mese:02d}" if mese else "") + ".pdf"
-    return allegato(_pdf_report(dati), nome, "application/pdf")
+    dati = _dati_report(db, anno, mese, gruppo)
+    return allegato(_pdf_report(dati), _nome_file(dati, "pdf"), "application/pdf")

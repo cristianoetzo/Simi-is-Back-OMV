@@ -73,9 +73,19 @@
         <option value="1" >Gennaio</option><option value="2" >Febbraio</option><option value="3" >Marzo</option><option value="4" >Aprile</option><option value="5" >Maggio</option><option value="6" >Giugno</option><option value="7" >Luglio</option><option value="8" >Agosto</option><option value="9" >Settembre</option><option value="10" selected>Ottobre</option><option value="11" >Novembre</option><option value="12" >Dicembre</option>
       </select>
     </label>
+    
+    <label>Gruppo
+      <select name="gruppo">
+        <option value="0" selected>Tutti i lavoratori</option>
+        <option value="1" >Sud</option>
+      </select>
+    </label>
+    
     <button class="primario">Visualizza</button>
   </form>
 </div>
+
+
 
 <section class="dashboard-kpi">
   <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>1.058,12 €</strong></article>
