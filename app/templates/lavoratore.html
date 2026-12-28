@@ -24,7 +24,7 @@
       <th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
       <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
       {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
-      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Differenza (€)</th>{% endif %}
+      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Margine operativo (€)</th>{% endif %}
     </tr></thead>
     <tbody><tr>
       <td class="n">{{ t['Ore lavorate']|euro }}</td><td class="n">{{ t['Ore lavorate']|hhmm }}</td>
@@ -52,7 +52,7 @@
       <th>Mese</th><th class="n">Ore lavorate</th><th class="n">h:mm</th><th class="n">Ore in sede</th>
       <th class="n">Ore trasferta</th><th class="n">Giorni lavorati</th><th class="n">Giorni trasferta</th>
       {% if utente.is_admin %}<th class="n">Importo sede (€)</th><th class="n">Importo trasferta (€)</th>
-      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Differenza (€)</th><th>Confronto</th>{% endif %}
+      <th class="n">Importo totale (€)</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Costo senza ore SIMI (€)</th><th class="n">Margine operativo (€)</th><th>Confronto</th>{% endif %}
     </tr></thead>
     <tbody>
     {% for r in a.righe %}
@@ -93,7 +93,7 @@
   </div>
   {% if utente.is_admin %}
   <p class="nota">Mesi con attività: {{ a.mesi_importi }} · PDF costi caricati: {{ a.mesi_costi }} · Mesi con dipendente presente in entrambi: {{ a.mesi_confrontati }}.
-  Differenza = importo calcolato (sede + trasferte) meno costo dei mesi con ore SIMI. «Ore senza costo»: ha ore SIMI ma non compare nel PDF. «Costo senza ore»: compare nel PDF ma non ha ore SIMI nel mese, quindi il costo è separato e non entra nella differenza. «PDF costi non caricato»: manca il tabulato del mese.</p>
+  Margine operativo = importo calcolato (sede + trasferte) meno costo dei mesi con ore SIMI. «Ore senza costo»: ha ore SIMI ma non compare nel PDF. «Costo senza ore»: compare nel PDF ma non ha ore SIMI nel mese, quindi il costo è separato e non entra nel margine operativo. «PDF costi non caricato»: manca il tabulato del mese.</p>
   {% endif %}
 </section>
 {% endfor %}

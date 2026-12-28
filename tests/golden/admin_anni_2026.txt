@@ -138,7 +138,7 @@
   
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Margine operativo (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
       <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">830,62</td>
       <td class="n"><strong>830,62</strong></td><td>Ore senza costo</td></tr>
@@ -157,7 +157,7 @@
   </table>
   </div>
   <p class="nota">L'importo calcolato comprende 3 mesi; i costi PDF comprendono 3 mesi effettivamente caricati.
-    Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
+    Se i mesi non coincidono, il confronto annuale è parziale. Margine operativo = importo calcolato (sede + trasferte)
     meno costo dei soli dipendenti con ore SIMI nel mese. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sui totali.</p>
   
 </section>

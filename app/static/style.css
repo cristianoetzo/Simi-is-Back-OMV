@@ -56,7 +56,6 @@ td.elenco { white-space:normal; color:var(--muto); }
 .kpi-etichetta { color:var(--muto); font-size:.88rem; }
 .kpi strong { font-size:1.55rem; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .kpi small { color:var(--muto); }
-.kpi-positiva { border-left:4px solid var(--ok); }
 .kpi-negativa { border-left:4px solid var(--pericolo); }
 .dashboard-legenda { display:flex; gap:1rem; flex-wrap:wrap; color:var(--muto); font-size:.85rem; }
 .dashboard-legenda span { display:inline-flex; align-items:center; gap:.35rem; }
@@ -143,7 +142,6 @@ h2 { font-size:1.12rem; font-weight:700; letter-spacing:-.015em; }
 .kpi-etichetta { font-size:.82rem; font-weight:600; }
 .kpi strong { font-size:1.8rem; letter-spacing:-.04em; }
 .kpi small { font-size:.78rem; }
-.kpi-positiva { border-left:4px solid #20a36b; }
 .kpi-negativa { border-left:4px solid #dc5b58; }
 .dashboard-grafico { padding:8px 0 0; }
 table { font-size:.88rem; }

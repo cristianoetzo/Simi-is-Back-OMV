@@ -59,7 +59,7 @@
   {% if confronto.righe %}
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Margine operativo (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in confronto.righe %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
       <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
@@ -69,7 +69,7 @@
   </table>
   </div>
   <p class="nota">L'importo calcolato comprende {{ mesi_importi }} mesi; i costi PDF comprendono {{ mesi_costi }} mesi effettivamente caricati.
-    Se i mesi non coincidono, il confronto annuale è parziale. Differenza = importo calcolato (sede + trasferte)
+    Se i mesi non coincidono, il confronto annuale è parziale. Margine operativo = importo calcolato (sede + trasferte)
     meno costo dei soli dipendenti con ore SIMI nel mese. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sui totali.</p>
   {% else %}<p>Nessun dato disponibile per il confronto.</p>{% endif %}
 </section>
