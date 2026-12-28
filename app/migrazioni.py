@@ -131,12 +131,23 @@ def m005_formazione_retribuita(conn: Connection) -> None:
                               "BOOLEAN NOT NULL DEFAULT 1"))
 
 
+def m006_etichette(conn: Connection) -> None:
+    """Testi dell'interfaccia modificati dagli amministratori."""
+    conn.execute(text("""
+        CREATE TABLE IF NOT EXISTS etichette (
+            id INTEGER NOT NULL PRIMARY KEY,
+            originale VARCHAR(1000) NOT NULL UNIQUE,
+            testo VARCHAR(1000) NOT NULL
+        )"""))
+
+
 MIGRAZIONI = [
     (1, m001_colonne_storiche),
     (2, m002_tariffe_in_centesimi),
     (3, m003_gruppi_per_nome_normalizzato),
     (4, m004_note_spese),
     (5, m005_formazione_retribuita),
+    (6, m006_etichette),
 ]
 VERSIONE_ATTUALE = MIGRAZIONI[-1][0]
 

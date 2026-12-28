@@ -18,7 +18,7 @@
 
 <section class="scheda" id="lista-lavoratori">
   <h2>Con ore SIMI</h2>
-  <p class="nota">Hanno ore lavorate negli export SIMI {{ "del " ~ anno if anno else "caricati" }}.</p>
+  <p class="nota">Hanno ore lavorate negli export SIMI {% if anno %}del {{ anno }}{% else %}caricati{% endif %}.</p>
   {% if lavoratori %}
   <div class="scorri">
   <table>
@@ -42,7 +42,7 @@
     </tbody>
   </table>
   </div>
-  <p class="nota">{{ lavoratori|length }} con ore SIMI{{ ' nel ' ~ anno if anno }}. Apri un nome per il riepilogo per anno e per mese.</p>
+  <p class="nota">{{ lavoratori|length }} con ore SIMI{% if anno %} nel {{ anno }}{% endif %}. Apri un nome per il riepilogo per anno e per mese.</p>
   {% else %}
   <p>Nessun lavoratore con ore SIMI trovato.{% if not anni %} Carica prima un mese dalla pagina <a href="/mesi">Mesi</a>.{% endif %}</p>
   {% endif %}
@@ -50,7 +50,7 @@
 
 <section class="scheda" id="lavoratori-senza-ore">
   <h2>Senza ore SIMI</h2>
-  <p class="nota">{% if utente.is_admin %}Tutti gli altri lavoratori presenti nell'app{% else %}Altri lavoratori presenti negli export SIMI o nei gruppi{% endif %}, {{ "senza ore lavorate nel " ~ anno if anno else "che non hanno ore lavorate in nessun anno" }}. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  <p class="nota">{% if utente.is_admin %}Tutti gli altri lavoratori presenti nell'app{% else %}Altri lavoratori presenti negli export SIMI o nei gruppi{% endif %}, {% if anno %}senza ore lavorate nel {{ anno }}{% else %}che non hanno ore lavorate in nessun anno{% endif %}. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
   {% if senza_ore %}
   <div class="scorri">
   <table>
@@ -62,7 +62,7 @@
     {% for r in senza_ore %}
       <tr>
         <td>{% if r.scheda %}<a href="/lavoratore?nome={{ r.nome|urlencode }}">{{ r.nome }}</a>{% else %}{{ r.nome }}{% endif %}</td>
-        <td>{{ r.fonti }}</td>
+        <td>{{ r.fonti|map('et')|join(', ') }}</td>
         {% if utente.is_admin %}<td class="n">{{ r.mesi_costo }}</td><td class="n"><strong>{{ r.costo|euro }}</strong></td>{% endif %}
       </tr>
     {% endfor %}

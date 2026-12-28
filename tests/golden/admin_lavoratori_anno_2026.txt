@@ -34,6 +34,7 @@
     <a href="/spese" class="menu-link "><span class="menu-icona">✎</span><span>Costi</span></a>
     <a href="/zone" class="menu-link "><span class="menu-icona">⌖</span><span>Zone</span></a>
     <a href="/impostazioni" class="menu-link "><span class="menu-icona">⚙</span><span>Impostazioni</span></a>
+    <a href="/etichette" class="menu-link "><span class="menu-icona">✐</span><span>Etichette</span></a>
     <a href="/backup-database" class="menu-link "><span class="menu-icona">⤓</span><span>Backup database</span></a>
     <a href="/utenti" class="menu-link "><span class="menu-icona">♙</span><span>Utenti</span></a>
     <a href="/storico-attivita" class="menu-link "><span class="menu-icona">◷</span><span>Storico attività</span></a>

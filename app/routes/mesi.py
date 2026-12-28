@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import delete, select
 
-from .. import calcolo, config, excel, zone as zone_mod
+from .. import calcolo, config, etichette, excel, zone as zone_mod
 from ..models import Riga, SceltaTrasferta
 from ..confronto import Archivio
 from ..servizi import (descrivi_periodi, formazione_ricevuta, mese_o_404, tariffe_da_form, importa_file)
@@ -180,13 +180,14 @@ def esporta(mese_id: int, formato: str, u=Depends(utente_corrente), db=Depends(g
     m = mese_o_404(db, mese_id)
     archivio = Archivio(db)
     riep, det = archivio.calcolo_mese(m)
+    et = etichette.traduttore(db)
     nome = f"Riepilogo_{m.anno}-{m.mese:02d}.{formato}"
     if formato == "xlsx":
         corpo = calcolo.esporta_xlsx(m, riep, det, con_importi=u.is_admin,
-                                     per_gruppo=archivio.per_gruppo(m, u.is_admin))
+                                     per_gruppo=archivio.per_gruppo(m, u.is_admin), et=et)
         tipo = excel.TIPO_XLSX
     else:
         if not u.is_admin:
             riep, _ = calcolo.senza_importi(riep, det)
-        corpo, tipo = excel.crea_csv(riep), excel.TIPO_CSV
+        corpo, tipo = excel.crea_csv(riep, et), excel.TIPO_CSV
     return allegato(corpo, nome, tipo)

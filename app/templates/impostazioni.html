@@ -25,7 +25,7 @@
       <label>Username SMTP <input name="smtp_username" type="text" autocomplete="username" value="{{ imp.smtp_username or '' }}" required></label>
       <label>Indirizzo mittente <input name="smtp_from" type="email" value="{{ imp.smtp_from or '' }}" placeholder="info@azienda.it" required></label>
       <label>Password SMTP
-        <input name="smtp_password" type="password" autocomplete="new-password" placeholder="{{ 'Lascia vuoto per mantenere la password salvata' if email_configurata else 'Inserisci la password della casella' }}" {{ '' if email_configurata else 'required' }}>
+        <input name="smtp_password" type="password" autocomplete="new-password" placeholder="{% if email_configurata %}Lascia vuoto per mantenere la password salvata{% else %}Inserisci la password della casella{% endif %}" {{ '' if email_configurata else 'required' }}>
       </label>
       <button class="primario">Salva configurazione email</button>
     </fieldset>

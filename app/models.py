@@ -206,6 +206,14 @@ class AuditEvento(Base):
     creato_il: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
 
 
+class Etichetta(Base):
+    """Testo dell'interfaccia modificato da un amministratore (vedi app/etichette.py)."""
+    __tablename__ = "etichette"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    originale: Mapped[str] = mapped_column(String(1000), unique=True)
+    testo: Mapped[str] = mapped_column(String(1000))
+
+
 class SpeseMese(Base):
     """Note spese di un mese, lette dall'export Excel (un foglio per dipendente)."""
     __tablename__ = "spese_mesi"

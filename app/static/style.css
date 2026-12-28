@@ -247,3 +247,12 @@ input:focus,select:focus { outline:3px solid rgba(40,100,220,.13); border-color:
     padding: 22px 18px;
   }
 }
+
+/* Pagina Etichette */
+.tabella-etichette td { white-space:normal; vertical-align:top; }
+.tabella-etichette td:first-child { width:38%; }
+.tabella-etichette td:nth-child(2) { width:42%; }
+.tabella-etichette input,.tabella-etichette textarea { width:100%; box-sizing:border-box; font:inherit; }
+.tabella-etichette textarea { resize:vertical; padding:.5rem .6rem; border:1px solid var(--bordo); border-radius:8px; }
+.nota + form.riga { margin-top:.9rem; }
+.salva-etichette { position:sticky; bottom:0; padding:.8rem 0; background:var(--card); }

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .. import calcolo
+from .. import calcolo, etichette
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, confronto_costi
 from ..excel import TIPO_XLSX
 from ..web import MESI_IT, allegato, get_db, render, utente_corrente
@@ -80,5 +80,5 @@ def esporta_anno(anno: int, u=Depends(utente_corrente), db=Depends(get_db)):
     d = _anno(Archivio(db), anno, u.is_admin)
     corpo = calcolo.esporta_xlsx_anno(
         calcolo.tabella_mesi(d["righe_mesi"], u.is_admin), d["matrice"], d["riep"], d["gruppi"],
-        u.is_admin)
+        u.is_admin, etichette.traduttore(db))
     return allegato(corpo, f"Riepilogo_{anno}.xlsx", TIPO_XLSX)

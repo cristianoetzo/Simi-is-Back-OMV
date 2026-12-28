@@ -43,8 +43,8 @@
   senza zona.</p>
   {% else %}
   <p>Sede: <strong>{{ m.sede }}</strong> · Ore di viaggio:
-     <strong>{{ 'incluse' if m.includi_viaggio else 'escluse' }}</strong> nel totale delle ore lavorate · Formazione ricevuta:
-     <strong>{{ 'inclusa' if m.includi_formazione else 'esclusa' }}</strong>.</p>
+     <strong>{% if m.includi_viaggio %}incluse{% else %}escluse{% endif %}</strong> nel totale delle ore lavorate · Formazione ricevuta:
+     <strong>{% if m.includi_formazione %}inclusa{% else %}esclusa{% endif %}</strong>.</p>
   <p class="nota">Trasferta = giorno in una città diversa dalla sede. I parametri li modifica un amministratore.</p>
   {% endif %}
 </section>
@@ -58,7 +58,7 @@
     <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Margine operativo (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in confronto.righe %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
-      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
+      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato|et }}</td></tr>
     {% endfor %}</tbody>
     <tfoot><tr><td>Totale</td><td class="n">{{ confronto.tot_costo|euro }}</td>
       <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>
@@ -150,7 +150,7 @@
     <tbody>
     {% for g in gruppi %}
       <tr>
-        <td>{{ g['Gruppo'] }}</td>
+        <td>{{ g['Gruppo']|et if g['Gruppo'] == 'Senza gruppo' else g['Gruppo'] }}</td>
         <td class="n">{{ g['Collaboratori'] }}</td>
         <td class="n">{{ g['Ore lavorate']|euro }}</td>
         <td class="n">{{ g['Ore lavorate']|hhmm }}</td>
@@ -222,7 +222,7 @@
             </select>
             <noscript><button>OK</button></noscript>
           </form>
-          <span class="origine">{{ d['Origine'] }}</span>
+          <span class="origine">{{ d['Origine']|et }}</span>
         </td>
         <td class="n">{{ d['Importo trasferta']|euro }}</td>
         {% endif %}

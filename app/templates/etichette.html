@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titolo %}Etichette{% endblock %}
+{% block corpo %}
+<div class="testata">
+  <h1>Etichette</h1>
+  {% if n_modificate %}
+  <form method="post" action="/etichette/ripristina" class="inline"
+        data-conferma="Riportare tutte le etichette ai testi originali?">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="pericolo">Ripristina tutte ({{ n_modificate }})</button>
+  </form>
+  {% endif %}
+</div>
+
+<section class="scheda">
+  <p class="nota">Cambia i testi di menu, titoli, colonne, pulsanti e note. Le modifiche valgono per tutti gli utenti e anche nei file Excel, CSV e PDF. La stessa etichetta cambia in tutti i punti in cui compare. Per tornare al testo originale svuota il campo e salva.</p>
+  <form method="get" action="/etichette" class="riga">
+    <label>Sezione
+      <select name="sezione">
+        <option value="tutte" {{ 'selected' if not sezione }}>Tutte le sezioni</option>
+        <option value="modificate" {{ 'selected' if sezione == 'modificate' }}>Solo quelle modificate</option>
+        {% for codice, titolo in sezioni.items() %}<option value="{{ codice }}" {{ 'selected' if codice == sezione }}>{{ titolo }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Cerca un testo <input name="q" value="{{ q }}" maxlength="100"></label>
+    <button class="bottone">Filtra</button>
+  </form>
+</section>
+
+<section class="scheda" id="elenco-etichette">
+  {% if voci %}
+  <form method="post" action="/etichette">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="sezione" value="{{ sezione or 'tutte' }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <div class="scorri"><table class="tabella-etichette">
+      <thead><tr><th>Testo originale</th><th>Testo mostrato</th><th>Dove compare</th></tr></thead>
+      <tbody>{% for v in voci %}
+        <tr class="{{ 'manuale' if v.modificata }}">
+          <td>{{ v.originale }}{% if v.esempio %}<br><small>Nella frase: {{ v.esempio }}</small>{% endif %}</td>
+          <td>{% if v.originale|length > 60 %}<textarea name="{{ v.codice }}" rows="3" maxlength="{{ massimo }}" aria-label="{{ v.originale }}">{{ v.testo }}</textarea>{% else %}<input name="{{ v.codice }}" value="{{ v.testo }}" maxlength="{{ massimo }}" aria-label="{{ v.originale }}">{% endif %}</td>
+          <td><small>{{ v.sezioni|join(', ') }}</small></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <div class="salva-etichette"><button class="primario">Salva etichette</button></div>
+  </form>
+  {% else %}<p>Nessuna etichetta trovata.</p>{% endif %}
+</section>
+{% endblock %}

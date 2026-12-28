@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from . import config
+from . import config, etichette
 from .models import Utente
 from .security import csrf_valido, impronta_sessione, nuovo_token_csrf
 from .version import VERSION
@@ -28,6 +28,7 @@ def hhmm(ore) -> str:
     return f"{m // 60}:{m % 60:02d}"
 
 
+templates.env.add_extension(etichette.EstensioneEtichette)
 templates.env.filters["euro"] = euro
 templates.env.filters["hhmm"] = hhmm
 templates.env.filters["data_it"] = lambda d: d.strftime("%d/%m/%Y")
@@ -88,6 +89,7 @@ def render(request: Request, template: str, utente: Utente | None = None, status
         request.session["csrf"] = nuovo_token_csrf()
     ctx.update(versione_app=VERSION, utente=utente, csrf=request.session.get("csrf", ""),
                logo_aziendale=config.logo_aziendale() is not None,
+               et_corrente=etichette.traduttore_sicuro(request.app.state.Session),
                messaggi=request.session.pop("flash", []))
     return templates.TemplateResponse(request, template, ctx, status_code=status)
 

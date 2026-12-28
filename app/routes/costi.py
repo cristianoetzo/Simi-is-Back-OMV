@@ -5,7 +5,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import select
 
-from .. import calcolo, config, costi as costi_mod, excel
+from .. import calcolo, config, costi as costi_mod, etichette, excel
 from ..models import CostoDipendente, CostoMese
 from ..confronto import Archivio
 from ..web import MESI_IT, allegato, euro, controlla_csrf, flash, get_db, leggi_caricamento, render, solo_admin, vai
@@ -91,10 +91,11 @@ def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_
     df = pd.DataFrame([(v.codice, v.nome, v.totale_cent / 100) for v in c.voci],
                       columns=["Matricola", "Dipendente", "G TOTALI GENERALI"])
     nome = f"Costo_dipendenti_{c.anno}-{c.mese:02d}.{formato}"
+    et = etichette.traduttore(db)
     if formato == "csv":
-        return allegato(excel.crea_csv(df), nome, excel.TIPO_CSV)
-    df.loc[len(df)] = ["", "Totale", round(df["G TOTALI GENERALI"].sum(), 2)]
-    return allegato(excel.crea_xlsx({"Costi del personale": df}), nome, excel.TIPO_XLSX)
+        return allegato(excel.crea_csv(df, et), nome, excel.TIPO_CSV)
+    df.loc[len(df)] = ["", et("Totale"), round(df["G TOTALI GENERALI"].sum(), 2)]
+    return allegato(excel.crea_xlsx({"Costi del personale": df}, et=et), nome, excel.TIPO_XLSX)
 
 @router.post("/costi/{cid}/elimina")
 def elimina_costi(cid: int, request: Request, csrf: str = Form(""),

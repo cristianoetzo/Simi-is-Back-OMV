@@ -107,7 +107,7 @@
           <td class="n">{% if m.var_costi is not none %}<strong>{{ "%+.2f"|format(m.var_costi) }} €</strong>{% if m.perc_costi is not none %}<small> ({{ "%+.1f"|format(m.perc_costi) }}%)</small>{% endif %}{% else %}—{% endif %}</td>
           <td class="n"><strong>{{ m.differenza|euro }}</strong></td>
           <td class="n">{{ m.senza_ore|euro }}</td>
-          <td>{{ m.copertura }}</td>
+          <td>{{ m.copertura|et }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -122,7 +122,7 @@
   <div class="scorri"><table>
     <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>
     <tbody>{% for r in dipendenti_senza_ore %}
-      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td>{{ r.motivo }}</td><td class="n">{{ r.costo|euro }}</td></tr>
+      <tr><td>{{ r.periodo }}</td><td>{{ r.nome }}</td><td>{{ r.motivo|et }}</td><td class="n">{{ r.costo|euro }}</td></tr>
     {% endfor %}</tbody>
     <tfoot><tr><td colspan="3">Totale senza ore SIMI</td><td class="n">{{ tot_senza_ore|euro }}</td></tr></tfoot>
   </table></div>

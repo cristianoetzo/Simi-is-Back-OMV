@@ -9,7 +9,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import select
 
-from .. import calcolo, config, excel, spese as spese_mod
+from .. import calcolo, config, etichette, excel, spese as spese_mod
 from ..models import SpesaVoce, SpeseMese
 from ..web import MESI_IT, allegato, controlla_csrf, euro, flash, get_db, leggi_caricamento, render, solo_admin, vai
 
@@ -97,12 +97,13 @@ def dettaglio_spese(sid: int, request: Request, u=Depends(solo_admin), db=Depend
 @router.get("/spese/{sid}/esporta.xlsx")
 def esporta_spese(sid: int, u=Depends(solo_admin), db=Depends(get_db)):
     s = _spese_o_404(db, sid)
+    et = etichette.traduttore(db)
     voci = pd.DataFrame([dict(Dipendente=v.dipendente, Matricola=v.matricola, Data=v.data,
                               Categoria=v.categoria, Descrizione=v.descrizione,
                               Viaggio=v.viaggio, KM=v.km, **{"Costo (€)": v.costo,
                               "Rimborsato in busta paga (€)": v.rimborsabile,
                               "Pagato dall'azienda (€)": v.costo - v.rimborsabile,
-                              "Pagata da": v.pagata_da}) for v in s.voci])
+                              "Pagata da": et(v.pagata_da)}) for v in s.voci])
 
     def tabella(righe, nome):
         return pd.DataFrame([{nome: r["nome"], "Voci": r["n"], "Costo (€)": r["costo"],
@@ -112,7 +113,7 @@ def esporta_spese(sid: int, u=Depends(solo_admin), db=Depends(get_db)):
     corpo = excel.crea_xlsx({
         "Per dipendente": tabella(_raggruppa(s.voci, lambda v: v.dipendente), "Dipendente"),
         "Per categoria": tabella(_raggruppa(s.voci, lambda v: v.categoria), "Categoria"),
-        "Voci": voci}, larghezza_massima=50)
+        "Voci": voci}, larghezza_massima=50, et=et)
     return allegato(corpo, f"Spese_{s.anno}-{s.mese:02d}.xlsx", excel.TIPO_XLSX)
 
 
