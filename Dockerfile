@@ -16,8 +16,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# Controllo di sintassi di Python e dei template Jinja durante la build.
-RUN python -c 'import ast; from pathlib import Path; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in Path("app").rglob("*.py")]; from jinja2 import Environment, FileSystemLoader; env=Environment(loader=FileSystemLoader("app/templates")); env.filters.update({name: (lambda value, *args, **kwargs: value) for name in ("euro", "hhmm", "data_it", "data_ora", "nome_mese")}); [env.get_template(p.name) for p in Path("app/templates").glob("*.html")]; print("Python and Jinja syntax OK")'
+# Controllo di sintassi di Python e dei template Jinja durante la build, con gli stessi
+# filtri ed estensioni dell'app.
+RUN python -c 'import ast; from pathlib import Path; [ast.parse(p.read_text(encoding="utf-8"), filename=str(p)) for p in Path("app").rglob("*.py")]; from app.web import templates; [templates.env.get_template(p.name) for p in Path("app/templates").glob("*.html")]; print("Python and Jinja syntax OK")'
 
 EXPOSE 8000
 
