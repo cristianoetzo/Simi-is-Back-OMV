@@ -21,6 +21,8 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   il secondo elenco mostra anche il costo del personale.
 - Costi dei dipendenti senza ore SIMI con totale proprio in dashboard, report, Excel e PDF, e
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
+- Elenco iniziale di 29 comuni con la zona tariffaria: le nuove installazioni partono con le zone
+  già impostate. Gli elenchi esistenti non vengono toccati.
 
 ### Modificato
 - Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI

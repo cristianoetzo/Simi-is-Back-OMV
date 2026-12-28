@@ -57,7 +57,7 @@ def dati(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("golden")
     mp = pytest.MonkeyPatch()
     mp.setenv("RIEPILOGHI_DATA", str(tmp))
-    app = create_app(db_url=f"sqlite:///{tmp / 'g.db'}", secret="s", https=False, seed_zone=True)
+    app = create_app(db_url=f"sqlite:///{tmp / 'g.db'}", secret="s", https=False, seed_zone=False)
     with app.state.Session() as db:
         db.add(Utente(username="admin", password_hash=hash_password(PASSWORD), is_admin=True))
         db.add(Utente(username="operatore", password_hash=hash_password(PASSWORD)))
