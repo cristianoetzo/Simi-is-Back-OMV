@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from sqlalchemy import or_, select
 
 from .. import calcolo, excel, zone as zone_mod
+from ..comuni import fuori_sardegna
 from ..models import Comune, Mese, Riga
 from ..servizi import non_formazione_ricevuta
 from ..web import allegato, controlla_csrf, flash, get_db, render, solo_admin, vai
@@ -13,7 +14,7 @@ router = APIRouter()
 
 # ----------------------------------------------------------------- zone
 def _non_riconosciute(db, zone: dict) -> list[dict]:
-    """Città fuori sede nei mesi caricati che non hanno una zona."""
+    """Città fuori sede nei mesi caricati senza zona (i comuni non sardi sono già in SS-NU)."""
     conta: dict[str, dict] = {}
     for citta, coll, giorno, sede in db.execute(
             select(Riga.citta, Riga.collaboratore, Riga.data, Mese.sede)
@@ -21,7 +22,7 @@ def _non_riconosciute(db, zone: dict) -> list[dict]:
             .where(or_(Mese.includi_formazione, non_formazione_ricevuta())).distinct()):
         chiave = calcolo.norm_comune(citta)
         if (citta.strip().casefold() == sede.strip().casefold()
-                or not chiave or chiave in zone):
+                or not chiave or chiave in zone or fuori_sardegna(chiave)):
             continue
         voce = conta.setdefault(chiave, dict(nome=citta, trasferte=0))
         voce["trasferte"] += 1
@@ -121,7 +122,8 @@ def zone_elimina(cid: int, request: Request, csrf: str = Form(""),
     db.delete(c)
     db.commit()
     flash(request, f"«{nome}» rimosso dall'elenco: le sue trasferte useranno la tariffa "
-                   "predefinita del mese.")
+                   + (f"{calcolo.TARIFFA_FUORI_SARDEGNA}, perché è fuori dalla Sardegna."
+                      if fuori_sardegna(calcolo.norm_comune(nome)) else "predefinita del mese."))
     return vai("/zone")
 
 @router.get("/zone/esporta.csv")

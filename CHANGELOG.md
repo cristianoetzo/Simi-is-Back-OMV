@@ -8,6 +8,8 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
 ## [Non rilasciato]
 
 ### Aggiunto
+- Elenco iniziale di 30 comuni con la zona tariffaria: le nuove installazioni partono con le zone
+  già impostate. Gli elenchi esistenti non vengono toccati.
 - Test sui casi limite del calcolo: trasferte, viaggi, formazione ricevuta, cambio di sede,
   export a cavallo di due mesi, turni oltre la mezzanotte.
 - Test sui costi del personale con tabulati PDF generati al volo (nessun dato reale), su
@@ -28,6 +30,9 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   La colonna «Presente in» dice da dove arriva il nome.
 - Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
   conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
+- I comuni italiani fuori dalla Sardegna senza una zona assegnata usano la tariffa SS-NU invece
+  della predefinita del mese, anche nei mesi già caricati. Zone e scelte manuali hanno la
+  precedenza.
 - La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
   anche nei mesi già caricati. Si esclude mese per mese, o per i nuovi mesi da Impostazioni,
   togliendo la spunta «Formazione ricevuta retribuita» (migrazione 5).

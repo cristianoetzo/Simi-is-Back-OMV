@@ -290,7 +290,7 @@
   
   <p class="nota">La tariffa è assegnata in automatico dalla zona del comune; puoi cambiarla per una singola
   trasferta dal menu e il riepilogo si aggiorna subito. Le righe evidenziate hanno una scelta manuale.
-  Accanto al menu: <em>zona</em> = automatica, <em>manuale</em> = scelta a mano, <em>predefinita</em> = città senza zona.</p>
+  Accanto al menu: <em>zona</em> = automatica, <em>manuale</em> = scelta a mano, <em>fuori Sardegna</em> = comune non sardo (SS-NU), <em>predefinita</em> = città senza zona.</p>
   
   <div class="scorri">
   <table>
