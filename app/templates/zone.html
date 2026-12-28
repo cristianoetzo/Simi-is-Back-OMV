@@ -8,7 +8,7 @@
      {% for t in tariffe %}<strong>{{ conteggio[t] }}</strong> in {{ t }}{{ ', ' if not loop.last }}{% endfor %}.</p>
   <p class="nota">La zona di un comune decide la tariffa di trasferta in automatico, per i mesi nuovi e per quelli
   già caricati. Una scelta manuale sulla singola trasferta (pagina del mese) ha sempre la precedenza.
-  Le città che non sono in elenco usano la tariffa predefinita del mese.</p>
+  I comuni fuori dalla Sardegna che non sono in elenco usano SS-NU; le altre città non in elenco usano la tariffa predefinita del mese.</p>
 </section>
 
 {% if non_riconosciute %}

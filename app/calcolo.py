@@ -12,12 +12,14 @@ from functools import lru_cache
 import pandas as pd
 
 from . import excel
+from .comuni import fuori_sardegna
 
 COLONNE = ["Data", "Collaboratore", "Città", "Dalle", "Alle"]
 ORE_GIORNATA = 8.0
 # «Tipologia Attività» le cui righe non si contano (né ore, né giorni, né trasferte, né importi)
 FORMAZIONE_RICEVUTA = "formazione ricevuta"
 TARIFFE_TRASF = ("CA-OR", "SS-NU")
+TARIFFA_FUORI_SARDEGNA = "SS-NU"
 EST_AMMESSE = (".csv", ".xlsx", ".xlsm")
 
 
@@ -160,16 +162,24 @@ def _scelte_per_chiave(scelte: dict) -> dict:
     return {(chiave_nome(c), giorno, citta): t for (c, giorno, citta), t in scelte.items()}
 
 
-def tariffa_trasferta(citta: str, chiave: tuple, scelte: dict | None, zone: dict | None,
-                      predefinita: str) -> tuple[str, str]:
-    """(tariffa, origine) di una trasferta. Priorità: scelta manuale, zona del comune,
-    tariffa predefinita del mese."""
-    if scelte and chiave in scelte:
-        return scelte[chiave], "manuale"
-    z = (zone or {}).get(norm_comune(citta))
+def tariffa_automatica(citta: str, zone: dict | None, predefinita: str) -> tuple[str, str]:
+    """(tariffa, origine) senza scelte manuali: zona del comune, SS-NU se è fuori dalla
+    Sardegna, altrimenti la tariffa predefinita del mese."""
+    chiave = norm_comune(citta)
+    z = (zone or {}).get(chiave)
     if z:
         return z, "zona"
+    if fuori_sardegna(chiave):
+        return TARIFFA_FUORI_SARDEGNA, "fuori Sardegna"
     return predefinita, "predefinita"
+
+
+def tariffa_trasferta(citta: str, chiave: tuple, scelte: dict | None, zone: dict | None,
+                      predefinita: str) -> tuple[str, str]:
+    """(tariffa, origine) di una trasferta: la scelta manuale, altrimenti quella automatica."""
+    if scelte and chiave in scelte:
+        return scelte[chiave], "manuale"
+    return tariffa_automatica(citta, zone, predefinita)
 
 
 def dettaglio(df: pd.DataFrame, sede: str, includi_viaggio: bool = False,
@@ -310,8 +320,7 @@ def importi_righe(df: pd.DataFrame, mese, scelte_db, zone: dict | None = None) -
     """Aggiunge a ogni riga il suo importo (sede o trasferta).
 
     Sede: ore / 8 x tariffa giornaliera. Fuori sede: ore / 8 x tariffa della trasferta
-    (scelta a mano per collaboratore, giorno e città; altrimenti la zona del comune;
-    altrimenti la predefinita del mese).
+    (scelta a mano per collaboratore, giorno e città; altrimenti vedi `tariffa_automatica`).
     Le righe di viaggio valgono solo se incluse nel totale. La somma per collaboratore
     coincide con il riepilogo.
     """

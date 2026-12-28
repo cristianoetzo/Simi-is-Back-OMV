@@ -138,8 +138,8 @@ def scegli_tariffa(mese_id: int, request: Request, csrf: str = Form(""),
                    SceltaTrasferta.mese_id == m.id, SceltaTrasferta.data == giorno,
                    SceltaTrasferta.citta == citta))
                if calcolo.chiave_nome(s.collaboratore) == chiave]
-    automatica = (zone_mod.mappa_zone(db).get(calcolo.norm_comune(citta))
-                  or m.tariffa_predefinita)
+    automatica, _ = calcolo.tariffa_automatica(citta, zone_mod.mappa_zone(db),
+                                               m.tariffa_predefinita)
     if tariffa == "" or tariffa == automatica:
         for s in attuali:
             db.delete(s)            # torna alla tariffa automatica (zona o predefinita)
