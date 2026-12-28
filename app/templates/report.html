@@ -18,9 +18,21 @@
         {% for n in range(1, 13) %}<option value="{{ n }}" {% if dati.mese == n %}selected{% endif %}>{{ mesi_it[n] }}</option>{% endfor %}
       </select>
     </label>
+    {% if gruppi %}
+    <label>Gruppo
+      <select name="gruppo">
+        <option value="0" {% if not dati.gruppo %}selected{% endif %}>Tutti i lavoratori</option>
+        {% for g in gruppi %}<option value="{{ g.id }}" {% if dati.gruppo and dati.gruppo.id == g.id %}selected{% endif %}>{{ g.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
     <button class="primario">Visualizza</button>
   </form>
 </div>
+
+{% if dati.gruppo %}
+<p class="nota">Report del gruppo «{{ dati.gruppo.nome }}» ({{ dati.gruppo.membri|length }} lavoratori): importi, costi e margine operativo contano solo i suoi membri. <a href="/gruppi/{{ dati.gruppo.id }}">Modifica gruppo</a></p>
+{% endif %}
 
 <section class="dashboard-kpi">
   <article class="kpi"><span class="kpi-etichetta">Importi calcolati</span><strong>{{ dati.tot_importi|euro }} €</strong></article>
@@ -34,8 +46,8 @@
   <div class="testata">
     <h2>Esporta {{ dati.titolo }}</h2>
     <div class="azioni">
-      <a class="bottone" href="/report/esporta.xlsx?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}">Scarica Excel</a>
-      <a class="bottone primario" href="/report/esporta.pdf?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}">Scarica PDF</a>
+      <a class="bottone" href="/report/esporta.xlsx?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}{% if dati.gruppo %}&gruppo={{ dati.gruppo.id }}{% endif %}">Scarica Excel</a>
+      <a class="bottone primario" href="/report/esporta.pdf?anno={{ dati.anno }}{% if dati.mese %}&mese={{ dati.mese }}{% endif %}{% if dati.gruppo %}&gruppo={{ dati.gruppo.id }}{% endif %}">Scarica PDF</a>
     </div>
   </div>
   <p class="nota">Il PDF include il logo aziendale, se configurato. Il file Excel contiene i fogli Sintesi, Con ore SIMI, Senza ore SIMI e Anomalie.</p>

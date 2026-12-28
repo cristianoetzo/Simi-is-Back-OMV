@@ -23,6 +23,8 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   il secondo elenco mostra anche il costo del personale.
 - Costi dei dipendenti senza ore SIMI con totale proprio in dashboard, report, Excel e PDF, e
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
+- **Report** per gruppo: si sceglie un gruppo e pagina, Excel e PDF contano solo i suoi
+  lavoratori, per un mese o per l'intero anno.
 
 ### Modificato
 - La differenza tra importi calcolati e costi con ore SIMI si chiama ora **Margine operativo** in
