@@ -105,7 +105,7 @@
   
   <div class="scorri">
   <table>
-    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Differenza (€)</th><th>Dati presenti</th></tr></thead>
+    <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Margine operativo (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>
       <tr><td>Anna Bianchi</td><td class="n">0,00</td><td class="n">455,00</td>
       <td class="n"><strong>455,00</strong></td><td>Ore senza costo</td></tr>
@@ -120,7 +120,7 @@
       <td class="n">991,25</td><td class="n">991,25</td><td></td></tr></tfoot>
   </table>
   </div>
-  <p class="nota">Differenza = importo calcolato (sede + trasferte) meno costo PDF.
+  <p class="nota">Margine operativo = importo calcolato (sede + trasferte) meno costo PDF.
     «Ore senza costo»: ha ore SIMI ma non compare nel PDF. I costi di chi non ha ore SIMI sono elencati separatamente e non incidono sul totale.</p>
   
 </section>

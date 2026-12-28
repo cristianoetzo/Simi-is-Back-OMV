@@ -25,6 +25,9 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
 
 ### Modificato
+- La differenza tra importi calcolati e costi con ore SIMI si chiama ora **Margine operativo** in
+  pagine, Excel e PDF e non compare più tra le anomalie, che segnalano solo i dati mancanti. In
+  dashboard non ha più il colore verde o rosso. Il calcolo non cambia.
 - **Gruppi**: si può scegliere qualsiasi lavoratore presente nell'app, anche chi compare solo nei
   costi del personale, nelle note spese o in un altro gruppo.
 - **Lavoratori** elenca tutti i lavoratori presenti nell'app: in «Senza ore SIMI» entrano anche chi

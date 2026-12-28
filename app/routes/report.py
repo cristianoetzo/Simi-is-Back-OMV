@@ -75,11 +75,11 @@ def _excel_report(dati):
     ws.append(["Report Simi-is-Back", dati["titolo"]])
     ws.append(["Importi calcolati (€)", dati["tot_importi"]])
     ws.append(["Costi dipendenti con ore SIMI (€)", dati["tot_costi"]])
-    ws.append(["Differenza: importi meno costi con ore SIMI (€)", dati["differenza"]])
-    ws.append(["Costi dipendenti senza ore SIMI, esclusi dalla differenza (€)",
+    ws.append(["Margine operativo: importi meno costi con ore SIMI (€)", dati["differenza"]])
+    ws.append(["Costi dipendenti senza ore SIMI, esclusi dal margine operativo (€)",
                dati["tot_senza_ore"]])
     ws.append([])
-    ws.append(["Mese", "Importi calcolati (€)", "Costi con ore SIMI (€)", "Differenza (€)",
+    ws.append(["Mese", "Importi calcolati (€)", "Costi con ore SIMI (€)", "Margine operativo (€)",
                "Costi senza ore SIMI (€)", "Dati caricati"])
     for r in dati["mensili"]:
         ws.append([r["nome"], r["importi"], r["costi"], r["differenza"],
@@ -87,7 +87,7 @@ def _excel_report(dati):
     ws.freeze_panes = "A8"
     dip = wb.create_sheet("Con ore SIMI")
     dip.append(["Dipendente", "Sede (€)", "Trasferte (€)", "Importo calcolato (€)",
-                "Costo con ore SIMI (€)", "Differenza (€)", "Dati presenti"])
+                "Costo con ore SIMI (€)", "Margine operativo (€)", "Dati presenti"])
     for r in dati["dipendenti"]:
         dip.append([r["nome"], r["sede"], r["trasferte"], r["importo"],
                     r["costo"], r["differenza"], r["stato"]])
@@ -138,8 +138,8 @@ def _pdf_report(dati):
         Spacer(1, 4*mm),
         Paragraph(f"Importi calcolati: <b>€ {euro(dati['tot_importi'])}</b> · "
             f"Costi con ore SIMI: <b>€ {euro(dati['tot_costi'])}</b> · "
-            f"Differenza: <b>€ {euro(dati['differenza'])}</b><br/>"
-            f"Costi senza ore SIMI (esclusi dalla differenza): "
+            f"Margine operativo: <b>€ {euro(dati['differenza'])}</b><br/>"
+            f"Costi senza ore SIMI (esclusi dal margine operativo): "
             f"<b>€ {euro(dati['tot_senza_ore'])}</b>", styles["BodyText"]),
         Spacer(1, 5*mm), Paragraph("<b>Riepilogo mensile</b>", styles["Heading2"])]
 
@@ -151,7 +151,7 @@ def _pdf_report(dati):
             ("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)]))
         return t
 
-    rows = [["Mese","Importi calcolati (€)","Costi con ore SIMI (€)","Differenza (€)",
+    rows = [["Mese","Importi calcolati (€)","Costi con ore SIMI (€)","Margine operativo (€)",
              "Costi senza ore SIMI (€)","Dati caricati"]]
     rows += [[r["nome"],euro(r["importi"]),euro(r["costi"]),euro(r["differenza"]),
               euro(r["costi_senza_ore"]),r["copertura"]]
@@ -159,12 +159,12 @@ def _pdf_report(dati):
     if len(rows) > 1:
         story += [tabella(rows,[36*mm,40*mm,42*mm,38*mm,44*mm,60*mm]),Spacer(1,5*mm)]
     story.append(Paragraph("<b>Dipendenti con ore SIMI</b>",styles["Heading2"]))
-    rows = [["Dipendente","Sede (€)","Trasferte (€)","Importo calcolato (€)","Costo (€)","Differenza (€)","Dati presenti"]]
+    rows = [["Dipendente","Sede (€)","Trasferte (€)","Importo calcolato (€)","Costo (€)","Margine operativo (€)","Dati presenti"]]
     rows += [[r["nome"],euro(r["sede"]),euro(r["trasferte"]),euro(r["importo"]),
               euro(r["costo"]),euro(r["differenza"]),r["stato"]] for r in dati["dipendenti"]]
     if len(rows) > 1:
         story += [tabella(rows,[54*mm,30*mm,30*mm,32*mm,30*mm,30*mm,35*mm]),Spacer(1,5*mm)]
-    story.append(Paragraph("<b>Dipendenti senza ore SIMI · costi esclusi dalla differenza</b>",styles["Heading2"]))
+    story.append(Paragraph("<b>Dipendenti senza ore SIMI · costi esclusi dal margine operativo</b>",styles["Heading2"]))
     rows = [["Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo"]]
     rows += [[r["periodo"], r["nome"], euro(r["costo"]), r["motivo"]]
              for r in dati["dipendenti_senza_ore"]]

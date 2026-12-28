@@ -15,7 +15,7 @@ from sqlalchemy import select
 from . import calcolo, zone as zone_mod
 from .models import CostoMese, Mese
 from .servizi import gruppi_dict, nomi_simi, righe_e_scelte
-from .web import MESI_IT, euro
+from .web import MESI_IT
 
 
 # Etichette mostrate in pagine ed esportazioni.
@@ -183,7 +183,9 @@ class Archivio:
                      motivo=motivo) for v in confronto["senza_ore"]]
 
     def anomalie(self, anno: int, n: int) -> list[dict]:
-        """Archivi mancanti e differenze per dipendente nel periodo."""
+        """Archivi mancanti e dipendenti con ore ma senza costo nel periodo.
+
+        Importi SIMI diversi dai costi non sono un'anomalia: è il margine operativo aziendale."""
         m, cm = self.mese(anno, n), self.costo(anno, n)
         periodo = f"{MESI_IT[n]} {anno}"
 
@@ -204,8 +206,5 @@ class Archivio:
         for r in self.confronto(anno, n)["righe"]:
             if r["stato"] != ORE_E_COSTO:
                 out.append(voce(r["stato"], "Ha ore SIMI nel mese ma nessun costo nel PDF.",
-                                f"/mesi/{m.id}", r["nome"]))
-            elif abs(r["differenza"]) > 0.01:
-                out.append(voce("Differenza importi", f"Scostamento: € {euro(r['differenza'])}.",
                                 f"/mesi/{m.id}", r["nome"]))
         return out

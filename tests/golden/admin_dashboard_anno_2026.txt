@@ -91,15 +91,15 @@
     <strong>0,00 €</strong>
     <small>3 mesi con costi caricati</small>
   </article>
-  <article class="kpi kpi-positiva">
-    <span class="kpi-etichetta">Differenza complessiva</span>
+  <article class="kpi">
+    <span class="kpi-etichetta">Margine operativo</span>
     <strong>2.454,37 €</strong>
     <small>Importi calcolati meno costi con ore SIMI</small>
   </article>
   <article class="kpi">
     <span class="kpi-etichetta">Costi dipendenti senza ore SIMI</span>
     <strong>6.304,10 €</strong>
-    <small>Esclusi dalla differenza</small>
+    <small>Esclusi dal margine operativo</small>
   </article>
   <article class="kpi">
     <span class="kpi-etichetta">Dipendenti con ore SIMI</span>
@@ -177,7 +177,7 @@
   <h2>Dettaglio mensile</h2>
   <div class="scorri">
     <table>
-      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Var. costi</th><th class="n">Differenza (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
+      <thead><tr><th>Mese</th><th class="n">Importi (€)</th><th class="n">Var. importi</th><th class="n">Costi con ore SIMI (€)</th><th class="n">Var. costi</th><th class="n">Margine operativo (€)</th><th class="n">Costi senza ore SIMI (€)</th><th>Dati caricati</th></tr></thead>
       <tbody>
       
         <tr>
@@ -319,7 +319,7 @@
 </section>
 <section class="scheda" id="dipendenti-senza-ore">
   <h2>Dipendenti senza ore SIMI</h2>
-  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi non entrano nella differenza.</p>
+  <p class="nota">Hanno un costo nel PDF del mese ma nessuna ora lavorata in SIMI nello stesso mese. I loro costi non entrano nel margine operativo.</p>
   
   <div class="scorri"><table>
     <thead><tr><th>Periodo</th><th>Dipendente</th><th>Motivo</th><th class="n">Costo senza ore SIMI (€)</th></tr></thead>

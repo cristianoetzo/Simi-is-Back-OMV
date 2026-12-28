@@ -109,6 +109,20 @@ def test_stessi_totali_in_tutte_le_pagine(senza_formazione, admin):
     assert "Costo senza ore" in scheda and "200,00" in scheda
 
 
+def test_differenza_e_margine_operativo_non_anomalia(con_dati, admin):
+    with con_dati.state.Session() as db:
+        d = _dati_report(db, 2026)
+    # Importi meno costi con ore SIMI, anche se negativo; restano anomalie solo i dati mancanti.
+    assert d["differenza"] == round(d["tot_importi"] - d["tot_costi"], 2) == -1060.0
+    assert {a["tipo"] for a in d["anomalie"]} == {"Export SIMI mancante"}
+    for url in ("/report?anno=2026", "/dashboard?anno=2026", "/anni/2026",
+                "/lavoratore?nome=Rossi%20Mario"):
+        testo = admin.get(url).text
+        assert "Margine operativo" in testo and "Differenza" not in testo, url
+    wb = openpyxl.load_workbook(io.BytesIO(admin.get("/report/esporta.xlsx?anno=2026").content))
+    assert wb["Sintesi"]["A4"].value.startswith("Margine operativo")
+
+
 def _gruppi(testo):
     con, senza = testo.split('id="lavoratori-senza-ore"')
     return con, senza
