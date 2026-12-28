@@ -1,5 +1,7 @@
 """Scrittura dei file Excel e CSV: un solo punto per formati, larghezze e testi sicuri."""
 import io
+import re
+from collections.abc import Callable
 
 import pandas as pd
 
@@ -35,20 +37,39 @@ def _in_euro(titolo) -> bool:
     return titolo.startswith("Importo") or "(€)" in titolo or titolo == "G TOTALI GENERALI"
 
 
-def crea_xlsx(fogli: dict[str, pd.DataFrame], larghezza_massima: int = 255) -> bytes:
-    """Un foglio per voce di `fogli`; le colonne di importi hanno il formato in euro."""
+def nome_foglio(nome: str, usati) -> str:
+    """Nome accettato da Excel: al massimo 31 caratteri, senza []:*?/\\ e senza doppioni."""
+    base = re.sub(r"[\[\]:*?/\\]", " ", nome).strip(" '")[:31].strip(" '") or "Foglio"
+    presenti = {u.casefold() for u in usati}
+    nome, n = base, 2
+    while nome.casefold() in presenti:
+        nome = f"{base[:27]} {n}"
+        n += 1
+    return nome
+
+
+def traduci_colonne(df: pd.DataFrame, et: Callable) -> pd.DataFrame:
+    return df.set_axis([sicuro(et(c)) for c in df.columns], axis=1)
+
+
+def crea_xlsx(fogli: dict[str, pd.DataFrame], larghezza_massima: int = 255,
+              et: Callable = str) -> bytes:
+    """Un foglio per voce di `fogli`; le colonne di importi hanno il formato in euro.
+
+    `et` traduce i nomi di fogli e colonne nelle etichette scelte dall'amministratore."""
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as w:
         for nome, df in fogli.items():
-            pulisci_testi(df).to_excel(w, sheet_name=nome, index=False)
-            ws = w.book[nome]
+            foglio = nome_foglio(et(nome), w.book.sheetnames)
+            traduci_colonne(pulisci_testi(df), et).to_excel(w, sheet_name=foglio, index=False)
+            ws = w.book[foglio]
             adatta_colonne(ws, massimo=larghezza_massima)
-            for col in ws.columns:
-                if _in_euro(col[0].value):
+            for titolo, col in zip(df.columns, ws.columns):
+                if _in_euro(titolo):
                     for cella in col[1:]:
                         cella.number_format = FORMATO_EURO
     return buf.getvalue()
 
 
-def crea_csv(df: pd.DataFrame) -> bytes:
-    return pulisci_testi(df).to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
+def crea_csv(df: pd.DataFrame, et: Callable = str) -> bytes:
+    return traduci_colonne(pulisci_testi(df), et).to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")

@@ -5,7 +5,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 
-from .. import calcolo
+from .. import calcolo, etichette
 from ..confronto import ORE_E_COSTO, SOLO_COSTO, SOLO_ORE, Archivio
 from ..excel import TIPO_XLSX
 from ..models import GruppoMembro, SpesaVoce
@@ -57,7 +57,7 @@ def _lavoratori_senza_ore(archivio: Archivio, anno: int | None, con_costi: bool)
     for nome in archivio.db.scalars(select(GruppoMembro.collaboratore).distinct()
                                     .order_by(GruppoMembro.collaboratore)):
         voce(nome, "Gruppi")
-    return sorted((dict(nome=r["nome"], fonti=", ".join(r["fonti"]), scheda=r["scheda"],
+    return sorted((dict(nome=r["nome"], fonti=r["fonti"], scheda=r["scheda"],
                         mesi_costo=len(r["mesi"]), costo=r["cent"] / 100)
                    for r in trovati.values()), key=lambda r: r["nome"].casefold())
 
@@ -193,6 +193,7 @@ def scheda_lavoratore(request: Request, nome: str = "", u=Depends(utente_corrent
 def esporta_lavoratore(nome: str = "", u=Depends(utente_corrente), db=Depends(get_db)):
     nome = nome.strip()[:200]
     d = _scheda(db, nome, u.is_admin)
-    corpo = calcolo.esporta_xlsx_lavoratore(nome, d["anni"], d["complessivo"], u.is_admin)
+    corpo = calcolo.esporta_xlsx_lavoratore(nome, d["anni"], d["complessivo"], u.is_admin,
+                                            etichette.traduttore(db))
     sicuro = re.sub(r"[^A-Za-z0-9]+", "_", calcolo.norm_comune(nome)).strip("_") or "lavoratore"
     return allegato(corpo, f"Riepilogo_{sicuro}.xlsx", TIPO_XLSX)

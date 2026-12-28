@@ -67,6 +67,16 @@ Con rimborsabile a 0 la spesa è pagata dall'azienda; altrimenti è anticipata d
 rimborsata in busta paga. IBAN e codice fiscale non vengono salvati. Il mese si ricava dal nome
 del file («… - Novembre 2026.xlsx») o dalle date; i totali scritti nel file vengono verificati.
 
+## Etichette
+
+Dalla pagina **Etichette** (solo amministratori) si cambiano i testi fissi dell'app: menu, titoli,
+colonne, pulsanti, note, stati e anomalie. Un'etichetta cambia ovunque compaia, anche in Excel, CSV e
+PDF, e per tutti gli utenti. Restano invariati i nomi dei mesi nelle pagine, i messaggi di conferma ed
+errore, le email e il CSV delle zone, che deve poter essere ricaricato.
+
+I testi scritti nei template sono modificabili senza altro lavoro; quelli prodotti dal codice Python
+passano da `et` e vanno elencati in `app/etichette.py`.
+
 ## Aggiornamenti del database
 
 Lo schema del database ha un numero di versione (tabella `schema_versione`). All'avvio

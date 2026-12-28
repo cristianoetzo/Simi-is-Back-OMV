@@ -376,8 +376,15 @@ def numero(testo: str) -> float:
 
 
 # ------------------------------------------------------------------- esportazione
+def _traduci_senza_gruppo(per_gruppo: pd.DataFrame, et) -> pd.DataFrame:
+    """I nomi dei gruppi li sceglie l'utente: è un'etichetta solo «Senza gruppo»."""
+    return per_gruppo.assign(Gruppo=[et(g) if g == SENZA_GRUPPO else g
+                                     for g in per_gruppo["Gruppo"]])
+
+
 def esporta_xlsx(mese, riep: pd.DataFrame, det: pd.DataFrame,
-                 con_importi: bool = True, per_gruppo: pd.DataFrame | None = None) -> bytes:
+                 con_importi: bool = True, per_gruppo: pd.DataFrame | None = None,
+                 et=str) -> bytes:
     if not con_importi:
         riep, det = senza_importi(riep, det)
     d = det.copy()
@@ -392,12 +399,16 @@ def esporta_xlsx(mese, riep: pd.DataFrame, det: pd.DataFrame,
                  ("Tariffa trasferta CA-OR (€)", mese.tariffa_ca_or),
                  ("Tariffa trasferta SS-NU (€)", mese.tariffa_ss_nu),
                  ("Tariffa trasferta predefinita", mese.tariffa_predefinita)]
+    # Si traducono i nomi dei parametri e i «Sì»/«No», non i valori inseriti dall'utente.
+    voci = [(et(k), et(v) if v in ("Sì", "No") else v) for k, v in voci]
     parametri = pd.DataFrame(voci, columns=["Parametro", "Valore"])
+    if "Origine" in d.columns:
+        d["Origine"] = d["Origine"].map(et)
     fogli = {"Riepilogo": riep, "Dettaglio trasferte": d}
     if per_gruppo is not None and not per_gruppo.empty:
-        fogli["Per gruppo"] = per_gruppo
+        fogli["Per gruppo"] = _traduci_senza_gruppo(per_gruppo, et)
     fogli["Parametri"] = parametri
-    return excel.crea_xlsx(fogli)
+    return excel.crea_xlsx(fogli, et=et)
 
 
 # ------------------------------------------------------------------ riepilogo annuale
@@ -473,17 +484,18 @@ def tabella_mesi(righe_mesi: list, con_importi: bool) -> pd.DataFrame:
 
 def esporta_xlsx_anno(per_mese: pd.DataFrame, matrice: pd.DataFrame,
                       riep: pd.DataFrame, per_gruppo: pd.DataFrame,
-                      con_importi: bool) -> bytes:
+                      con_importi: bool, et=str) -> bytes:
     if not con_importi:
         riep = riep.drop(columns=COL_IMPORTI_RIEPILOGO, errors="ignore")
         per_gruppo = per_gruppo.drop(columns=COL_IMPORTI_AGG, errors="ignore")
     fogli = {"Per mese": per_mese, "Ore per mese": matrice, "Per collaboratore": riep}
     if not per_gruppo.empty:
-        fogli["Per gruppo"] = per_gruppo
-    return excel.crea_xlsx(fogli)
+        fogli["Per gruppo"] = _traduci_senza_gruppo(per_gruppo, et)
+    return excel.crea_xlsx(fogli, et=et)
 
 
-def esporta_xlsx_lavoratore(nome: str, anni: list, complessivo: dict, con_importi: bool) -> bytes:
+def esporta_xlsx_lavoratore(nome: str, anni: list, complessivo: dict, con_importi: bool,
+                            et=str) -> bytes:
     """Excel con il riepilogo di un lavoratore: un foglio per mese e uno per anno.
 
     `anni`: [{anno, righe:[{nome (mese), <colonne del riepilogo>}], tot:{...}}], dal più recente.
@@ -493,5 +505,6 @@ def esporta_xlsx_lavoratore(nome: str, anni: list, complessivo: dict, con_import
     per_mese = [{"Anno": a["anno"], "Mese": r["nome"], **{c: r[c] for c in colonne}}
                 for a in reversed(anni) for r in a["righe"]]
     per_anno = [{"Anno": a["anno"], **{c: a["tot"][c] for c in colonne}} for a in reversed(anni)]
-    per_anno.append({"Anno": "Totale", **{c: complessivo[c] for c in colonne}})
-    return excel.crea_xlsx({"Per mese": pd.DataFrame(per_mese), "Per anno": pd.DataFrame(per_anno)})
+    per_anno.append({"Anno": et("Totale"), **{c: complessivo[c] for c in colonne}})
+    return excel.crea_xlsx({"Per mese": pd.DataFrame(per_mese), "Per anno": pd.DataFrame(per_anno)},
+                           et=et)

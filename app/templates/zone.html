@@ -68,7 +68,7 @@
     </label>
     <button class="bottone">Filtra</button>
   </form>
-  <p class="nota">{{ n_visibili }} comuni{{ ' (mostrati i primi 100: restringi la ricerca)' if n_visibili > 100 }}.</p>
+  <p class="nota">{{ n_visibili }} comuni{% if n_visibili > 100 %} (mostrati i primi 100: restringi la ricerca){% endif %}.</p>
   <div class="scorri">
   <table>
     <thead><tr><th>Comune</th><th>Provincia</th><th>Zona</th><th></th></tr></thead>

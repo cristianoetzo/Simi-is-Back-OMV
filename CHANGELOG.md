@@ -8,6 +8,9 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
 ## [Non rilasciato]
 
 ### Aggiunto
+- Pagina **Etichette** (solo amministratori): si cambiano i testi di menu, titoli, colonne, pulsanti,
+  note, stati e anomalie. Le modifiche valgono per tutti gli utenti e anche in Excel, CSV e PDF; un
+  campo vuoto riporta il testo originale. L'importazione dei file non ne risente (migrazione 6).
 - Elenco iniziale di 30 comuni con la zona tariffaria: le nuove installazioni partono con le zone
   già impostate. Gli elenchi esistenti non vengono toccati.
 - Test sui casi limite del calcolo: trasferte, viaggi, formazione ricevuta, cambio di sede,

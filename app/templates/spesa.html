@@ -53,7 +53,7 @@
       <tr><td>{{ v.dipendente }}</td><td>{{ v.data|data_it }}</td><td>{{ v.categoria }}</td>
         <td>{{ v.descrizione }}{% if v.viaggio %}<br><span class="nota">{{ v.viaggio }}</span>{% endif %}</td>
         <td class="n">{{ v.km|int if v.km is not none else "" }}</td>
-        <td class="n">{{ v.costo|euro }}</td><td class="n">{{ v.rimborsabile|euro }}</td><td>{{ v.pagata_da }}</td></tr>
+        <td class="n">{{ v.costo|euro }}</td><td class="n">{{ v.rimborsabile|euro }}</td><td>{{ v.pagata_da|et }}</td></tr>
     {% endfor %}</tbody>
   </table>
   </div>

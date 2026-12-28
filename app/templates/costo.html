@@ -26,7 +26,7 @@
     <thead><tr><th>Dipendente</th><th class="n">Costo con ore SIMI (€)</th><th class="n">Importo calcolato (€)</th><th class="n">Margine operativo (€)</th><th>Dati presenti</th></tr></thead>
     <tbody>{% for r in confronto.righe %}
       <tr><td>{{ r.nome }}</td><td class="n">{{ r.costo|euro }}</td><td class="n">{{ r.importo|euro }}</td>
-      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato }}</td></tr>
+      <td class="n"><strong>{{ r.differenza|euro }}</strong></td><td>{{ r.stato|et }}</td></tr>
     {% endfor %}</tbody>
     <tfoot><tr><td>Totale</td><td class="n">{{ confronto.tot_costo|euro }}</td>
       <td class="n">{{ confronto.tot_importo|euro }}</td><td class="n">{{ confronto.differenza|euro }}</td><td></td></tr></tfoot>

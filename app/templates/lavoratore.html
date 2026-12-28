@@ -6,7 +6,7 @@
   <div>
     <h1>{{ nome }}</h1>
     <p class="nota">
-      {{ n_mesi }} mesi in {{ anni|length }} {{ 'anno' if anni|length == 1 else 'anni' }}
+      {{ n_mesi }} mesi in {{ anni|length }} {% if anni|length == 1 %}anno{% else %}anni{% endif %}
       · Gruppi: {% if gruppi %}{{ gruppi|join(', ') }}{% else %}nessuno{% endif %}
     </p>
   </div>
@@ -69,7 +69,7 @@
         <td class="n">{{ r['Importo trasferta']|euro }}</td>
         <td class="n"><strong>{{ r['Importo totale']|euro }}</strong></td>
         <td class="n">{{ r.costo_pdf|euro }}</td><td class="n">{{ r.costo_senza_ore|euro }}</td><td class="n"><strong>{{ r.differenza|euro }}</strong></td>
-        <td>{{ r.stato_confronto }}</td>
+        <td>{{ r.stato_confronto|et }}</td>
         {% endif %}
       </tr>
     {% endfor %}

@@ -6,7 +6,7 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 
-from .. import calcolo, config, excel
+from .. import calcolo, config, etichette, excel
 from ..confronto import ORE_E_COSTO, SOLO_ORE, Archivio, copertura
 from ..models import Gruppo
 from ..web import MESI_IT, allegato, euro, get_db, render, solo_admin
@@ -76,9 +76,10 @@ def _dati_report(db, anno: int, mese: int | None = None, gruppo_id: int | None =
             stato=ORE_E_COSTO if v["ha_costo"] else SOLO_ORE))
     dipendenti.sort(key=lambda x: x["nome"].casefold())
     ti, tc = round(sum(x["importi"] for x in mensili), 2), round(sum(x["costi"] for x in mensili), 2)
-    titolo = f"{MESI_IT[mese]} {anno}" if mese else f"Anno {anno}"
+    et = etichette.traduttore(db)
+    titolo = f"{MESI_IT[mese]} {anno}" if mese else f"{et('Anno')} {anno}"
     if gruppo:
-        titolo += f" · Gruppo {gruppo.nome}"
+        titolo += f" · {et('Gruppo')} {gruppo.nome}"
     return dict(anno=anno, mese=mese, gruppo=gruppo, mensili=mensili, dipendenti=dipendenti,
         dipendenti_senza_ore=dipendenti_senza_ore,
         tot_senza_ore=round(sum(x["costo"] for x in dipendenti_senza_ore), 2),
@@ -95,39 +96,39 @@ def _nome_file(dati: dict, estensione: str) -> str:
     return f"{nome}.{estensione}"
 
 
-def _excel_report(dati):
+def _excel_report(dati, et):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     wb = Workbook()
     ws = wb.active
-    ws.title = "Sintesi"
-    ws.append(["Report Simi-is-Back", dati["titolo"]])
-    ws.append(["Importi calcolati (€)", dati["tot_importi"]])
-    ws.append(["Costi dipendenti con ore SIMI (€)", dati["tot_costi"]])
-    ws.append(["Margine operativo: importi meno costi con ore SIMI (€)", dati["differenza"]])
-    ws.append(["Costi dipendenti senza ore SIMI, esclusi dal margine operativo (€)",
+    ws.title = excel.nome_foglio(et("Sintesi"), [])
+    ws.append([et("Report Simi-is-Back"), dati["titolo"]])
+    ws.append([et("Importi calcolati (€)"), dati["tot_importi"]])
+    ws.append([et("Costi dipendenti con ore SIMI (€)"), dati["tot_costi"]])
+    ws.append([et("Margine operativo: importi meno costi con ore SIMI (€)"), dati["differenza"]])
+    ws.append([et("Costi dipendenti senza ore SIMI, esclusi dal margine operativo (€)"),
                dati["tot_senza_ore"]])
     ws.append([])
-    ws.append(["Mese", "Importi calcolati (€)", "Costi con ore SIMI (€)", "Margine operativo (€)",
-               "Costi senza ore SIMI (€)", "Dati caricati"])
+    ws.append([et(x) for x in ("Mese", "Importi calcolati (€)", "Costi con ore SIMI (€)", "Margine operativo (€)",
+               "Costi senza ore SIMI (€)", "Dati caricati")])
     for r in dati["mensili"]:
         ws.append([r["nome"], r["importi"], r["costi"], r["differenza"],
-                   r["costi_senza_ore"], r["copertura"]])
+                   r["costi_senza_ore"], et(r["copertura"])])
     ws.freeze_panes = "A8"
-    dip = wb.create_sheet("Con ore SIMI")
-    dip.append(["Dipendente", "Sede (€)", "Trasferte (€)", "Importo calcolato (€)",
-                "Costo con ore SIMI (€)", "Margine operativo (€)", "Dati presenti"])
+    dip = wb.create_sheet(excel.nome_foglio(et("Con ore SIMI"), wb.sheetnames))
+    dip.append([et(x) for x in ("Dipendente", "Sede (€)", "Trasferte (€)", "Importo calcolato (€)",
+                "Costo con ore SIMI (€)", "Margine operativo (€)", "Dati presenti")])
     for r in dati["dipendenti"]:
         dip.append([r["nome"], r["sede"], r["trasferte"], r["importo"],
-                    r["costo"], r["differenza"], r["stato"]])
-    senza_ore = wb.create_sheet("Senza ore SIMI")
-    senza_ore.append(["Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo"])
+                    r["costo"], r["differenza"], et(r["stato"])])
+    senza_ore = wb.create_sheet(excel.nome_foglio(et("Senza ore SIMI"), wb.sheetnames))
+    senza_ore.append([et(x) for x in ("Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo")])
     for r in dati["dipendenti_senza_ore"]:
-        senza_ore.append([r["periodo"], r["nome"], r["costo"], r["motivo"]])
-    an = wb.create_sheet("Anomalie")
-    an.append(["Tipo", "Periodo", "Dipendente", "Dettaglio"])
+        senza_ore.append([r["periodo"], r["nome"], r["costo"], et(r["motivo"])])
+    an = wb.create_sheet(excel.nome_foglio(et("Anomalie"), wb.sheetnames))
+    an.append([et(x) for x in ("Tipo", "Periodo", "Dipendente", "Dettaglio")])
     for r in dati["anomalie"]:
-        an.append([r["tipo"], r["periodo"], r["dipendente"], r["dettaglio"]])
+        an.append([et(r["tipo"]), r["periodo"], r["dipendente"], et(r["dettaglio"])])
     for sh in wb.worksheets:
         # Nomi e testi vengono dai file importati: niente formule eseguibili in Excel.
         for row in sh.iter_rows():
@@ -147,30 +148,44 @@ def _excel_report(dati):
     wb.save(out)
     return out.getvalue()
 
-def _pdf_report(dati):
+def _pdf_report(dati, et):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image as RLImage
     out = io.BytesIO()
     doc = SimpleDocTemplate(out, pagesize=landscape(A4), leftMargin=10*mm,
         rightMargin=10*mm, topMargin=10*mm, bottomMargin=10*mm)
     styles, story = getSampleStyleSheet(), []
+    normale = ParagraphStyle("cella", fontName="Helvetica", fontSize=7, leading=8.4)
+    intestazione = ParagraphStyle("intestazione", parent=normale, textColor=colors.white)
+
+    def testo(originale):
+        return escape(et(originale))
+
+    def cella(originale, stile=normale):
+        """Le etichette modificate vanno a capo: possono essere più lunghe della colonna."""
+        nuovo = et(originale)
+        return originale if nuovo == originale else Paragraph(escape(nuovo), stile)
+
+    def titoli(*colonne):
+        return [cella(c, intestazione) for c in colonne]
+
     logo = config.logo_aziendale()
     if logo:
         try:
             story.append(RLImage(str(logo), width=38*mm, height=15*mm, kind="proportional"))
         except Exception:
             pass
-    story += [Paragraph(f"<b>Report Nt Sardegna · {escape(dati['titolo'])}</b>", styles["Title"]),
+    story += [Paragraph(f"<b>{testo('Report Nt Sardegna')} · {escape(dati['titolo'])}</b>", styles["Title"]),
         Spacer(1, 4*mm),
-        Paragraph(f"Importi calcolati: <b>€ {euro(dati['tot_importi'])}</b> · "
-            f"Costi con ore SIMI: <b>€ {euro(dati['tot_costi'])}</b> · "
-            f"Margine operativo: <b>€ {euro(dati['differenza'])}</b><br/>"
-            f"Costi senza ore SIMI (esclusi dal margine operativo): "
+        Paragraph(f"{testo('Importi calcolati')}: <b>€ {euro(dati['tot_importi'])}</b> · "
+            f"{testo('Costi con ore SIMI')}: <b>€ {euro(dati['tot_costi'])}</b> · "
+            f"{testo('Margine operativo')}: <b>€ {euro(dati['differenza'])}</b><br/>"
+            f"{testo('Costi senza ore SIMI (esclusi dal margine operativo)')}: "
             f"<b>€ {euro(dati['tot_senza_ore'])}</b>", styles["BodyText"]),
-        Spacer(1, 5*mm), Paragraph("<b>Riepilogo mensile</b>", styles["Heading2"])]
+        Spacer(1, 5*mm), Paragraph(f"<b>{testo('Riepilogo mensile')}</b>", styles["Heading2"])]
 
     def tabella(rows, widths):
         t = Table(rows, repeatRows=1, colWidths=widths)
@@ -180,34 +195,34 @@ def _pdf_report(dati):
             ("FONTSIZE",(0,0),(-1,-1),7),("PADDING",(0,0),(-1,-1),4)]))
         return t
 
-    rows = [["Mese","Importi calcolati (€)","Costi con ore SIMI (€)","Margine operativo (€)",
-             "Costi senza ore SIMI (€)","Dati caricati"]]
+    rows = [titoli("Mese","Importi calcolati (€)","Costi con ore SIMI (€)","Margine operativo (€)",
+             "Costi senza ore SIMI (€)","Dati caricati")]
     rows += [[r["nome"],euro(r["importi"]),euro(r["costi"]),euro(r["differenza"]),
-              euro(r["costi_senza_ore"]),r["copertura"]]
+              euro(r["costi_senza_ore"]),cella(r["copertura"])]
              for r in dati["mensili"]]
     if len(rows) > 1:
         story += [tabella(rows,[36*mm,40*mm,42*mm,38*mm,44*mm,60*mm]),Spacer(1,5*mm)]
-    story.append(Paragraph("<b>Dipendenti con ore SIMI</b>",styles["Heading2"]))
-    rows = [["Dipendente","Sede (€)","Trasferte (€)","Importo calcolato (€)","Costo (€)","Margine operativo (€)","Dati presenti"]]
+    story.append(Paragraph(f"<b>{testo('Dipendenti con ore SIMI')}</b>",styles["Heading2"]))
+    rows = [titoli("Dipendente","Sede (€)","Trasferte (€)","Importo calcolato (€)","Costo (€)","Margine operativo (€)","Dati presenti")]
     rows += [[r["nome"],euro(r["sede"]),euro(r["trasferte"]),euro(r["importo"]),
-              euro(r["costo"]),euro(r["differenza"]),r["stato"]] for r in dati["dipendenti"]]
+              euro(r["costo"]),euro(r["differenza"]),cella(r["stato"])] for r in dati["dipendenti"]]
     if len(rows) > 1:
         story += [tabella(rows,[54*mm,30*mm,30*mm,32*mm,30*mm,30*mm,35*mm]),Spacer(1,5*mm)]
-    story.append(Paragraph("<b>Dipendenti senza ore SIMI · costi esclusi dal margine operativo</b>",styles["Heading2"]))
-    rows = [["Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo"]]
-    rows += [[r["periodo"], r["nome"], euro(r["costo"]), r["motivo"]]
+    story.append(Paragraph(f"<b>{testo('Dipendenti senza ore SIMI · costi esclusi dal margine operativo')}</b>",styles["Heading2"]))
+    rows = [titoli("Periodo", "Dipendente", "Costo senza ore SIMI (€)", "Motivo")]
+    rows += [[r["periodo"], r["nome"], euro(r["costo"]), cella(r["motivo"])]
              for r in dati["dipendenti_senza_ore"]]
     if len(rows) > 1:
         story += [tabella(rows,[40*mm,85*mm,45*mm,65*mm]),Spacer(1,5*mm)]
     else:
-        story.append(Paragraph("Nessun costo di dipendenti senza ore SIMI.",styles["BodyText"]))
-    story.append(Paragraph("<b>Anomalie rilevate</b>",styles["Heading2"]))
-    rows = [["Tipo","Periodo","Dipendente","Dettaglio"]]
-    rows += [[r["tipo"],r["periodo"],r["dipendente"],r["dettaglio"]] for r in dati["anomalie"]]
+        story.append(Paragraph(testo("Nessun costo di dipendenti senza ore SIMI."),styles["BodyText"]))
+    story.append(Paragraph(f"<b>{testo('Anomalie rilevate')}</b>",styles["Heading2"]))
+    rows = [titoli("Tipo","Periodo","Dipendente","Dettaglio")]
+    rows += [[cella(r["tipo"]),r["periodo"],r["dipendente"],cella(r["dettaglio"])] for r in dati["anomalie"]]
     if len(rows) > 1:
         story.append(tabella(rows,[42*mm,35*mm,48*mm,116*mm]))
     else:
-        story.append(Paragraph("Nessuna anomalia rilevata.",styles["BodyText"]))
+        story.append(Paragraph(testo("Nessuna anomalia rilevata."),styles["BodyText"]))
     doc.build(story)
     return out.getvalue()
 
@@ -227,10 +242,10 @@ def pagina_report(request: Request, anno: int | None = None, mese: int | None = 
 def esporta_report_excel(anno: int, mese: int | None = None, gruppo: int | None = None,
                          u=Depends(solo_admin), db=Depends(get_db)):
     dati = _dati_report(db, anno, mese, gruppo)
-    return allegato(_excel_report(dati), _nome_file(dati, "xlsx"), excel.TIPO_XLSX)
+    return allegato(_excel_report(dati, etichette.traduttore(db)), _nome_file(dati, "xlsx"), excel.TIPO_XLSX)
 
 @router.get("/report/esporta.pdf")
 def esporta_report_pdf(anno: int, mese: int | None = None, gruppo: int | None = None,
                        u=Depends(solo_admin), db=Depends(get_db)):
     dati = _dati_report(db, anno, mese, gruppo)
-    return allegato(_pdf_report(dati), _nome_file(dati, "pdf"), "application/pdf")
+    return allegato(_pdf_report(dati, etichette.traduttore(db)), _nome_file(dati, "pdf"), "application/pdf")
