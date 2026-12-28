@@ -122,7 +122,7 @@
 
 <section class="scheda" id="lavoratori-senza-ore">
   <h2>Senza ore SIMI</h2>
-  <p class="nota">Compaiono negli export SIMI, ma non hanno ore lavorate in nessun anno. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  <p class="nota">Altri lavoratori presenti negli export SIMI o nei gruppi, che non hanno ore lavorate in nessun anno. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
   <p>Nessun lavoratore senza ore SIMI.</p>
 </section>
 

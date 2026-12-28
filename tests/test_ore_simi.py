@@ -1,11 +1,14 @@
 """Divisione dei dipendenti con e senza ore SIMI, con i costi separati."""
 import io
+import re
+from datetime import date
 
 import openpyxl
 import pytest
 
 from app.confronto import EXPORT_MANCANTE, NESSUNA_ORA
-from app.models import CostoDipendente, CostoMese, Impostazioni, Mese
+from app.models import (CostoDipendente, CostoMese, Gruppo, GruppoMembro, Impostazioni, Mese,
+                        SpesaVoce, SpeseMese)
 from app.routes.report import _dati_report
 
 EXPORT = """Data;Collaboratore;Città;Dalle;Alle;Tipologia;Tipologia Attività
@@ -121,3 +124,30 @@ def test_lavoratori_divisi_nel_periodo(con_dati, admin, operatore):
     # nomi e costi dei PDF non arrivano a chi non è amministratore
     testo = operatore.get("/lavoratori").text
     assert "SECCHI" not in testo and "Costo del personale" not in testo
+
+
+def test_lavoratori_non_lascia_fuori_nessuno(con_dati, admin, operatore):
+    """Chi è solo in note spese, gruppi o altri anni compare comunque tra i «senza ore»."""
+    with con_dati.state.Session() as db:
+        s = SpeseMese(anno=2026, mese=9, nome_file="s.xlsx", caricato_da="admin")
+        s.voci = [SpesaVoce(dipendente="Verdi Luca", dipendente_norm="verdi luca", categoria="Pasti",
+                            data=date(2026, 9, 1), costo_cent=1000)]
+        g = Gruppo(nome="Sud")
+        g.membri = [GruppoMembro(collaboratore="Neri Paolo")]
+        db.add_all([s, g])
+        db.commit()
+    altro_anno = EXPORT.splitlines()[0] + "\n2025-05-01;Gialli Eva;Cagliari;08:00;16:00;;Formazione\n"
+    admin.post("/mesi/carica", data={"csrf": admin.csrf},
+               files={"file": ("x.csv", altro_anno.encode(), "text/csv")})
+
+    con, senza = _gruppi(admin.get("/lavoratori?anno=2026").text)
+    for nome in ("Verdi Luca", "Neri Paolo", "Gialli Eva", "SECCHI GIOVANNI"):
+        assert nome in senza and nome not in con, nome
+    con, senza = _gruppi(admin.get("/lavoratori").text)
+    assert "Gialli Eva" in con and "Gialli Eva" not in senza
+    # ogni collegamento porta a una scheda esistente
+    for url in re.findall(r'href="(/lavoratore\?[^"]+)"', con + senza):
+        assert admin.get(url).status_code == 200, url
+    # note spese e PDF restano riservati
+    testo = operatore.get("/lavoratori").text
+    assert "Verdi Luca" not in testo and "SECCHI" not in testo and "Neri Paolo" in testo

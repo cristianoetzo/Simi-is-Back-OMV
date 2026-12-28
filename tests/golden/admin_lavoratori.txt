@@ -133,38 +133,42 @@
 
 <section class="scheda" id="lavoratori-senza-ore">
   <h2>Senza ore SIMI</h2>
-  <p class="nota">Compaiono nei PDF dei costi del personale o negli export SIMI, ma non hanno ore lavorate in nessun anno. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
+  <p class="nota">Tutti gli altri lavoratori presenti nell'app, che non hanno ore lavorate in nessun anno. La «Formazione ricevuta» conta come ore lavorate nei mesi in cui è attiva la spunta «Formazione ricevuta retribuita».</p>
   
   <div class="scorri">
   <table>
     <thead><tr>
-      <th>Lavoratore</th>
+      <th>Lavoratore</th><th>Presente in</th>
       <th class="n">Mesi con costo</th><th class="n">Costo del personale (€)</th>
     </tr></thead>
     <tbody>
     
       <tr>
         <td><a href="/lavoratore?nome=BIANCHI%20ANNA">BIANCHI ANNA</a></td>
+        <td>Costi del personale</td>
         <td class="n">1</td><td class="n"><strong>980,10</strong></td>
       </tr>
     
       <tr>
         <td><a href="/lavoratore?nome=Neri%20Paolo">Neri Paolo</a></td>
+        <td>Costi del personale</td>
         <td class="n">1</td><td class="n"><strong>700,55</strong></td>
       </tr>
     
       <tr>
         <td><a href="/lavoratore?nome=ROSSI%20MARIO">ROSSI MARIO</a></td>
+        <td>Costi del personale</td>
         <td class="n">3</td><td class="n"><strong>4.123,45</strong></td>
       </tr>
     
       <tr>
         <td><a href="/lavoratore?nome=SECCHI%20GIOVANNI">SECCHI GIOVANNI</a></td>
+        <td>Costi del personale</td>
         <td class="n">1</td><td class="n"><strong>500,00</strong></td>
       </tr>
     
     </tbody>
-    <tfoot><tr><td>Totale (4)</td><td></td><td class="n">6.304,10</td></tr></tfoot>
+    <tfoot><tr><td>Totale (4)</td><td></td><td></td><td class="n">6.304,10</td></tr></tfoot>
   </table>
   </div>
   
