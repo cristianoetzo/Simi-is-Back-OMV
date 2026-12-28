@@ -3,43 +3,63 @@ import re
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
 
 from .. import calcolo
 from ..confronto import ORE_E_COSTO, SOLO_COSTO, SOLO_ORE, Archivio
 from ..excel import TIPO_XLSX
+from ..models import GruppoMembro, SpesaVoce
 from ..web import MESI_IT, allegato, get_db, render, utente_corrente
 
 router = APIRouter()
 
 
 # ------------------------------------------------------------- lavoratori
-def _lavoratori_senza_ore(archivio: Archivio, anno: int | None, con_ore: set[str],
-                          con_costi: bool) -> list[dict]:
-    """Chi compare nell'export SIMI o nei PDF dei costi ma non ha ore nel periodo.
+def _nomi_con_ore(archivio: Archivio, anno: int | None = None) -> set[str]:
+    return {calcolo.chiave_nome(n) for m in archivio.mesi(anno)
+            for n in archivio.riepilogo(m)["Collaboratore"]}
 
-    I PDF dei costi sono riservati agli amministratori: senza `con_costi` non si leggono."""
+
+def _lavoratori_senza_ore(archivio: Archivio, anno: int | None, con_costi: bool) -> list[dict]:
+    """Tutti i lavoratori noti all'app che non hanno ore SIMI nel periodo.
+
+    I nomi si cercano in ogni anno, così il filtro non fa sparire nessuno; i costi sono solo
+    quelli del periodo. PDF dei costi e note spese sono riservati agli amministratori: senza
+    `con_costi` non si leggono."""
+    con_ore, con_scheda = _nomi_con_ore(archivio, anno), _nomi_con_ore(archivio)
     trovati = {}
 
-    def voce(nome):
-        chiave = calcolo.norm_comune(nome)
+    def voce(nome, fonte):
+        chiave = calcolo.chiave_nome(nome)
         if not chiave or chiave in con_ore:
             return None
-        return trovati.setdefault(chiave, dict(nome=nome.strip(), mesi_costo=0, costo=0.0))
+        r = trovati.setdefault(chiave, dict(nome=nome.strip(), fonti=[], mesi=set(), cent=0,
+                                            scheda=chiave in con_scheda))
+        if fonte not in r["fonti"]:
+            r["fonti"].append(fonte)
+        return r
 
-    for m in archivio.mesi(anno):
+    for m in archivio.mesi():
         for nome in archivio.nomi_simi(m):
-            voce(nome)
+            voce(nome, "Export SIMI")
     if con_costi:
-        for c in archivio.costi(anno):
-            mesi_visti = set()
+        for c in archivio.costi():
             for v in c.voci:
-                r = voce(v.nome)
+                r = voce(v.nome, "Costi del personale")
                 if r is not None:
-                    r["costo"] = round(r["costo"] + v.totale_cent / 100, 2)
-                    chiave = calcolo.norm_comune(v.nome)
-                    r["mesi_costo"] += chiave not in mesi_visti
-                    mesi_visti.add(chiave)
-    return sorted(trovati.values(), key=lambda r: r["nome"].casefold())
+                    r["scheda"] = True
+                    if anno is None or c.anno == anno:
+                        r["mesi"].add((c.anno, c.mese))
+                        r["cent"] += v.totale_cent
+        for nome in archivio.db.scalars(select(SpesaVoce.dipendente).distinct()
+                                        .order_by(SpesaVoce.dipendente)):
+            voce(nome, "Costi (note spese)")
+    for nome in archivio.db.scalars(select(GruppoMembro.collaboratore).distinct()
+                                    .order_by(GruppoMembro.collaboratore)):
+        voce(nome, "Gruppi")
+    return sorted((dict(nome=r["nome"], fonti=", ".join(r["fonti"]), scheda=r["scheda"],
+                        mesi_costo=len(r["mesi"]), costo=r["cent"] / 100)
+                   for r in trovati.values()), key=lambda r: r["nome"].casefold())
 
 def _senza_importi_dict(d: dict) -> dict:
     return {k: v for k, v in d.items() if not k.startswith("Importo")}
@@ -71,8 +91,7 @@ def elenco_lavoratori(request: Request, q: str = "", anno: str = "",
         r["Gruppi"] = ", ".join(sorted(g for g, membri in gruppi.items()
                                        if calcolo.norm_comune(nome) in membri))
         righe.append(r if u.is_admin else _senza_importi_dict(r))
-    con_ore = {calcolo.norm_comune(n) for n in tot["Collaboratore"]}
-    senza_ore = [r for r in _lavoratori_senza_ore(archivio, sel, con_ore, u.is_admin)
+    senza_ore = [r for r in _lavoratori_senza_ore(archivio, sel, u.is_admin)
                  if qn in calcolo.norm_comune(r["nome"])]
     return render(request, "lavoratori.html", u, lavoratori=righe, senza_ore=senza_ore, anni=anni, anno=sel,
                   q=q[:100])

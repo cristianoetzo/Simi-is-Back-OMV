@@ -23,6 +23,9 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
 
 ### Modificato
+- **Lavoratori** elenca tutti i lavoratori presenti nell'app: in «Senza ore SIMI» entrano anche chi
+  compare solo nelle note spese o nei gruppi e chi ha ore solo in anni diversi da quello scelto.
+  La colonna «Presente in» dice da dove arriva il nome.
 - Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
   conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
 - La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
