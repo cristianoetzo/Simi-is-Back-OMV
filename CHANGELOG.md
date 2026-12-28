@@ -25,11 +25,11 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   motivo (nessuna ora nel mese oppure export SIMI non caricato).
 
 ### Modificato
+- Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
+  conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
 - I comuni italiani fuori dalla Sardegna senza una zona assegnata usano la tariffa SS-NU invece
   della predefinita del mese, anche nei mesi già caricati. Zone e scelte manuali hanno la
   precedenza.
-- Etichette uniformi: «Costo con ore SIMI» e «Costo senza ore SIMI» al posto di «SIMI
-  conteggiato» e «non SIMI escluso»; «Dati caricati» al posto di «Copertura».
 - La «Formazione ricevuta» presente nell'export SIMI ora conta come ore lavorate e retribuite,
   anche nei mesi già caricati. Si esclude mese per mese, o per i nuovi mesi da Impostazioni,
   togliendo la spunta «Formazione ricevuta retribuita» (migrazione 5).
