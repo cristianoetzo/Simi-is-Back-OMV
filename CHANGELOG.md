@@ -30,6 +30,10 @@ Tutte le modifiche rilevanti di Simi-is-Back OMV. Il formato segue
   lavoratori, per un mese o per l'intero anno.
 
 ### Modificato
+- **Costi del personale**: il costo di ogni dipendente è ora la riga «H01 COSTO TOTALE DEL MESE» del
+  PDF; «G TOTALI GENERALI» si usa solo se H01 manca, e l'app lo segnala al caricamento. La colonna si
+  chiama «Costo totale del mese». I mesi già caricati conservano la cifra G: per aggiornarli va
+  ricaricato il PDF con «Sostituisci».
 - La differenza tra importi calcolati e costi con ore SIMI si chiama ora **Margine operativo** in
   pagine, Excel e PDF e non compare più tra le anomalie, che segnalano solo i dati mancanti. In
   dashboard non ha più il colore verde o rosso. Il calcolo non cambia.

@@ -65,8 +65,11 @@ def carica_costi(request: Request, file: UploadFile = File(...), csrf: str = For
                                   totale_cent=v["totale_cent"]) for v in est["voci"]]
     db.add(nuovo)
     db.commit()
+    senza_h01 = sum(not v["da_h01"] for v in est["voci"])
+    ripiego = (f" Per {senza_h01} manca la riga H01: usata la cifra G TOTALI GENERALI."
+               if senza_h01 else "")
     flash(request, f"Caricato {etichetta} ({est['ditta_nome']}): {len(est['voci'])} dipendenti, "
-                   f"totale € {euro(sum(v['totale_cent'] for v in est['voci']) / 100)}.")
+                   f"totale € {euro(sum(v['totale_cent'] for v in est['voci']) / 100)}.{ripiego}")
     return vai(f"/costi/{nuovo.id}")
 
 @router.get("/costi/{cid}")
@@ -89,12 +92,12 @@ def esporta_costi(cid: int, formato: str, u=Depends(solo_admin), db=Depends(get_
         raise HTTPException(404, "Formato non disponibile.")
     c = _costo_o_404(db, cid)
     df = pd.DataFrame([(v.codice, v.nome, v.totale_cent / 100) for v in c.voci],
-                      columns=["Matricola", "Dipendente", "G TOTALI GENERALI"])
+                      columns=["Matricola", "Dipendente", "Costo totale del mese"])
     nome = f"Costo_dipendenti_{c.anno}-{c.mese:02d}.{formato}"
     et = etichette.traduttore(db)
     if formato == "csv":
         return allegato(excel.crea_csv(df, et), nome, excel.TIPO_CSV)
-    df.loc[len(df)] = ["", et("Totale"), round(df["G TOTALI GENERALI"].sum(), 2)]
+    df.loc[len(df)] = ["", et("Totale"), round(df["Costo totale del mese"].sum(), 2)]
     return allegato(excel.crea_xlsx({"Costi del personale": df}, et=et), nome, excel.TIPO_XLSX)
 
 @router.post("/costi/{cid}/elimina")
