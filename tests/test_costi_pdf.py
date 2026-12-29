@@ -58,7 +58,7 @@ def test_a_centesimi():
 
 
 @pytest.mark.parametrize("righe, messaggio", [
-    ([INTESTAZIONE, "Dipendente 1 ROSSI MARIO"], "manca la riga G TOTALI GENERALI"),
+    ([INTESTAZIONE, "Dipendente 1 ROSSI MARIO"], "manca la riga H01 COSTO TOTALE DEL MESE o G TOTALI GENERALI"),
     ([INTESTAZIONE, "Dipendente 1 ROSSI MARIO", "G TOTALI GENERALI 10,00 12,00"],
      "sono diversi"),
     ([INTESTAZIONE, "Dipendente 1 ROSSI MARIO", "G TOTALI GENERALI 10,00 10,00",
@@ -78,6 +78,44 @@ def test_a_centesimi():
 def test_tabulato_non_valido_non_importa_nulla(righe, messaggio):
     with pytest.raises(costi.ErroreCosti, match=messaggio):
         costi.interpreta_righe([righe])
+
+
+def leggi_una(*righe) -> dict:
+    return costi.interpreta_righe([[INTESTAZIONE, "Dipendente 1 ROSSI MARIO", *righe]])["voci"][0]
+
+
+def test_h01_ha_la_precedenza_su_g():
+    voce = leggi_una("G TOTALI GENERALI 396,89 396,89", "H COSTO TOTALE DEL MESE",
+                     "H01 COSTO TOTALE DEL MESE 396,70")
+    assert (voce["totale_cent"], voce["da_h01"]) == (39670, True)
+
+
+def test_senza_h01_si_usa_g():
+    voce = leggi_una("G TOTALI GENERALI 396,89 396,89", "H COSTO TOTALE DEL MESE")
+    assert (voce["totale_cent"], voce["da_h01"]) == (39689, False)
+
+
+def test_con_h01_la_riga_g_non_serve():
+    assert leggi_una("H01 COSTO TOTALE DEL MESE 10,00")["totale_cent"] == 1000
+    assert leggi_una("G TOTALI GENERALI 10,00 12,00",
+                     "H01 COSTO TOTALE DEL MESE 9,00")["totale_cent"] == 900
+
+
+@pytest.mark.parametrize("righe, messaggio", [
+    (["H01 COSTO TOTALE DEL MESE"], "nessuna cifra nella riga H01"),
+    (["H01 COSTO TOTALE DEL MESE 1,00", "H01 COSTO TOTALE DEL MESE 2,00"], "più volte"),
+])
+def test_h01_incoerente_non_ripiega_su_g(righe, messaggio):
+    with pytest.raises(costi.ErroreCosti, match=messaggio):
+        leggi_una("G TOTALI GENERALI 10,00 10,00", *righe)
+
+
+def test_h01_scelta_dipendente_per_dipendente():
+    est = costi.leggi_pdf(pdf(
+        [INTESTAZIONE, "Dipendente 1 ROSSI MARIO", "G TOTALI GENERALI 10,00 10,00",
+         "H01 COSTO TOTALE DEL MESE 9,00"],
+        [INTESTAZIONE, "Dipendente 2 VERDI LUCA", "G TOTALI GENERALI 20,00 20,00"]))
+    assert [v["totale_cent"] for v in est["voci"]] == [900, 2000]
 
 
 def test_troppi_problemi_vengono_riassunti():
@@ -121,6 +159,7 @@ def test_carica_mostra_esporta_ed_elimina(admin):
     assert r.status_code == 303
     pagina = admin.get("/costi").text
     assert "Caricato" in pagina and "3 dipendenti" in pagina
+    assert "Per 3 manca la riga H01" in pagina
     cid = re.search(r'href="/costi/(\d+)"', pagina).group(1)
 
     dettaglio = admin.get(f"/costi/{cid}").text

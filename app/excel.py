@@ -34,7 +34,7 @@ def adatta_colonne(ws, margine: int = 3, minimo: int = 0, massimo: int = 255) ->
 
 def _in_euro(titolo) -> bool:
     titolo = str(titolo)
-    return titolo.startswith("Importo") or "(€)" in titolo or titolo == "G TOTALI GENERALI"
+    return titolo.startswith("Importo") or "(€)" in titolo or titolo == "Costo totale del mese"
 
 
 def nome_foglio(nome: str, usati) -> str:

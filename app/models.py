@@ -172,7 +172,7 @@ class CostoMese(Base):
 
 
 class CostoDipendente(Base):
-    """Per un dipendente: solo la cifra della riga «G TOTALI GENERALI», in centesimi."""
+    """Per un dipendente: solo il costo totale del mese letto dal PDF (vedi costi.py), in centesimi."""
     __tablename__ = "costi_dipendenti"
     __table_args__ = (UniqueConstraint("costo_mese_id", "codice"),)
     id: Mapped[int] = mapped_column(primary_key=True)

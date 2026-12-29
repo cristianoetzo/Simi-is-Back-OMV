@@ -84,7 +84,7 @@ TESTI_PYTHON = [
         "Formazione ricevuta retribuita", "Sì", "No", "Ore per giornata", "Tariffa giornaliera",
         "Tariffa trasferta CA-OR", "Tariffa trasferta SS-NU", "Tariffa trasferta predefinita",
         # costi e note spese
-        "Matricola", "Dipendente", "G TOTALI GENERALI", "Categoria", "Descrizione", "Viaggio",
+        "Matricola", "Dipendente", "Costo totale del mese", "Categoria", "Descrizione", "Viaggio",
         "KM", "Costo", "Rimborsato in busta paga", "Pagato dall'azienda", "Pagata da",
         # report
         "Report Simi-is-Back", "Report Nt Sardegna", "Importi calcolati",
